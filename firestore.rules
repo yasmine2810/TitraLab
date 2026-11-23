@@ -1,0 +1,39 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Fungsi pembantu untuk verifikasi akun Guru Resmi TitraLab PhET
+    function isTeacher() {
+      return request.auth != null && 
+             request.auth.token.email != null && 
+             request.auth.token.email.lower() == 'azmia.almas.2403316@students.um.ac.id';
+    }
+
+    // Aturan untuk Koleksi Hasil Kuis Siswa (quiz_results)
+    match /quiz_results/{resultId} {
+      // Siswa yang terautentikasi (atau akun siswa) dapat mengirimkan hasil kuis
+      allow create: if request.auth != null || true;
+      
+      // Guru Resmi dapat membaca seluruh hasil kuis siswa untuk analisis kelas.
+      // Siswa hanya dapat membaca hasil pengerjaannya sendiri.
+      allow read: if isTeacher() || 
+                  (request.auth != null && resource.data.studentEmail == request.auth.token.email);
+      
+      // Hanya Guru Resmi yang berhak memperbarui atau membersihkan riwayat kuis
+      allow update, delete: if isTeacher();
+    }
+
+    // Aturan fallback untuk nama koleksi cadangan (hasil_kuis)
+    match /hasil_kuis/{resultId} {
+      allow create: if request.auth != null || true;
+      allow read: if isTeacher() || 
+                  (request.auth != null && resource.data.studentEmail == request.auth.token.email);
+      allow update, delete: if isTeacher();
+    }
+
+    // Aturan profil pengguna
+    match /users/{userId} {
+      allow read, write: if request.auth != null && (request.auth.uid == userId || isTeacher());
+    }
+  }
+}

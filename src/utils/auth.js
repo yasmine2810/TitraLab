@@ -3,6 +3,8 @@ import {
   googleProvider, 
   isFirebaseConfigured, 
   getFriendlyFirebaseErrorMessage,
+  TEACHER_EMAIL,
+  isTeacher,
   signInWithPopup, 
   signInWithEmailAndPassword, 
   createUserWithEmailAndPassword, 
@@ -22,7 +24,7 @@ import {
  * 2. Mode Transisi / Cadangan Lokal (Graceful Offline / Demo Mode jika kunci Firebase belum diisi di .env)
  */
 
-export { isFirebaseConfigured };
+export { isFirebaseConfigured, TEACHER_EMAIL, isTeacher };
 
 const AUTH_STORAGE_KEYS = {
   USERS: 'titralab_registered_users',

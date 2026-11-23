@@ -13,8 +13,35 @@ const STORAGE_KEYS = {
   COMPLETED_MODULES: 'titralab_completed_modules',
   QUIZ_PROGRESS: 'titralab_quiz_progress',
   QUIZ_SESSION: 'titralab_quiz_session', // Menyimpan pengerjaan & jawaban kuis yang telah disubmit
+  QUIZ_ATTEMPTS: 'titralab_quiz_attempts', // Jumlah percobaan kuis siswa
   LAST_POSITION: 'titralab_last_position'
 };
+
+/**
+ * Dapatkan jumlah percobaan kuis siswa
+ */
+export function getQuizAttemptCount() {
+  try {
+    const val = localStorage.getItem(STORAGE_KEYS.QUIZ_ATTEMPTS);
+    return val ? parseInt(val, 10) : 1;
+  } catch (e) {
+    return 1;
+  }
+}
+
+/**
+ * Tambah dan simpan hitungan percobaan kuis siswa
+ */
+export function incrementQuizAttemptCount() {
+  try {
+    const current = getQuizAttemptCount();
+    const next = current + 1;
+    localStorage.setItem(STORAGE_KEYS.QUIZ_ATTEMPTS, next.toString());
+    return next;
+  } catch (e) {
+    return 1;
+  }
+}
 
 /**
  * Dapatkan atau buat ID Siswa acak baru
@@ -170,6 +197,7 @@ export function hapusSemuaProgres() {
     localStorage.removeItem(STORAGE_KEYS.COMPLETED_MODULES);
     localStorage.removeItem(STORAGE_KEYS.QUIZ_PROGRESS);
     localStorage.removeItem(STORAGE_KEYS.QUIZ_SESSION);
+    localStorage.removeItem(STORAGE_KEYS.QUIZ_ATTEMPTS);
     localStorage.removeItem(STORAGE_KEYS.LAST_POSITION);
     return true;
   } catch (e) {

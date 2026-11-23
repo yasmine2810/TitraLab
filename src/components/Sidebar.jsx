@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { isTeacher } from '../firebase';
 
 /**
  * Komponen Sidebar (Dark Mode Sidebar sesuai Desain Acuan)
@@ -67,6 +68,8 @@ export default function Sidebar({
     }
   };
 
+  const userIsTeacher = isTeacher(currentUser);
+
   // Daftar item pencarian materi cepat
   const searchDestinations = [
     { label: 'Halaman Beranda', page: 'beranda', icon: '🏠', desc: 'Pengantar & portal materi' },
@@ -75,7 +78,7 @@ export default function Sidebar({
     { label: 'Modul 3: Titrasi Volumetri PhET', page: 'modul', icon: '🧪', desc: 'Titik ekivalen & kurva netralisasi' },
     { label: 'Kalkulator pH Virtual', page: 'kalkulator', icon: '🔢', desc: 'Hitung pH asam kuat, lemah, basa' },
     { label: 'Kuis Pemahaman Mandiri', page: 'kuis', icon: '📝', desc: 'Latihan soal interaktif 5 nomor' },
-    { label: 'Panel Guru Kimia', page: 'panel-guru', icon: '👨‍🏫', desc: 'Monitoring kelas, LKPD & kunci jawaban' },
+    ...(userIsTeacher ? [{ label: 'Panel Guru Kimia', page: 'panel-guru', icon: '👨‍🏫', desc: 'Monitoring kelas, LKPD & kunci jawaban' }] : []),
     { label: 'User Profile (Profil Siswa)', page: 'profile', icon: '👤', desc: 'Identitas, akun & progres' }
   ];
 
@@ -307,25 +310,27 @@ export default function Sidebar({
                 </a>
               </li>
 
-              {/* Panel Guru (Statistics / Panel Guru) */}
-              <li>
-                <a
-                  href="#panel-guru"
-                  className={`sidebar-nav-item ${activePage === 'panel-guru' ? 'active' : ''}`}
-                  onClick={(e) => handleLinkClick('panel-guru', e)}
-                  title="Panel Guru Kimia"
-                >
-                  <span className="nav-item-icon" aria-hidden="true">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <line x1="18" y1="20" x2="18" y2="10"></line>
-                      <line x1="12" y1="20" x2="12" y2="4"></line>
-                      <line x1="6" y1="20" x2="6" y2="14"></line>
-                    </svg>
-                  </span>
-                  {!isCollapsed && <span className="nav-item-title">Statistics</span>}
-                  {isCollapsed && <span className="sidebar-hover-tooltip">Statistics</span>}
-                </a>
-              </li>
+              {/* Panel Guru (Hanya tampil untuk akun guru resmi) */}
+              {userIsTeacher && (
+                <li>
+                  <a
+                    href="#panel-guru"
+                    className={`sidebar-nav-item ${activePage === 'panel-guru' ? 'active' : ''}`}
+                    onClick={(e) => handleLinkClick('panel-guru', e)}
+                    title="Panel Guru Kimia"
+                  >
+                    <span className="nav-item-icon" aria-hidden="true">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <line x1="18" y1="20" x2="18" y2="10"></line>
+                        <line x1="12" y1="20" x2="12" y2="4"></line>
+                        <line x1="6" y1="20" x2="6" y2="14"></line>
+                      </svg>
+                    </span>
+                    {!isCollapsed && <span className="nav-item-title">Statistics</span>}
+                    {isCollapsed && <span className="sidebar-hover-tooltip">Statistics</span>}
+                  </a>
+                </li>
+              )}
             </ul>
           </div>
 
@@ -400,7 +405,9 @@ export default function Sidebar({
                   <div className="popup-user-text">
                     <strong className="popup-name">{currentUser.name}</strong>
                     <span className="popup-email">{currentUser.email}</span>
-                    <span className="popup-badge">Siswa SMA Kelas XI</span>
+                    <span className="popup-badge">
+                      {userIsTeacher ? 'Guru Kimia SMA Kelas XI' : 'Siswa SMA Kelas XI'}
+                    </span>
                   </div>
                 </div>
 
@@ -425,24 +432,27 @@ export default function Sidebar({
                   <span className="popup-item-arrow" aria-hidden="true">→</span>
                 </button>
 
-                <button
-                  type="button"
-                  className="popup-menu-item"
-                  role="menuitem"
-                  onClick={(e) => handleLinkClick('panel-guru', e)}
-                >
-                  <span className="popup-item-icon icon-guru" aria-hidden="true">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
-                      <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
-                    </svg>
-                  </span>
-                  <div className="popup-item-meta">
-                    <strong>Panel Guru</strong>
-                    <small>Monitoring kelas &amp; LKPD</small>
-                  </div>
-                  <span className="popup-item-arrow" aria-hidden="true">→</span>
-                </button>
+                {/* Panel Guru hanya muncul di popup jika akun guru resmi terautentikasi */}
+                {userIsTeacher && (
+                  <button
+                    type="button"
+                    className="popup-menu-item"
+                    role="menuitem"
+                    onClick={(e) => handleLinkClick('panel-guru', e)}
+                  >
+                    <span className="popup-item-icon icon-guru" aria-hidden="true">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+                      </svg>
+                    </span>
+                    <div className="popup-item-meta">
+                      <strong>Panel Guru</strong>
+                      <small>Monitoring kelas &amp; LKPD</small>
+                    </div>
+                    <span className="popup-item-arrow" aria-hidden="true">→</span>
+                  </button>
+                )}
 
                 <div className="popup-divider"></div>
 

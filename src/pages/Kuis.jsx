@@ -6,7 +6,7 @@ import KuisSection from '../components/KuisSection';
  * Menampilkan kuis interaktif dengan pengacakan soal/opsi otomatis,
  * umpan balik langsung (benar/salah + penjelasan konsep), dan penyimpanan skor anonim.
  */
-export default function Kuis({ onNavigate }) {
+export default function Kuis({ onNavigate, currentUser }) {
   return (
     <div className="page-container page-kuis">
       {/* Navigasi Breadcrumb */}
@@ -31,7 +31,7 @@ export default function Kuis({ onNavigate }) {
       </div>
 
       {/* Komponen Inti KuisSection Tanpa Mengubah Tampilan & Fitur */}
-      <KuisSection />
+      <KuisSection currentUser={currentUser} onNavigate={onNavigate} />
     </div>
   );
 }

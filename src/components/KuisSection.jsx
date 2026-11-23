@@ -5,8 +5,12 @@ import {
   getQuizProgress,
   saveQuizSubmission,
   getQuizSubmission,
-  clearQuizSubmission
+  clearQuizSubmission,
+  getOrCreateAnonStudentId,
+  incrementQuizAttemptCount,
+  getQuizAttemptCount
 } from '../utils/storage';
+import { saveQuizResultToFirestore } from '../firebase';
 
 /**
  * Komponen KuisSection
@@ -17,9 +21,10 @@ import {
  * 3. Kunci jawaban, status benar/salah, dan pembahasan lengkap per soal muncul setelah submit.
  * 4. Pengerjaan kuis dan jawaban siswa TERSIMPAN di localStorage sehingga saat halaman di-refresh,
  *    jawaban dan hasil evaluasi siswa TIDAK hilang.
- * 5. Tersedia tombol untuk mengulang dan mengacak kembali kuis dari awal.
+ * 5. Tersinkronisasi otomatis dengan Firestore untuk pemantauan Panel Guru resmi.
+ * 6. Tersedia tombol untuk mengulang dan mengacak kembali kuis dari awal.
  */
-export default function KuisSection() {
+export default function KuisSection({ currentUser, onNavigate }) {
   const [soalAcak, setSoalAcak] = useState([]);
   const [jawabanSiswa, setJawabanSiswa] = useState({}); // { [soalId]: pilihanId }
   const [sudahDiserahkan, setSudahDiserahkan] = useState(false);
@@ -107,20 +112,64 @@ export default function KuisSection() {
 
     const skor = Math.round((hitungBenar / soalAcak.length) * 100);
 
-    // 3. Simpan pengerjaan kuis lengkap ke localStorage agar tidak hilang saat di-refresh
+    // 3. Catat penambahan jumlah percobaan kuis
+    const currentAttempt = incrementQuizAttemptCount();
+
+    // 4. Siapkan rincian jawaban per butir soal untuk analisis Panel Guru
+    const rincianSoal = soalAcak.map(soal => {
+      const terpilihId = jawabanSiswa[soal.id];
+      const opsiTerpilih = soal.pilihan.find(p => p.id === terpilihId);
+      const opsiKunci = soal.pilihan.find(p => p.benar);
+      return {
+        soalId: soal.id,
+        pertanyaan: soal.pertanyaan,
+        jawabanTerpilihId: terpilihId || '',
+        teksJawabanTerpilih: opsiTerpilih ? opsiTerpilih.teks : 'Tidak dijawab',
+        kunciJawabanId: opsiKunci ? opsiKunci.id : '',
+        teksKunciJawaban: opsiKunci ? opsiKunci.teks : '',
+        isBenar: Boolean(opsiTerpilih && opsiTerpilih.benar),
+        pembahasan: soal.pembahasan || ''
+      };
+    });
+
+    // 5. Simpan pengerjaan kuis lengkap ke localStorage agar tidak hilang saat di-refresh
     saveQuizSubmission({
       soalAcak,
       jawabanSiswa,
       sudahDiserahkan: true,
       skor,
       benar: hitungBenar,
-      total: soalAcak.length
+      total: soalAcak.length,
+      attemptCount: currentAttempt,
+      rincianSoal
     });
 
     saveQuizProgress(skor, hitungBenar, soalAcak.length);
     setRiwayatSkor({ skor, benar: hitungBenar, total: soalAcak.length });
     setSudahDiserahkan(true);
     setPesanValidasi('');
+
+    // 6. Sinkronisasi otomatis ke database Firestore untuk pemantauan Panel Guru resmi
+    const anonId = getOrCreateAnonStudentId();
+    const studentAlias = currentUser?.name || currentUser?.displayName || `Siswa-${anonId.slice(-4)}`;
+    const studentEmail = currentUser?.email || '';
+    const studentId = currentUser?.uid || anonId;
+
+    saveQuizResultToFirestore({
+      studentId,
+      studentName: studentAlias,
+      studentEmail,
+      quizType: 'Kuis Pemahaman Asam Basa',
+      skor,
+      benar: hitungBenar,
+      total: soalAcak.length,
+      jawabanSiswa,
+      rincianSoal,
+      attemptCount: currentAttempt,
+      submittedAt: new Date().toISOString()
+    }).catch(err => {
+      console.warn('Sinkronisasi kuis ke Firestore terkendala:', err);
+    });
 
     // Gulir halus ke hasil kuis
     window.scrollTo({ top: 300, behavior: 'smooth' });

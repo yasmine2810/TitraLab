@@ -1,5 +1,6 @@
 import React from 'react';
 import HeroSection from '../components/HeroSection';
+import { isTeacher } from '../firebase';
 
 /**
  * Halaman Beranda Utama (TitraLab)
@@ -8,7 +9,7 @@ import HeroSection from '../components/HeroSection';
  * 2. Halaman Kalkulator pH Virtual
  * 3. Halaman Kuis Pemahaman Mandiri
  */
-export default function Beranda({ onNavigate }) {
+export default function Beranda({ onNavigate, currentUser }) {
   return (
     <div className="page-beranda">
       {/* 1. Hero Section */}
@@ -183,31 +184,33 @@ export default function Beranda({ onNavigate }) {
         </div>
       </section>
 
-      {/* 4. Seksi Khusus Guru Kimia (Perangkat Ajar & Monitoring) */}
-      <section className="guru-portal-banner-section" aria-labelledby="guru-banner-heading">
-        <div className="container">
-          <div className="guru-banner-card">
-            <div className="guru-banner-text">
-              <span className="badge-guru-tag">👨‍🏫 Ruang Pendidik</span>
-              <h3 id="guru-banner-heading" className="guru-banner-heading">
-                Mendampingi Praktikum Virtual Kimia Asam Basa?
-              </h3>
-              <p className="guru-banner-desc">
-                Akses Panel Guru untuk memantau rekapitulasi ketuntasan siswa, melihat kunci jawaban kuis resmi, menyalin Lembar Kerja Siswa (LKPD), dan memanfaatkan preset demonstrasi di depan kelas.
-              </p>
-            </div>
-            <div className="guru-banner-btn-wrap">
-              <button
-                type="button"
-                className="btn btn-guru-cta"
-                onClick={() => onNavigate && onNavigate('panel-guru')}
-              >
-                Buka Panel Guru →
-              </button>
+      {/* 4. Seksi Khusus Guru Kimia (Hanya tampil untuk akun guru resmi) */}
+      {isTeacher(currentUser) && (
+        <section className="guru-portal-banner-section" aria-labelledby="guru-banner-heading">
+          <div className="container">
+            <div className="guru-banner-card">
+              <div className="guru-banner-text">
+                <span className="badge-guru-tag">👨‍🏫 Ruang Pendidik</span>
+                <h3 id="guru-banner-heading" className="guru-banner-heading">
+                  Mendampingi Praktikum Virtual Kimia Asam Basa?
+                </h3>
+                <p className="guru-banner-desc">
+                  Akses Panel Guru untuk memantau rekapitulasi ketuntasan siswa, melihat kunci jawaban kuis resmi, menyalin Lembar Kerja Siswa (LKPD), dan memanfaatkan preset demonstrasi di depan kelas.
+                </p>
+              </div>
+              <div className="guru-banner-btn-wrap">
+                <button
+                  type="button"
+                  className="btn btn-guru-cta"
+                  onClick={() => onNavigate && onNavigate('panel-guru')}
+                >
+                  Buka Panel Guru →
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
     </div>
   );
 }

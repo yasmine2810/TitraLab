@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { isTeacher } from '../firebase';
 
 /**
  * Komponen Navbar
@@ -151,17 +152,19 @@ export default function Navbar({
                 Kuis
               </a>
             </li>
-            <li>
-              <a 
-                href="#panel-guru" 
-                className={`nav-link ${activePage === 'panel-guru' ? 'active' : ''}`}
-                onClick={(e) => handleLinkClick('panel-guru', e)}
-                aria-current={activePage === 'panel-guru' ? 'page' : undefined}
-              >
-                <span className="nav-dot" aria-hidden="true"></span>
-                Panel Guru
-              </a>
-            </li>
+            {isTeacher(currentUser) && (
+              <li>
+                <a 
+                  href="#panel-guru" 
+                  className={`nav-link ${activePage === 'panel-guru' ? 'active' : ''}`}
+                  onClick={(e) => handleLinkClick('panel-guru', e)}
+                  aria-current={activePage === 'panel-guru' ? 'page' : undefined}
+                >
+                  <span className="nav-dot" aria-hidden="true"></span>
+                  Panel Guru
+                </a>
+              </li>
+            )}
           </ul>
         </nav>
 
@@ -214,7 +217,9 @@ export default function Navbar({
                     <div className="dropdown-user-meta">
                       <strong className="dropdown-name">{currentUser.name}</strong>
                       <span className="dropdown-email">{currentUser.email}</span>
-                      <span className="dropdown-role-badge">Siswa SMA Kelas XI</span>
+                      <span className="dropdown-role-badge">
+                        {isTeacher(currentUser) ? 'Guru Kimia SMA Kelas XI' : 'Siswa SMA Kelas XI'}
+                      </span>
                     </div>
                   </div>
 
@@ -242,27 +247,29 @@ export default function Navbar({
                     <span className="item-arrow" aria-hidden="true">→</span>
                   </button>
 
-                  <button
-                    type="button"
-                    className="dropdown-menu-item"
-                    role="menuitem"
-                    onClick={() => {
-                      setIsUserMenuOpen(false);
-                      if (onNavigate) onNavigate('panel-guru');
-                    }}
-                  >
-                    <span className="item-icon icon-guru" aria-hidden="true">
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
-                        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
-                      </svg>
-                    </span>
-                    <div className="item-text">
-                      <strong className="item-title">Panel Guru</strong>
-                      <span className="item-subtitle">Monitoring kelas, LKPD &amp; kunci kuis</span>
-                    </div>
-                    <span className="item-arrow" aria-hidden="true">→</span>
-                  </button>
+                  {isTeacher(currentUser) && (
+                    <button
+                      type="button"
+                      className="dropdown-menu-item"
+                      role="menuitem"
+                      onClick={() => {
+                        setIsUserMenuOpen(false);
+                        if (onNavigate) onNavigate('panel-guru');
+                      }}
+                    >
+                      <span className="item-icon icon-guru" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+                        </svg>
+                      </span>
+                      <div className="item-text">
+                        <strong className="item-title">Panel Guru</strong>
+                        <span className="item-subtitle">Monitoring kelas, LKPD &amp; kunci kuis</span>
+                      </div>
+                      <span className="item-arrow" aria-hidden="true">→</span>
+                    </button>
+                  )}
 
                   <div className="dropdown-divider" role="separator"></div>
 
@@ -452,16 +459,18 @@ export default function Navbar({
                   <span>Kuis Pemahaman</span>
                 </a>
               </li>
-              <li>
-                <a 
-                  href="#panel-guru" 
-                  className={`mobile-nav-link ${activePage === 'panel-guru' ? 'active' : ''}`}
-                  onClick={(e) => handleLinkClick('panel-guru', e)}
-                >
-                  <span className="mobile-icon" aria-hidden="true">👨‍🏫</span>
-                  <span>Panel Guru Kimia</span>
-                </a>
-              </li>
+              {isTeacher(currentUser) && (
+                <li>
+                  <a 
+                    href="#panel-guru" 
+                    className={`mobile-nav-link ${activePage === 'panel-guru' ? 'active' : ''}`}
+                    onClick={(e) => handleLinkClick('panel-guru', e)}
+                  >
+                    <span className="mobile-icon" aria-hidden="true">👨‍🏫</span>
+                    <span>Panel Guru Kimia</span>
+                  </a>
+                </li>
+              )}
             </ul>
           </nav>
 

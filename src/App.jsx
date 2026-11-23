@@ -7,7 +7,7 @@ import Modul from './pages/Modul';
 import Kalkulator from './pages/Kalkulator';
 import Kuis from './pages/Kuis';
 import UserProfile from './pages/UserProfile';
-import PanelGuru from './pages/PanelGuru';
+import TeacherPanel from './pages/TeacherPanel';
 import { 
   getOrCreateAnonStudentId, 
   getCompletedModules, 
@@ -16,7 +16,8 @@ import {
 import { 
   getCurrentSession, 
   logoutUser,
-  subscribeToAuthChanges 
+  subscribeToAuthChanges,
+  isTeacher 
 } from './utils/auth';
 import './App.css';
 
@@ -26,6 +27,7 @@ import './App.css';
  * 1. Gerbang Autentikasi Awal (LoginPage: Login, Register, Lupa Sandi, Remember Sandi)
  * 2. Navigasi Antar Halaman dengan Sidebar Kiri Modern (Sesuai Desain Acuan Dark Mode Sidebar)
  * 3. Sinkronisasi URL Hash & Penyimpanan Progres Pembelajaran
+ * 4. Perlindungan Akses Panel Guru (Hanya untuk akun azmia.almas.2403316@students.um.ac.id)
  */
 export default function App() {
   const [theme, setTheme] = useState('dark');
@@ -36,14 +38,20 @@ export default function App() {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
-  // Fungsi penentu halaman dari hash URL
-  const getPageFromHash = () => {
+  // Fungsi penentu halaman dari hash URL dengan perlindungan otorisasi
+  const getPageFromHash = (user = currentUser) => {
     const hash = window.location.hash.toLowerCase();
     if (hash === '#modul') return 'modul';
     if (hash === '#kalkulator' || hash === '#kalkulator-ph') return 'kalkulator';
     if (hash === '#kuis') return 'kuis';
     if (hash === '#profile' || hash === '#user-profile') return 'profile';
-    if (hash === '#panel-guru' || hash === '#guru') return 'panel-guru';
+    if (hash === '#panel-guru' || hash === '#guru') {
+      // Pembatasan akses: Hanya akun Guru Resmi yang dapat membuka Panel Guru
+      if (isTeacher(user)) {
+        return 'panel-guru';
+      }
+      return 'beranda';
+    }
     return 'beranda';
   };
 
@@ -58,6 +66,13 @@ export default function App() {
     const unsubscribeAuth = subscribeToAuthChanges((user) => {
       setCurrentUser(user);
       setIsAuthChecking(false);
+
+      // Jika user bukan guru tetapi URL hash sedang di panel guru, alihkan ke beranda
+      const currentHash = window.location.hash.toLowerCase();
+      if ((currentHash === '#panel-guru' || currentHash === '#guru') && !isTeacher(user)) {
+        window.location.hash = '#beranda';
+        setCurrentPage('beranda');
+      }
     });
 
     getOrCreateAnonStudentId();
@@ -184,7 +199,7 @@ export default function App() {
         {/* Kontainer Konten Halaman Aktif */}
         <main id="konten-utama" tabIndex="-1" className="main-content-flow">
           {currentPage === 'beranda' && (
-            <Beranda onNavigate={navigate} />
+            <Beranda onNavigate={navigate} currentUser={currentUser} />
           )}
 
           {currentPage === 'modul' && (
@@ -200,7 +215,7 @@ export default function App() {
           )}
 
           {currentPage === 'kuis' && (
-            <Kuis onNavigate={navigate} />
+            <Kuis onNavigate={navigate} currentUser={currentUser} />
           )}
 
           {currentPage === 'profile' && (
@@ -214,7 +229,7 @@ export default function App() {
           )}
 
           {currentPage === 'panel-guru' && (
-            <PanelGuru onNavigate={navigate} />
+            <TeacherPanel onNavigate={navigate} currentUser={currentUser} />
           )}
         </main>
 
