@@ -8,6 +8,9 @@ import Kalkulator from './pages/Kalkulator';
 import Kuis from './pages/Kuis';
 import UserProfile from './pages/UserProfile';
 import TeacherPanel from './pages/TeacherPanel';
+import Pengaturan from './pages/Pengaturan';
+import Bantuan from './pages/Bantuan';
+import DashboardHeader from './components/DashboardHeader';
 import { 
   getOrCreateAnonStudentId, 
   getCompletedModules, 
@@ -45,6 +48,8 @@ export default function App() {
     if (hash === '#kalkulator' || hash === '#kalkulator-ph') return 'kalkulator';
     if (hash === '#kuis') return 'kuis';
     if (hash === '#profile' || hash === '#user-profile') return 'profile';
+    if (hash === '#pengaturan' || hash === '#settings') return 'pengaturan';
+    if (hash === '#bantuan' || hash === '#help') return 'bantuan';
     if (hash === '#panel-guru' || hash === '#guru') {
       // Pembatasan akses: Hanya akun Guru Resmi yang dapat membuka Panel Guru
       if (isTeacher(user)) {
@@ -168,33 +173,17 @@ export default function App() {
 
       {/* 2. Area Konten Utama Aplikasi (Di Sebelah Kanan Sidebar) */}
       <div className="app-main-viewport">
-        {/* Mobile Header Bar (Hanya tampil di layar ponsel/tablet < 860px) */}
-        <header className="mobile-header-bar">
-          <button
-            type="button"
-            className="mobile-sidebar-toggle-btn"
-            onClick={() => setIsMobileSidebarOpen(true)}
-            aria-label="Buka menu navigasi sidebar"
-          >
-            <span className="hamburger-line"></span>
-            <span className="hamburger-line"></span>
-            <span className="hamburger-line"></span>
-          </button>
-          
-          <div className="mobile-brand-title">
-            <span>TitraLab <strong className="highlight-cyan">PhET</strong></span>
-          </div>
-
-          <button
-            type="button"
-            className="mobile-theme-btn"
-            onClick={toggleTheme}
-            aria-label={theme === 'dark' ? 'Ganti ke mode terang' : 'Ganti ke mode gelap'}
-            title={theme === 'dark' ? 'Mode Terang' : 'Mode Gelap'}
-          >
-            {theme === 'dark' ? '☀️' : '🌙'}
-          </button>
-        </header>
+        {/* Top Header / Navigation Bar Modern TitraLab PhET (Sesuai Desain Acuan) */}
+        <DashboardHeader 
+          currentUser={currentUser}
+          onNavigate={navigate}
+          onLogout={handleLogout}
+          isSidebarCollapsed={isSidebarCollapsed}
+          onToggleSidebar={() => setIsSidebarCollapsed(prev => !prev)}
+          onOpenMobileSidebar={() => setIsMobileSidebarOpen(true)}
+          theme={theme}
+          toggleTheme={toggleTheme}
+        />
 
         {/* Kontainer Konten Halaman Aktif */}
         <main id="konten-utama" tabIndex="-1" className="main-content-flow">
@@ -226,6 +215,22 @@ export default function App() {
               onHapusProgres={handleHapusProgres}
               onUpdateUser={(updatedUser) => setCurrentUser(updatedUser)}
             />
+          )}
+
+          {currentPage === 'pengaturan' && (
+            <Pengaturan 
+              theme={theme}
+              toggleTheme={toggleTheme}
+              setTheme={setTheme}
+              completedModules={completedModules}
+              onHapusProgres={handleHapusProgres}
+              currentUser={currentUser}
+              onNavigate={navigate}
+            />
+          )}
+
+          {currentPage === 'bantuan' && (
+            <Bantuan onNavigate={navigate} />
           )}
 
           {currentPage === 'panel-guru' && (

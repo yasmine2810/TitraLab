@@ -72,13 +72,13 @@ export default function Sidebar({
 
   // Daftar item pencarian materi cepat
   const searchDestinations = [
-    { label: 'Halaman Beranda', page: 'beranda', icon: '🏠', desc: 'Pengantar & portal materi' },
-    { label: 'Modul 1: Konsep Asam Basa & Indikator', page: 'modul', icon: '🧪', desc: 'Arrhenius, Brønsted-Lowry & Lewis' },
-    { label: 'Modul 2: Kekuatan Asam Basa & pH', page: 'modul', icon: '🧪', desc: 'Derajat ionisasi & Ka/Kb' },
-    { label: 'Modul 3: Titrasi Volumetri PhET', page: 'modul', icon: '🧪', desc: 'Titik ekivalen & kurva netralisasi' },
+    { label: 'Dashboard Siswa', page: 'beranda', icon: '🏠', desc: 'Portal utama pembelajaran kimia' },
+    { label: 'Modul Pembelajaran', page: 'modul', icon: '📚', desc: 'Tiga modul kimia asam basa & simulasi PhET' },
     { label: 'Kalkulator pH Virtual', page: 'kalkulator', icon: '🔢', desc: 'Hitung pH asam kuat, lemah, basa' },
-    { label: 'Kuis Pemahaman Mandiri', page: 'kuis', icon: '📝', desc: 'Latihan soal interaktif 5 nomor' },
-    ...(userIsTeacher ? [{ label: 'Panel Guru Kimia', page: 'panel-guru', icon: '👨‍🏫', desc: 'Monitoring kelas, LKPD & kunci jawaban' }] : []),
+    { label: 'Kuis Pemahaman Mandiri', page: 'kuis', icon: '📝', desc: 'Latihan 5 butir soal evaluasi interaktif' },
+    { label: 'Pengaturan Aplikasi', page: 'pengaturan', icon: '⚙️', desc: 'Tema gelap/terang & reset progres' },
+    { label: 'Bantuan & Panduan Belajar', page: 'bantuan', icon: '❓', desc: 'Panduan simulasi PhET, kalkulator, & FAQ' },
+    ...(userIsTeacher ? [{ label: 'Panel Guru Kimia', page: 'panel-guru', icon: '👨‍🏫', desc: 'Monitoring kelas, LKPD & analisis kuis' }] : []),
     { label: 'User Profile (Profil Siswa)', page: 'profile', icon: '👤', desc: 'Identitas, akun & progres' }
   ];
 
@@ -103,7 +103,9 @@ export default function Sidebar({
         aria-label="Navigasi Utama Aplikasi"
       >
         {/* ================================================================
-            1. BAGIAN ATAS: LOGO BRAND & TOMBOL COLLAPSE (« / »)
+            1. BAGIAN ATAS: LOGO BRAND TITRALAB PHET
+            (Tombol toggle sidebar dipusatkan pada top header dashboard
+             agar konsisten dan tidak memiliki fungsi ganda)
             ================================================================ */}
         <div className="sidebar-header">
           <a 
@@ -128,26 +130,18 @@ export default function Sidebar({
             )}
           </a>
 
-          {/* Tombol Toggle Collapse (« / » Sesuai Gambar Referensi) */}
-          <button
-            type="button"
-            className="sidebar-collapse-btn"
-            onClick={() => setIsCollapsed && setIsCollapsed(!isCollapsed)}
-            aria-label={isCollapsed ? "Perluas bilah samping (Expand sidebar)" : "Ciutkan bilah samping (Collapse sidebar)"}
-            title={isCollapsed ? "Perluas menu (»)" : "Ciutkan menu («)"}
-          >
-            {isCollapsed ? (
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <polyline points="13 17 18 12 13 7" />
-                <polyline points="6 17 11 12 6 7" />
-              </svg>
-            ) : (
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <polyline points="11 17 6 12 11 7" />
-                <polyline points="18 17 13 12 18 7" />
-              </svg>
-            )}
-          </button>
+          {/* Tombol Tutup Khusus Layar Mobile */}
+          {isMobileOpen && (
+            <button
+              type="button"
+              className="sidebar-mobile-close-btn"
+              onClick={() => setIsMobileOpen && setIsMobileOpen(false)}
+              aria-label="Tutup menu sidebar"
+              title="Tutup menu"
+            >
+              ✕
+            </button>
+          )}
         </div>
 
         {/* ================================================================
@@ -224,20 +218,20 @@ export default function Sidebar({
         </div>
 
         {/* ================================================================
-            3. DAFTAR MENU NAVIGASI (Sesuai Gaya Dark Mode Sidebar)
+            3. DAFTAR MENU NAVIGASI (Sesuai Desain Acuan Dark Mode Sidebar)
             ================================================================ */}
         <div className="sidebar-nav-scroll">
-          {/* Kelompok Menu Utama (Main) */}
+          {/* Kelompok Menu Utama */}
           <div className="sidebar-nav-group">
-            {!isCollapsed && <span className="nav-group-label">Main</span>}
+            {!isCollapsed && <span className="nav-group-label">Menu Utama</span>}
             <ul className="sidebar-nav-list" role="list">
-              {/* Beranda (Home) */}
+              {/* 1. Dashboard / Beranda Siswa */}
               <li>
                 <a
                   href="#beranda"
                   className={`sidebar-nav-item ${activePage === 'beranda' ? 'active' : ''}`}
                   onClick={(e) => handleLinkClick('beranda', e)}
-                  title="Beranda"
+                  title="Dashboard Siswa"
                 >
                   <span className="nav-item-icon" aria-hidden="true">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -245,18 +239,18 @@ export default function Sidebar({
                       <polyline points="9 22 9 12 15 12 15 22"></polyline>
                     </svg>
                   </span>
-                  {!isCollapsed && <span className="nav-item-title">Home</span>}
-                  {isCollapsed && <span className="sidebar-hover-tooltip">Home</span>}
+                  {!isCollapsed && <span className="nav-item-title">Dashboard</span>}
+                  {isCollapsed && <span className="sidebar-hover-tooltip">Dashboard</span>}
                 </a>
               </li>
 
-              {/* Modul Praktikum (Documentation) */}
+              {/* 2. Modul Pembelajaran */}
               <li>
                 <a
                   href="#modul"
                   className={`sidebar-nav-item ${activePage === 'modul' ? 'active' : ''}`}
                   onClick={(e) => handleLinkClick('modul', e)}
-                  title="Tiga Modul Praktikum"
+                  title="Modul Pembelajaran Kimia"
                 >
                   <span className="nav-item-icon" aria-hidden="true">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -264,12 +258,12 @@ export default function Sidebar({
                       <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
                     </svg>
                   </span>
-                  {!isCollapsed && <span className="nav-item-title">Documentation</span>}
-                  {isCollapsed && <span className="sidebar-hover-tooltip">Documentation</span>}
+                  {!isCollapsed && <span className="nav-item-title">Modul Pembelajaran</span>}
+                  {isCollapsed && <span className="sidebar-hover-tooltip">Modul Pembelajaran</span>}
                 </a>
               </li>
 
-              {/* Kalkulator pH (Attendance / Tools) */}
+              {/* 3. Kalkulator pH */}
               <li>
                 <a
                   href="#kalkulator"
@@ -279,17 +273,24 @@ export default function Sidebar({
                 >
                   <span className="nav-item-icon" aria-hidden="true">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
-                      <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
-                      <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
+                      <rect x="4" y="2" width="16" height="20" rx="3"></rect>
+                      <line x1="8" y1="6" x2="16" y2="6"></line>
+                      <line x1="8" y1="10" x2="8.01" y2="10"></line>
+                      <line x1="12" y1="10" x2="12.01" y2="10"></line>
+                      <line x1="16" y1="10" x2="16.01" y2="10"></line>
+                      <line x1="8" y1="14" x2="8.01" y2="14"></line>
+                      <line x1="12" y1="14" x2="12.01" y2="14"></line>
+                      <line x1="16" y1="14" x2="16.01" y2="14"></line>
+                      <line x1="8" y1="18" x2="8.01" y2="18"></line>
+                      <line x1="12" y1="18" x2="16" y2="18"></line>
                     </svg>
                   </span>
-                  {!isCollapsed && <span className="nav-item-title">Attendance</span>}
-                  {isCollapsed && <span className="sidebar-hover-tooltip">Attendance</span>}
+                  {!isCollapsed && <span className="nav-item-title">Kalkulator pH</span>}
+                  {isCollapsed && <span className="sidebar-hover-tooltip">Kalkulator pH</span>}
                 </a>
               </li>
 
-              {/* Kuis Pemahaman (Order / Kuis) */}
+              {/* 4. Kuis */}
               <li>
                 <a
                   href="#kuis"
@@ -299,18 +300,17 @@ export default function Sidebar({
                 >
                   <span className="nav-item-icon" aria-hidden="true">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <line x1="16.5" y1="9.4" x2="7.55" y2="4.24"></line>
-                      <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
-                      <polyline points="3.29 7 12 12 20.71 7"></polyline>
-                      <line x1="12" y1="22" x2="12" y2="12"></line>
+                      <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+                      <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
+                      <path d="M9 14l2 2 4-4"></path>
                     </svg>
                   </span>
-                  {!isCollapsed && <span className="nav-item-title">Order</span>}
-                  {isCollapsed && <span className="sidebar-hover-tooltip">Order</span>}
+                  {!isCollapsed && <span className="nav-item-title">Kuis</span>}
+                  {isCollapsed && <span className="sidebar-hover-tooltip">Kuis</span>}
                 </a>
               </li>
 
-              {/* Panel Guru (Hanya tampil untuk akun guru resmi) */}
+              {/* 5. Panel Guru (Hanya tampil untuk akun guru resmi) */}
               {userIsTeacher && (
                 <li>
                   <a
@@ -326,25 +326,25 @@ export default function Sidebar({
                         <line x1="6" y1="20" x2="6" y2="14"></line>
                       </svg>
                     </span>
-                    {!isCollapsed && <span className="nav-item-title">Statistics</span>}
-                    {isCollapsed && <span className="sidebar-hover-tooltip">Statistics</span>}
+                    {!isCollapsed && <span className="nav-item-title">Panel Guru</span>}
+                    {isCollapsed && <span className="sidebar-hover-tooltip">Panel Guru</span>}
                   </a>
                 </li>
               )}
             </ul>
           </div>
 
-          {/* Kelompok Menu Komunikasi / Pengaturan */}
+          {/* Kelompok Menu Pengaturan & Bantuan */}
           <div className="sidebar-nav-group">
-            {!isCollapsed && <span className="nav-group-label">Communication</span>}
+            {!isCollapsed && <span className="nav-group-label">Pengaturan &amp; Bantuan</span>}
             <ul className="sidebar-nav-list" role="list">
-              {/* Pengalih Tema Mode Gelap / Terang */}
+              {/* 6. Pengaturan (Halaman Pengaturan yang benar) */}
               <li>
-                <button
-                  type="button"
-                  className="sidebar-nav-item btn-sidebar-item"
-                  onClick={toggleTheme}
-                  title={theme === 'dark' ? "Mode Terang Laboratorium" : "Mode Gelap Laboratorium"}
+                <a
+                  href="#pengaturan"
+                  className={`sidebar-nav-item ${activePage === 'pengaturan' ? 'active' : ''}`}
+                  onClick={(e) => handleLinkClick('pengaturan', e)}
+                  title="Pengaturan Aplikasi"
                 >
                   <span className="nav-item-icon" aria-hidden="true">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -352,29 +352,29 @@ export default function Sidebar({
                       <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
                     </svg>
                   </span>
-                  {!isCollapsed && <span className="nav-item-title">Settings</span>}
-                  {isCollapsed && <span className="sidebar-hover-tooltip">Settings</span>}
-                </button>
+                  {!isCollapsed && <span className="nav-item-title">Pengaturan</span>}
+                  {isCollapsed && <span className="sidebar-hover-tooltip">Pengaturan</span>}
+                </a>
               </li>
 
-              {/* Bantuan & Reset Progres */}
+              {/* 7. Bantuan (Halaman Panduan Belajar & FAQ) */}
               <li>
-                <button
-                  type="button"
-                  className="sidebar-nav-item btn-sidebar-item"
-                  onClick={onHapusProgres}
-                  title="Hapus riwayat belajar anonim"
+                <a
+                  href="#bantuan"
+                  className={`sidebar-nav-item ${activePage === 'bantuan' ? 'active' : ''}`}
+                  onClick={(e) => handleLinkClick('bantuan', e)}
+                  title="Pusat Bantuan & Panduan"
                 >
                   <span className="nav-item-icon" aria-hidden="true">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                       <circle cx="12" cy="12" r="10"></circle>
-                      <line x1="12" y1="16" x2="12" y2="12"></line>
-                      <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                      <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+                      <line x1="12" y1="17" x2="12.01" y2="17"></line>
                     </svg>
                   </span>
-                  {!isCollapsed && <span className="nav-item-title">Help</span>}
-                  {isCollapsed && <span className="sidebar-hover-tooltip">Help</span>}
-                </button>
+                  {!isCollapsed && <span className="nav-item-title">Bantuan</span>}
+                  {isCollapsed && <span className="sidebar-hover-tooltip">Bantuan</span>}
+                </a>
               </li>
             </ul>
           </div>
@@ -428,6 +428,25 @@ export default function Sidebar({
                   <div className="popup-item-meta">
                     <strong>User Profile</strong>
                     <small>Identitas, akun &amp; progres</small>
+                  </div>
+                  <span className="popup-item-arrow" aria-hidden="true">→</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="popup-menu-item"
+                  role="menuitem"
+                  onClick={(e) => handleLinkClick('pengaturan', e)}
+                >
+                  <span className="popup-item-icon" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <circle cx="12" cy="12" r="3"></circle>
+                      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                    </svg>
+                  </span>
+                  <div className="popup-item-meta">
+                    <strong>Pengaturan</strong>
+                    <small>Tema &amp; reset progres</small>
                   </div>
                   <span className="popup-item-arrow" aria-hidden="true">→</span>
                 </button>
@@ -506,8 +525,17 @@ export default function Sidebar({
               {!isCollapsed && (
                 <>
                   <div className="sidebar-user-info">
-                    <strong className="sidebar-user-name">{currentUser.name}</strong>
-                    <span className="sidebar-user-email">{currentUser.email}</span>
+                    <div className="sidebar-name-row">
+                      <strong className="sidebar-user-name" title={currentUser.name}>
+                        {currentUser.name}
+                      </strong>
+                      <span className={`sidebar-role-tag ${userIsTeacher ? 'tag-guru' : 'tag-siswa'}`}>
+                        {userIsTeacher ? 'Guru' : 'Siswa'}
+                      </span>
+                    </div>
+                    <span className="sidebar-user-email" title={currentUser.email}>
+                      {currentUser.email}
+                    </span>
                   </div>
 
                   {/* Ikon Tombol Titik Tiga (Control and Customize) */}
@@ -522,7 +550,9 @@ export default function Sidebar({
               )}
 
               {isCollapsed && (
-                <span className="sidebar-hover-tooltip">{currentUser.name} (Profil)</span>
+                <span className="sidebar-hover-tooltip">
+                  {currentUser.name} ({userIsTeacher ? 'Guru' : 'Siswa'})
+                </span>
               )}
             </button>
           </div>

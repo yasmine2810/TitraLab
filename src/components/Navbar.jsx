@@ -195,6 +195,9 @@ export default function Navbar({
                   </span>
                 )}
                 <span className="user-name-text">{currentUser.name}</span>
+                <span className={`nav-role-tag ${isTeacher(currentUser) ? 'tag-guru' : 'tag-siswa'}`}>
+                  {isTeacher(currentUser) ? 'Guru' : 'Siswa'}
+                </span>
                 <span className="dots-icon-btn" aria-hidden="true">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
                     <circle cx="12" cy="5" r="2.2" />
