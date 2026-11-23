@@ -10,23 +10,15 @@ import {
   onSnapshot 
 } from '../firebase';
 import { daftarSoalKuis } from '../data/kuis';
-import { modulData } from '../data/modul';
 
 /**
  * Komponen TeacherPanel (Panel Guru TitraLab PhET)
- * 
- * Ketentuan Akses & Fungsionalitas:
- * 1. Hanya dapat diakses oleh akun resmi: azmia.almas.2403316@students.um.ac.id.
- * 2. Terhubung langsung ke database Firestore (koleksi quiz_results / hasil_kuis).
- * 3. Menampilkan daftar hasil kuis siswa (alias/nama, jenis kuis, waktu, skor, percobaan).
- * 4. Menyediakan modal detail jawaban per siswa, kunci jawaban, dan pembahasan konsep.
- * 5. Rekapitulasi nilai kelas dan analisis frekuensi pilihan jawaban per butir soal.
- * 6. Jumlah siswa yang mengirimkan hasil (hasil belum terkirim TIDAK dihitung sebagai nilai nol).
- * 7. Status UI: Loading, Data Kosong, dan Gagal Memuat Data (dengan tombol muat ulang).
- * 8. Fitur pendukung guru: Kunci Kuis, LKPD Praktikum Virtual, Preset Demonstrasi Kelas, dan Ekspor CSV.
+ * Fokus pada 2 Fitur Utama:
+ * 1. Rekapitulasi & Hasil Kuis Siswa (Pemantauan riil dari Firestore, tabel detail pengerjaan, skor & ketuntasan KKTP, ekspor CSV)
+ * 2. Analisis Frekuensi Pilihan Jawaban per Butir Soal (Distribusi opsi A, B, C, D, akurasi kelas, miskonsepsi)
  */
 export default function TeacherPanel({ currentUser, onNavigate }) {
-  // Verifikasi otorisasi akses akun guru
+  // Verifikasi otorisasi akses akun guru resmi
   const hasTeacherAccess = isTeacher(currentUser);
 
   // Status data Firestore
@@ -34,15 +26,15 @@ export default function TeacherPanel({ currentUser, onNavigate }) {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
 
-  // Tab aktif di dalam Panel Guru
-  const [activeTab, setActiveTab] = useState('rekap'); // 'rekap' | 'analisis' | 'kunci' | 'lkpd' | 'demo'
+  // Tab aktif (Hanya 2 Tab Bersih & Fokus: Rekap Nilai & Analisis Soal)
+  const [activeTab, setActiveTab] = useState('rekap'); // 'rekap' | 'analisis'
   
-  // Filter pencarian dan modal detail
+  // Filter pencarian dan modal detail jawaban siswa
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedSubmission, setSelectedSubmission] = useState(null);
   const [toastMessage, setToastMessage] = useState('');
 
-  // 1. Memuat hasil kuis dari Firestore dengan listener real-time
+  // 1. Memuat hasil kuis dari Firestore dengan listener real-time dan timeout pengaman
   const muatDataHasilKuis = () => {
     if (!hasTeacherAccess) {
       setIsLoading(false);
@@ -52,13 +44,22 @@ export default function TeacherPanel({ currentUser, onNavigate }) {
     setIsLoading(true);
     setLoadError(null);
 
-    // Jika Firestore db tersedia, pasang listener onSnapshot untuk pembaruan instan
+    // Timeout pengaman 3,5 detik agar spinner loading tidak berputar tanpa henti jika jaringan lambat
+    let isMounted = true;
+    const safetyTimer = setTimeout(() => {
+      if (isMounted) {
+        setIsLoading(false);
+      }
+    }, 3500);
+
     if (db) {
       try {
         const q = query(collection(db, 'quiz_results'), orderBy('timestamp', 'desc'));
         const unsubscribe = onSnapshot(
           q,
           (snapshot) => {
+            clearTimeout(safetyTimer);
+            if (!isMounted) return;
             const data = snapshot.docs.map(docSnap => ({
               id: docSnap.id,
               ...docSnap.data()
@@ -68,44 +69,69 @@ export default function TeacherPanel({ currentUser, onNavigate }) {
             setLoadError(null);
           },
           async (err) => {
-            console.warn('Real-time listener quiz_results gagal, mencoba panggilan fungsi cadangan:', err);
-            // Fallback panggilan getQuizResultsFromFirestore
+            console.warn('Real-time listener Firestore bermasalah, mencoba pembacaan satu kali:', err);
             try {
               const fallbackData = await getQuizResultsFromFirestore();
-              setResults(fallbackData);
-              setIsLoading(false);
+              if (isMounted) {
+                setResults(fallbackData);
+                setLoadError(null);
+              }
             } catch (fallbackErr) {
-              setLoadError(fallbackErr.message || 'Gagal memuat data dari Firestore.');
-              setIsLoading(false);
+              if (isMounted) {
+                console.warn('Gagal memuat fallback data:', fallbackErr);
+                setLoadError(fallbackErr.message || 'Gagal memuat data dari database Firestore.');
+              }
+            } finally {
+              clearTimeout(safetyTimer);
+              if (isMounted) setIsLoading(false);
             }
           }
         );
 
-        return () => unsubscribe();
+        return () => {
+          isMounted = false;
+          clearTimeout(safetyTimer);
+          if (typeof unsubscribe === 'function') unsubscribe();
+        };
       } catch (e) {
-        // Fallback jika pemanggilan query gagal
         getQuizResultsFromFirestore()
           .then(data => {
-            setResults(data);
-            setIsLoading(false);
+            if (isMounted) {
+              setResults(data);
+              setLoadError(null);
+            }
           })
           .catch(err => {
-            setLoadError(err.message || 'Gagal memuat data dari server.');
-            setIsLoading(false);
+            if (isMounted) setLoadError(err.message || 'Gagal menghubungi server.');
+          })
+          .finally(() => {
+            clearTimeout(safetyTimer);
+            if (isMounted) setIsLoading(false);
           });
       }
     } else {
-      // Jika Firebase db belum aktif
       getQuizResultsFromFirestore()
         .then(data => {
-          setResults(data);
-          setIsLoading(false);
+          if (isMounted) {
+            setResults(data);
+            setLoadError(null);
+          }
         })
         .catch(err => {
-          setLoadError('Database Firestore belum terkonfigurasi. Pastikan variabel lingkungan Firebase pada berkas .env sudah lengkap.');
-          setIsLoading(false);
+          if (isMounted) {
+            setLoadError('Database Firestore belum terkonfigurasi pada file .env.');
+          }
+        })
+        .finally(() => {
+          clearTimeout(safetyTimer);
+          if (isMounted) setIsLoading(false);
         });
     }
+
+    return () => {
+      isMounted = false;
+      clearTimeout(safetyTimer);
+    };
   };
 
   useEffect(() => {
@@ -115,13 +141,13 @@ export default function TeacherPanel({ currentUser, onNavigate }) {
     };
   }, [currentUser]);
 
-  // Tampilkan notifikasi toast sesaat
+  // Notifikasi toast singkat
   const showToast = (pesan) => {
     setToastMessage(pesan);
     setTimeout(() => setToastMessage(''), 3500);
   };
 
-  // 2. Format tanggal & waktu pengerjaan ke bahasa Indonesia baku
+  // Format tanggal & waktu ke bahasa Indonesia
   const formatTanggalWaktu = (isoStringOrTimestamp) => {
     if (!isoStringOrTimestamp) return '-';
     try {
@@ -146,8 +172,8 @@ export default function TeacherPanel({ currentUser, onNavigate }) {
     }
   };
 
-  // 3. Perhitungan Statistik Kelas (HANYA DARI HASIL YANG SUDAH DIKIRIMKAN)
-  // Aturan Kritis: Siswa yang belum mengirimkan hasil TIDAK BOLEH dihitung sebagai nilai nol.
+  // 2. Perhitungan Statistik Kelas (Hanya dari yang sudah mengirimkan kuis)
+  // Aturan Kritis: Siswa yang belum mengirimkan kuis TIDAK BOLEH dihitung sebagai nol.
   const submittedCount = results.length;
   
   let rataRataSkor = 0;
@@ -166,14 +192,13 @@ export default function TeacherPanel({ currentUser, onNavigate }) {
     persentaseKetuntasan = Math.round((jumlahTuntas / submittedCount) * 100);
   }
 
-  // 4. Analisis Frekuensi Jawaban Siswa per Butir Soal (Opsi A, B, C, D)
+  // 3. Analisis Frekuensi Pilihan Jawaban Siswa per Butir Soal (A, B, C, D)
   const analisisButirSoal = daftarSoalKuis.map((soal) => {
     const frekuensiOpsi = { a: 0, b: 0, c: 0, d: 0 };
     let jumlahMenjawabSoalIni = 0;
     let jumlahMenjawabBenar = 0;
 
     results.forEach((submission) => {
-      // Periksa jawaban siswa dari field jawabanSiswa atau rincianSoal
       let pilihanId = null;
       if (submission.jawabanSiswa && submission.jawabanSiswa[soal.id]) {
         pilihanId = String(submission.jawabanSiswa[soal.id]).toLowerCase();
@@ -199,7 +224,7 @@ export default function TeacherPanel({ currentUser, onNavigate }) {
       ? Math.round((jumlahMenjawabBenar / jumlahMenjawabSoalIni) * 100) 
       : 0;
 
-    // Deteksi potensi miskonsepsi: opsi salah yang dipilih oleh >= 30% siswa
+    // Deteksi potensi miskonsepsi (opsi salah yang dipilih >= 30% siswa)
     const miskonsepsi = soal.pilihan
       .filter(p => !p.benar)
       .map(p => {
@@ -220,7 +245,7 @@ export default function TeacherPanel({ currentUser, onNavigate }) {
     };
   });
 
-  // 5. Filter Siswa berdasarkan Kolom Pencarian
+  // Filter pencarian nama / alias siswa
   const filteredResults = results.filter(item => {
     if (!searchQuery.trim()) return true;
     const q = searchQuery.toLowerCase();
@@ -230,7 +255,7 @@ export default function TeacherPanel({ currentUser, onNavigate }) {
     return nama.includes(q) || email.includes(q) || id.includes(q);
   });
 
-  // 6. Ekspor Data Hasil Kuis Siswa ke Berkas CSV
+  // Ekspor Data Rekap Nilai ke Berkas CSV
   const handleExportCSV = () => {
     if (results.length === 0) {
       alert('Belum ada data hasil kuis siswa untuk diekspor.');
@@ -288,37 +313,8 @@ export default function TeacherPanel({ currentUser, onNavigate }) {
     showToast('Berkas CSV rekap kuis berhasil diunduh.');
   };
 
-  // 7. Salin Teks Lembar Kerja Peserta Didik (LKPD)
-  const handleSalinLKPD = () => {
-    const teksLKPD = `LEMBAR KERJA PESERTA DIDIK (LKPD) VIRTUAL PhET
-Mata Pelajaran: Kimia
-Fase / Kelas: Fase F / SMA Kelas XI
-Materi: Larutan Asam Basa, Perhitungan pH & Titrasi PhET
-
-A. Capaian Pembelajaran & Tujuan:
-1. Menganalisis konsep asam basa menurut teori Arrhenius, Brønsted-Lowry, dan Lewis.
-2. Mengukur dan membandingkan derajat ionisasi (α) serta pH larutan asam kuat vs asam lemah.
-3. Melakukan prosedur titrasi asam-basa volumetri secara virtual untuk menentukan titik ekivalen.
-
-B. Langkah Kerja Praktikum Virtual:
-1. Buka fitur "Modul" pada TitraLab PhET.
-2. Jalankan simulasi PhET "pH Scale Basics".
-3. Uji larutan asam klorida (HCl 0,01 M) dan asam asetat (CH₃COOH 0,1 M).
-4. Catat nilai pH dan perhatikan kesesuaian dengan perhitungan rumus di Kalkulator pH.
-5. Uji indikator kertas lakmus merah dan biru pada masing-masing larutan.
-
-C. Pertanyaan Analisis:
-1. Jelaskan mengapa HCl 0,01 M memiliki [H⁺] lebih tinggi daripada CH₃COOH 0,1 M dengan Ka = 1,0 × 10⁻⁵!
-2. Pada titrasi asam kuat dengan basa kuat, mengapa titik ekivalen berada pada pH netral 7?`;
-
-    navigator.clipboard.writeText(teksLKPD)
-      .then(() => showToast('Teks LKPD praktikum berhasil disalin ke papan klip!'))
-      .catch(() => alert('Gagal menyalin LKPD.'));
-  };
-
   // =========================================================================
-  // PENGAWAL AKSES KEAMANAN (SECURITY ACCESS GUARD)
-  // Hanya akun dengan email azmia.almas.2403316@students.um.ac.id yang diizinkan
+  // PENGAWAL AKSES KEAMANAN (Hanya untuk azmia.almas.2403316@students.um.ac.id)
   // =========================================================================
   if (!hasTeacherAccess) {
     return (
@@ -385,7 +381,7 @@ C. Pertanyaan Analisis:
           </div>
         )}
 
-        {/* 2. Hero Banner Panel Guru */}
+        {/* 2. Hero Banner Panel Guru (Layout Rapi & Modern) */}
         <section className="guru-hero-banner" aria-labelledby="guru-dashboard-heading">
           <div className="guru-hero-content">
             <div className="guru-badge-row">
@@ -399,8 +395,8 @@ C. Pertanyaan Analisis:
               Panel Guru: <span className="highlight-guru">Pemantauan &amp; Analisis Kuis</span>
             </h1>
             <p className="guru-hero-desc">
-              Pantau kemajuan belajar siswa secara riil dari database Firebase. Analisis butir soal,
-              rekapitulasi ketuntasan KKTP, dan deteksi miskonsepsi kimia asam basa siswa dalam satu dasbor terpadu.
+              Pantau kemajuan pengerjaan kuis siswa dari database Firebase, analisis frekuensi butir soal,
+              dan evaluasi ketercapaian KKTP kelas secara langsung.
             </p>
           </div>
           
@@ -412,74 +408,49 @@ C. Pertanyaan Analisis:
               disabled={results.length === 0}
               title="Unduh seluruh rekap nilai siswa dalam format CSV"
             >
-              📥 Ekspor Rekap Nilai (CSV)
+              📥 Ekspor Nilai (CSV)
             </button>
             <button 
               type="button" 
               className="btn btn-secondary-guru"
               onClick={muatDataHasilKuis}
               disabled={isLoading}
-              title="Perbarui data terbaru dari database Firebase"
+              title="Segarkan data dari database Firebase"
             >
               🔄 {isLoading ? 'Menyinkronkan...' : 'Segarkan Data'}
             </button>
           </div>
         </section>
 
-        {/* 3. Tab Navigasi Panel Guru */}
-        <nav className="guru-tabs-nav" aria-label="Navigasi Menu Dasbor Guru">
-          <button
-            type="button"
-            className={`guru-tab-btn ${activeTab === 'rekap' ? 'active' : ''}`}
-            onClick={() => setActiveTab('rekap')}
-          >
-            <span className="tab-icon">📊</span>
-            <span>Rekap &amp; Hasil Kuis Siswa ({results.length})</span>
-          </button>
+        {/* 3. Tab Navigasi Segmented Control (Hanya 2 Tab: Rekap & Analisis Soal, Tanpa Scrollbar) */}
+        <div className="guru-tabs-wrapper">
+          <nav className="guru-tabs-nav" aria-label="Pilihan Tampilan Panel Guru">
+            <button
+              type="button"
+              className={`guru-tab-btn ${activeTab === 'rekap' ? 'active' : ''}`}
+              onClick={() => setActiveTab('rekap')}
+            >
+              <span className="tab-icon">📊</span>
+              <span>Rekap &amp; Hasil Kuis Siswa ({results.length})</span>
+            </button>
 
-          <button
-            type="button"
-            className={`guru-tab-btn ${activeTab === 'analisis' ? 'active' : ''}`}
-            onClick={() => setActiveTab('analisis')}
-          >
-            <span className="tab-icon">📈</span>
-            <span>Analisis Frekuensi Soal</span>
-          </button>
-
-          <button
-            type="button"
-            className={`guru-tab-btn ${activeTab === 'kunci' ? 'active' : ''}`}
-            onClick={() => setActiveTab('kunci')}
-          >
-            <span className="tab-icon">🔑</span>
-            <span>Kunci Jawaban &amp; Miskonsepsi</span>
-          </button>
-
-          <button
-            type="button"
-            className={`guru-tab-btn ${activeTab === 'lkpd' ? 'active' : ''}`}
-            onClick={() => setActiveTab('lkpd')}
-          >
-            <span className="tab-icon">📑</span>
-            <span>LKPD &amp; Perangkat Ajar</span>
-          </button>
-
-          <button
-            type="button"
-            className={`guru-tab-btn ${activeTab === 'demo' ? 'active' : ''}`}
-            onClick={() => setActiveTab('demo')}
-          >
-            <span className="tab-icon">💡</span>
-            <span>Demonstrasi Kelas</span>
-          </button>
-        </nav>
+            <button
+              type="button"
+              className={`guru-tab-btn ${activeTab === 'analisis' ? 'active' : ''}`}
+              onClick={() => setActiveTab('analisis')}
+            >
+              <span className="tab-icon">📈</span>
+              <span>Analisis Frekuensi Soal</span>
+            </button>
+          </nav>
+        </div>
 
         {/* =====================================================================
             TAB 1: REKAP DAN HASIL KUIS SISWA
             ===================================================================== */}
         {activeTab === 'rekap' && (
           <div className="guru-tab-pane">
-            {/* Grid Kartu Metrik Ringkasan Kelas */}
+            {/* Grid 3 Kartu Metrik Kelas */}
             <div className="guru-metrics-grid">
               {/* Kartu 1: Jumlah Siswa yang Mengirimkan */}
               <div className="guru-metric-card">
@@ -491,8 +462,8 @@ C. Pertanyaan Analisis:
                   <span className="metric-title">Siswa Mengirimkan Hasil</span>
                   <span className="metric-subtitle">
                     {submittedCount > 0 
-                      ? 'Tersinkronisasi dari koleksi Firestore' 
-                      : 'Belum ada pengumpulan'}
+                      ? 'Tersinkronisasi dari Firestore' 
+                      : 'Belum ada data pengumpulan kuis'}
                   </span>
                 </div>
               </div>
@@ -546,7 +517,7 @@ C. Pertanyaan Analisis:
                 <div>
                   <h3 className="guru-card-title">Daftar Pengerjaan Kuis Siswa</h3>
                   <p className="guru-card-subtitle">
-                    Menampilkan data riil siswa dari database Firebase beserta skor, waktu, dan jumlah percobaan.
+                    Menampilkan data riil siswa dari database Firebase beserta skor, waktu pengerjaan, dan jumlah percobaan.
                   </p>
                 </div>
 
@@ -604,7 +575,7 @@ C. Pertanyaan Analisis:
                   <p className="empty-desc">
                     Belum ada siswa yang menyelesaikan dan mengirimkan hasil kuis ke database Firestore.
                     Ketika siswa mengerjakan soal pada halaman <strong>Kuis</strong> dan menekan tombol <strong>Periksa Jawaban</strong>,
-                    hasilnya akan otomatis tercatat dan tampil secara langsung di sini.
+                    hasilnya akan otomatis tercatat dan tampil secara langsung pada tabel ini.
                   </p>
                   <button
                     type="button"
@@ -723,7 +694,7 @@ C. Pertanyaan Analisis:
             <div className="guru-card">
               <div className="guru-card-header">
                 <div>
-                  <h3 className="guru-card-title">Analisis Frekuensi Jawaban Siswa per Butir Soal</h3>
+                  <h3 className="guru-card-title">Analisis Frekuensi Pilihan Jawaban per Butir Soal</h3>
                   <p className="guru-card-subtitle">
                     Distribusi pilihan jawaban A, B, C, D dari total {submittedCount} siswa yang telah mengirimkan kuis.
                     Membantu guru mengidentifikasi materi yang paling sering disalahpahami (miskonsepsi).
@@ -819,194 +790,6 @@ C. Pertanyaan Analisis:
             </div>
           </div>
         )}
-
-        {/* =====================================================================
-            TAB 3: KUNCI JAWABAN & TEORI
-            ===================================================================== */}
-        {activeTab === 'kunci' && (
-          <div className="guru-tab-pane">
-            <div className="guru-card">
-              <div className="guru-card-header">
-                <div>
-                  <h3 className="guru-card-title">Bank Soal &amp; Kunci Jawaban Resmi</h3>
-                  <p className="guru-card-subtitle">
-                    Panduan lengkap 5 butir soal pemahaman asam basa Kimia SMA Kelas XI untuk evaluasi mandiri guru.
-                  </p>
-                </div>
-              </div>
-
-              <div className="kunci-soal-list">
-                {daftarSoalKuis.map((soal, idx) => {
-                  const opsiBenar = soal.pilihan.find(p => p.benar);
-
-                  return (
-                    <article key={soal.id} className="kunci-soal-item">
-                      <div className="kunci-item-header">
-                        <span className="soal-number-pill">Soal {idx + 1}</span>
-                        <span className="kunci-tag">Kunci: Opsi {opsiBenar?.id?.toUpperCase()}</span>
-                      </div>
-
-                      <h4 className="kunci-pertanyaan">{soal.pertanyaan}</h4>
-
-                      <div className="kunci-pilihan-list">
-                        {soal.pilihan.map(opsi => (
-                          <div 
-                            key={opsi.id} 
-                            className={`kunci-opsi-row ${opsi.benar ? 'kunci-opsi-benar' : ''}`}
-                          >
-                            <span className="opsi-huruf">{opsi.id.toUpperCase()}.</span>
-                            <span className="opsi-teks">{opsi.teks}</span>
-                            {opsi.benar && <span className="opsi-centang">✓ (Benar)</span>}
-                          </div>
-                        ))}
-                      </div>
-
-                      <div className="kunci-pembahasan-box">
-                        <strong className="pembahasan-title">Pembahasan &amp; Penjelasan Kimia:</strong>
-                        <p className="pembahasan-text">{soal.pembahasan}</p>
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* =====================================================================
-            TAB 4: LKPD & PERANGKAT AJAR
-            ===================================================================== */}
-        {activeTab === 'lkpd' && (
-          <div className="guru-tab-pane">
-            <div className="guru-card">
-              <div className="guru-card-header">
-                <div>
-                  <h3 className="guru-card-title">Lembar Kerja Peserta Didik (LKPD) Virtual PhET</h3>
-                  <p className="guru-card-subtitle">
-                    Panduan praktikum virtual siap pakai untuk memandu kegiatan mandiri atau kelompok siswa di laboratorium komputer.
-                  </p>
-                </div>
-                <div style={{ display: 'flex', gap: '0.5rem' }}>
-                  <button 
-                    type="button" 
-                    className="btn btn-outline-guru-sm"
-                    onClick={() => window.print()}
-                  >
-                    🖨️ Cetak / PDF
-                  </button>
-                  <button 
-                    type="button" 
-                    className="btn btn-primary-guru-sm"
-                    onClick={handleSalinLKPD}
-                  >
-                    📋 Salin Teks LKPD
-                  </button>
-                </div>
-              </div>
-
-              <div className="lkpd-document-preview">
-                <div className="lkpd-paper-header">
-                  <h4>LEMBAR KERJA PESERTA DIDIK (LKPD) VIRTUAL</h4>
-                  <p>Materi: Kimia Asam Basa, Indikator &amp; Titrasi Volumetri PhET • SMA Kelas XI</p>
-                </div>
-
-                <div className="lkpd-section">
-                  <h5>A. Capaian Pembelajaran</h5>
-                  <p>
-                    Peserta didik mampu memahami konsep asam basa menurut Arrhenius, Brønsted-Lowry, dan Lewis;
-                    menentukan kekuatan asam basa berdasarkan derajat ionisasi (α) dan tetapan ionisasi (Ka/Kb);
-                    serta merancang dan menganalisis kurva titrasi asam basa melalui simulasi interaktif PhET.
-                  </p>
-                </div>
-
-                <div className="lkpd-section">
-                  <h5>B. Alat &amp; Bahan Praktikum Virtual</h5>
-                  <ul>
-                    <li>Peramban Web (Google Chrome, Firefox, atau Edge)</li>
-                    <li>Situs Web Pembelajaran TitraLab PhET</li>
-                    <li>Simulasi PhET: <em>pH Scale Basics</em> dan <em>Acid-Base Solutions</em></li>
-                  </ul>
-                </div>
-
-                <div className="lkpd-section">
-                  <h5>C. Langkah Eksperimen Virtual</h5>
-                  <ol>
-                    <li>Buka menu <strong>Modul</strong> dan pilih <strong>Modul 1: Konsep Asam Basa</strong>.</li>
-                    <li>Celupkan indikator lakmus ke larutan sampel, amati dan catat perubahan warnanya.</li>
-                    <li>Buka <strong>Kalkulator pH Virtual</strong> untuk memverifikasi konsentrasi [H⁺] larutan HCl 0,01 M.</li>
-                    <li>Buka <strong>Modul 3: Titrasi Volumetri</strong>, lakukan penambahan tetes basa NaOH hingga titik ekivalen tercapai.</li>
-                  </ol>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* =====================================================================
-            TAB 5: DEMONSTRASI KELAS (PRESET TITRASI & PH)
-            ===================================================================== */}
-        {activeTab === 'demo' && (
-          <div className="guru-tab-pane">
-            <div className="guru-card">
-              <div className="guru-card-header">
-                <div>
-                  <h3 className="guru-card-title">Preset Demonstrasi di Depan Kelas</h3>
-                  <p className="guru-card-subtitle">
-                    Kumpulan skenario cepat untuk ditampilkan guru menggunakan proyektor atau layar kelas.
-                  </p>
-                </div>
-              </div>
-
-              <div className="demo-preset-grid">
-                <div className="demo-preset-card">
-                  <div className="preset-badge">Skenario 1</div>
-                  <h4>Perbandingan pH Asam Kuat vs Asam Lemah</h4>
-                  <p>
-                    Bandingkan HCl 0,1 M (pH = 1) dengan CH₃COOH 0,1 M (Ka = 1,0 × 10⁻⁵, pH = 3).
-                    Tunjukkan mengapa derajat ionisasi α menentukan keasaman meskipun konsentrasinya sama.
-                  </p>
-                  <button
-                    type="button"
-                    className="btn btn-outline-guru-sm"
-                    onClick={() => onNavigate && onNavigate('kalkulator')}
-                  >
-                    Buka Kalkulator pH →
-                  </button>
-                </div>
-
-                <div className="demo-preset-card">
-                  <div className="preset-badge">Skenario 2</div>
-                  <h4>Visualisasi Molekul PhET Tingkat Partikel</h4>
-                  <p>
-                    Tampilkan simulasi PhET pada Modul 2 untuk memperlihatkan ionisasi sempurna HCl vs ionisasi sebagian asam asetat.
-                  </p>
-                  <button
-                    type="button"
-                    className="btn btn-outline-guru-sm"
-                    onClick={() => onNavigate && onNavigate('modul')}
-                  >
-                    Buka Halaman Modul →
-                  </button>
-                </div>
-
-                <div className="demo-preset-card">
-                  <div className="preset-badge">Skenario 3</div>
-                  <h4>Kurva Titrasi Asam Kuat - Basa Kuat</h4>
-                  <p>
-                    Demonstrasikan lonjakan pH drastis di sekitar titik ekivalen (pH 7) saat titrasi 25 mL HCl 0,1 M dengan NaOH 0,1 M.
-                  </p>
-                  <button
-                    type="button"
-                    className="btn btn-outline-guru-sm"
-                    onClick={() => onNavigate && onNavigate('modul')}
-                  >
-                    Buka Praktikum Titrasi →
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
       </div>
 
       {/* =====================================================================
@@ -1064,7 +847,6 @@ C. Pertanyaan Analisis:
 
               <div className="submission-questions-list">
                 {daftarSoalKuis.map((soal, idx) => {
-                  // Temukan jawaban yang dipilih siswa untuk soal ini
                   let selectedChoiceId = null;
                   if (selectedSubmission.jawabanSiswa && selectedSubmission.jawabanSiswa[soal.id]) {
                     selectedChoiceId = selectedSubmission.jawabanSiswa[soal.id];

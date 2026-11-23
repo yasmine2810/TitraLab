@@ -5277,53 +5277,66 @@ main {
 
 .guru-hero-actions {
   display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.75rem;
   flex-shrink: 0;
+  flex-wrap: wrap;
 }
 
 .btn-primary-guru {
   background: var(--primary);
   color: #ffffff;
-  border: none;
-  font-size: 0.85rem;
+  border: 1px solid transparent;
+  font-size: 0.86rem;
   font-weight: 600;
-  padding: 0.65rem 1.15rem;
-  border-radius: var(--radius-sm);
+  padding: 0.65rem 1.25rem;
+  border-radius: var(--radius-md);
   cursor: pointer;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.4rem;
+  gap: 0.5rem;
   transition: all var(--transition-fast);
   white-space: nowrap;
 }
 
-.btn-primary-guru:hover {
+.btn-primary-guru:hover:not(:disabled) {
   background: var(--primary-hover);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+}
+
+.btn-primary-guru:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .btn-secondary-guru {
   background: var(--bg-surface);
   color: var(--text-main);
   border: 1px solid var(--border-subtle);
-  font-size: 0.85rem;
+  font-size: 0.86rem;
   font-weight: 600;
-  padding: 0.65rem 1.15rem;
-  border-radius: var(--radius-sm);
+  padding: 0.65rem 1.25rem;
+  border-radius: var(--radius-md);
   cursor: pointer;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.4rem;
+  gap: 0.5rem;
   transition: all var(--transition-fast);
   white-space: nowrap;
 }
 
-.btn-secondary-guru:hover {
+.btn-secondary-guru:hover:not(:disabled) {
   background: var(--bg-hover);
   border-color: var(--primary);
   color: var(--primary);
+}
+
+.btn-secondary-guru:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 /* Toast Notifikasi Guru */
@@ -5338,24 +5351,33 @@ main {
   animation: alertFadeIn 0.2s ease-out;
 }
 
-/* Tab Navigasi Panel Guru */
-.guru-tabs-nav {
+/* Tab Navigasi Segmented Control (Bersih, Rapi & Tanpa Scrollbar) */
+.guru-tabs-wrapper {
   display: flex;
-  gap: 0.5rem;
-  border-bottom: 1px solid var(--border-subtle);
-  padding-bottom: 0.5rem;
-  overflow-x: auto;
-  scrollbar-width: thin;
+  align-items: center;
+  justify-content: flex-start;
+  margin: 0.25rem 0 0.5rem;
+}
+
+.guru-tabs-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  padding: 0.35rem;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
 }
 
 .guru-tab-btn {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.7rem 1.15rem;
+  gap: 0.6rem;
+  padding: 0.65rem 1.4rem;
   background: transparent;
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
+  border: none;
+  border-radius: var(--radius-sm);
   color: var(--text-muted);
   font-size: 0.88rem;
   font-weight: 600;
@@ -5370,13 +5392,13 @@ main {
 }
 
 .guru-tab-btn.active {
-  color: var(--primary);
-  background: rgba(37, 99, 235, 0.1);
-  border-color: rgba(37, 99, 235, 0.3);
+  color: #ffffff;
+  background: var(--primary);
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
 }
 
 .tab-icon {
-  font-size: 1.1rem;
+  font-size: 1.05rem;
 }
 
 /* Konten Tab Pane */
@@ -5723,365 +5745,6 @@ main {
 
 .correct-ans-highlight {
   color: #10b981;
-}
-
-/* ==========================================================================
-   TAB 2: KUNCI JAWABAN & MISKONSEPSI
-   ========================================================================== */
-.badge-count {
-  font-size: 0.76rem;
-  font-weight: 700;
-  color: var(--primary);
-  background: rgba(37, 99, 235, 0.1);
-  padding: 4px 10px;
-  border-radius: 9999px;
-  white-space: nowrap;
-}
-
-.soal-guru-list {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-}
-
-.soal-guru-card {
-  padding: 1.25rem;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-}
-
-.soal-card-top {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  margin-bottom: 0.6rem;
-}
-
-.soal-number-pill {
-  font-size: 0.75rem;
-  font-weight: 700;
-  background: var(--primary);
-  color: #ffffff;
-  padding: 2px 8px;
-  border-radius: 4px;
-}
-
-.soal-topic-tag {
-  font-size: 0.75rem;
-  color: var(--text-muted);
-}
-
-.soal-text {
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: var(--text-main);
-  margin: 0 0 1rem;
-  line-height: 1.45;
-}
-
-.options-guru-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  margin-bottom: 1rem;
-}
-
-.option-guru-row {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  padding: 0.55rem 0.85rem;
-  background: var(--bg-card);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  font-size: 0.85rem;
-  color: var(--text-secondary);
-}
-
-.option-guru-row.option-key {
-  background: rgba(16, 185, 129, 0.08);
-  border-color: rgba(16, 185, 129, 0.35);
-  color: var(--text-main);
-  font-weight: 600;
-}
-
-.opt-letter {
-  font-weight: 700;
-  color: var(--primary);
-}
-
-.opt-key-badge {
-  margin-left: auto;
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: #10b981;
-  background: rgba(16, 185, 129, 0.15);
-  padding: 2px 8px;
-  border-radius: 9999px;
-  white-space: nowrap;
-}
-
-.soal-explanation-box {
-  padding: 0.85rem 1rem;
-  background: rgba(37, 99, 235, 0.05);
-  border-left: 3px solid var(--primary);
-  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-}
-
-.explanation-head {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  font-size: 0.82rem;
-  color: var(--primary);
-  margin-bottom: 0.35rem;
-}
-
-.exp-content {
-  font-size: 0.84rem;
-  color: var(--text-secondary);
-  line-height: 1.5;
-  margin: 0;
-}
-
-/* ==========================================================================
-   TAB 3: PERANGKAT AJAR & LKPD
-   ========================================================================== */
-.guru-grid-2col {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 1.5rem;
-}
-
-.sintaks-step-list {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.sintaks-step {
-  display: flex;
-  gap: 0.85rem;
-}
-
-.step-circle {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: var(--primary);
-  color: #ffffff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.82rem;
-  font-weight: 700;
-  flex-shrink: 0;
-}
-
-.step-desc strong {
-  display: block;
-  font-size: 0.88rem;
-  color: var(--text-main);
-  margin-bottom: 0.2rem;
-}
-
-.step-desc p {
-  font-size: 0.82rem;
-  color: var(--text-secondary);
-  line-height: 1.45;
-  margin: 0;
-}
-
-.lkpd-preview-box {
-  padding: 1rem;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  font-size: 0.82rem;
-}
-
-.lkpd-doc-header {
-  border-bottom: 2px solid var(--border-subtle);
-  padding-bottom: 0.5rem;
-  margin-bottom: 0.75rem;
-}
-
-.lkpd-doc-header h4 {
-  margin: 0;
-  font-size: 0.92rem;
-  color: var(--text-main);
-}
-
-.lkpd-doc-header p {
-  margin: 0.2rem 0 0;
-  font-size: 0.75rem;
-  color: var(--text-muted);
-}
-
-.lkpd-body-text strong {
-  display: block;
-  margin-top: 0.6rem;
-  color: var(--text-main);
-}
-
-.lkpd-body-text ul {
-  padding-left: 1.25rem;
-  margin: 0.25rem 0 0.5rem;
-  color: var(--text-secondary);
-}
-
-.lkpd-sample-table {
-  width: 100%;
-  border-collapse: collapse;
-  margin: 0.5rem 0;
-  font-size: 0.75rem;
-}
-
-.lkpd-sample-table th,
-.lkpd-sample-table td {
-  border: 1px solid var(--border-subtle);
-  padding: 0.4rem 0.5rem;
-  text-align: center;
-}
-
-.lkpd-sample-table th {
-  background: var(--bg-card);
-  font-weight: 700;
-}
-
-/* ==========================================================================
-   TAB 4: PRESET DEMONSTRASI KELAS
-   ========================================================================== */
-.demo-preset-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 1.25rem;
-}
-
-.demo-preset-card {
-  padding: 1.25rem;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  display: flex;
-  flex-direction: column;
-}
-
-.demo-preset-card.card-highlight {
-  border-color: rgba(99, 102, 241, 0.4);
-  background: rgba(99, 102, 241, 0.04);
-}
-
-.demo-preset-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 0.75rem;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.preset-tag {
-  font-size: 0.72rem;
-  font-weight: 700;
-  padding: 2px 8px;
-  border-radius: 4px;
-}
-
-.preset-tag.tag-acid {
-  background: rgba(239, 68, 68, 0.15);
-  color: var(--accent-red);
-}
-
-.preset-tag.tag-weak-acid {
-  background: rgba(245, 158, 11, 0.15);
-  color: #f59e0b;
-}
-
-.preset-tag.tag-base {
-  background: rgba(59, 130, 246, 0.15);
-  color: #3b82f6;
-}
-
-.preset-tag.tag-titration {
-  background: rgba(168, 85, 247, 0.15);
-  color: #a855f7;
-}
-
-.preset-formula {
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: var(--text-main);
-}
-
-.demo-preset-body {
-  flex: 1;
-  margin-bottom: 1rem;
-}
-
-.preset-calc {
-  font-family: monospace;
-  font-size: 0.82rem;
-  color: var(--text-secondary);
-  margin: 0 0 0.5rem;
-}
-
-.preset-result {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.88rem;
-  color: var(--text-main);
-  margin-bottom: 0.4rem;
-}
-
-.preset-result strong {
-  color: var(--primary);
-  font-size: 1.05rem;
-}
-
-.preset-note {
-  font-size: 0.76rem;
-  color: var(--text-muted);
-  line-height: 1.4;
-  display: block;
-}
-
-.btn-outline-preset {
-  background: transparent;
-  border: 1px solid var(--border-subtle);
-  color: var(--text-main);
-  padding: 0.5rem 0.85rem;
-  border-radius: var(--radius-sm);
-  font-size: 0.82rem;
-  font-weight: 600;
-  cursor: pointer;
-  text-align: center;
-  transition: all var(--transition-fast);
-}
-
-.btn-outline-preset:hover {
-  border-color: var(--primary);
-  color: var(--primary);
-  background: rgba(37, 99, 235, 0.08);
-}
-
-.btn-primary-preset {
-  background: var(--primary);
-  color: #ffffff;
-  border: none;
-  padding: 0.5rem 0.85rem;
-  border-radius: var(--radius-sm);
-  font-size: 0.82rem;
-  font-weight: 600;
-  cursor: pointer;
-  text-align: center;
-  transition: background var(--transition-fast);
-}
-
-.btn-primary-preset:hover {
-  background: var(--primary-hover);
 }
 
 /* Responsif Layar Kecil (<768px) */
