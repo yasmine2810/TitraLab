@@ -245,11 +245,40 @@ export default function TeacherPanel({ currentUser, onNavigate }) {
     };
   });
 
-  // Filter pencarian nama / alias siswa
+  // Helper penentu nama tampilan siswa (memastikan nama lengkap manusia ditampilkan, bukan UID)
+  const formatStudentDisplayName = (item) => {
+    if (!item) return 'Siswa TitraLab';
+    const rawName = (item.studentName || '').trim();
+    const studentId = (item.studentId || '').trim();
+
+    // Jika nama valid (bukan anonim dan bukan kode UID)
+    if (rawName && 
+        rawName !== 'SISWA-ANONIM' && 
+        rawName !== studentId && 
+        !rawName.startsWith('SISWA-') && 
+        rawName !== 'Siswa TitraLab') {
+      return rawName;
+    }
+
+    // Jika studentName kosong/anonim/UID, bentuk nama ramah dari email siswa
+    if (item.studentEmail && item.studentEmail.includes('@')) {
+      const prefix = item.studentEmail.split('@')[0];
+      return prefix
+        .replace(/[._-]/g, ' ')
+        .split(' ')
+        .filter(Boolean)
+        .map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+        .join(' ');
+    }
+
+    return rawName || 'Siswa TitraLab';
+  };
+
+  // Filter pencarian nama siswa
   const filteredResults = results.filter(item => {
     if (!searchQuery.trim()) return true;
     const q = searchQuery.toLowerCase();
-    const nama = (item.studentName || '').toLowerCase();
+    const nama = formatStudentDisplayName(item).toLowerCase();
     const email = (item.studentEmail || '').toLowerCase();
     const id = (item.studentId || '').toLowerCase();
     return nama.includes(q) || email.includes(q) || id.includes(q);
@@ -263,8 +292,8 @@ export default function TeacherPanel({ currentUser, onNavigate }) {
     }
 
     const headers = [
-      'ID Siswa',
-      'Nama / Alias Siswa',
+      'UID Siswa (ID Unik)',
+      'Nama Siswa',
       'Email Siswa',
       'Jenis Kuis',
       'Waktu Pengerjaan',
@@ -276,7 +305,7 @@ export default function TeacherPanel({ currentUser, onNavigate }) {
     ];
 
     const rows = results.map((r, idx) => {
-      const nama = (r.studentName || `Siswa-${idx + 1}`).replace(/"/g, '""');
+      const nama = formatStudentDisplayName(r).replace(/"/g, '""');
       const email = (r.studentEmail || '-').replace(/"/g, '""');
       const jenis = (r.quizType || 'Kuis Pemahaman Asam Basa').replace(/"/g, '""');
       const waktu = formatTanggalWaktu(r.submittedAt || r.timestamp).replace(/"/g, '""');
@@ -607,7 +636,7 @@ export default function TeacherPanel({ currentUser, onNavigate }) {
                         <thead>
                           <tr>
                             <th style={{ width: '50px' }}>No</th>
-                            <th>Alias / Nama Siswa</th>
+                            <th>Nama Siswa</th>
                             <th>Jenis Kuis</th>
                             <th>Waktu Pengerjaan</th>
                             <th>Skor &amp; Ketuntasan</th>
@@ -628,13 +657,13 @@ export default function TeacherPanel({ currentUser, onNavigate }) {
                                 <td>
                                   <div className="student-profile-cell">
                                     <span className="student-name-text">
-                                      {item.studentName || 'Siswa TitraLab'}
+                                      {formatStudentDisplayName(item)}
                                     </span>
                                     {item.studentEmail && (
                                       <small className="student-email-text">{item.studentEmail}</small>
                                     )}
-                                    <span className="student-id-badge">
-                                      ID: {item.studentId || item.id?.slice(0, 8)}
+                                    <span className="student-id-badge" title={`Firebase UID: ${item.studentId || '-'}`}>
+                                      UID: {item.studentId ? (item.studentId.length > 14 ? `${item.studentId.slice(0, 10)}...` : item.studentId) : (item.id?.slice(0, 8) || '-')}
                                     </span>
                                   </div>
                                 </td>
@@ -811,10 +840,12 @@ export default function TeacherPanel({ currentUser, onNavigate }) {
               <div className="modal-title-wrap">
                 <span className="badge-guru-role">Rincian Jawaban Siswa</span>
                 <h3 id="modal-review-title" className="modal-student-name">
-                  {selectedSubmission.studentName || 'Siswa TitraLab'}
+                  {formatStudentDisplayName(selectedSubmission)}
                 </h3>
                 <div className="modal-student-meta">
                   <span>Email: {selectedSubmission.studentEmail || '-'}</span>
+                  <span>•</span>
+                  <span title={selectedSubmission.studentId}>UID: {selectedSubmission.studentId ? (selectedSubmission.studentId.length > 14 ? `${selectedSubmission.studentId.slice(0, 10)}...` : selectedSubmission.studentId) : '-'}</span>
                   <span>•</span>
                   <span>Waktu: {formatTanggalWaktu(selectedSubmission.submittedAt || selectedSubmission.timestamp)}</span>
                   <span>•</span>

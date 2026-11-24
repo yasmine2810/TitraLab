@@ -74,7 +74,54 @@ const DEFAULT_GOOGLE_ACCOUNTS = [
  */
 export function formatFirebaseUser(fbUser) {
   if (!fbUser) return null;
-  const name = fbUser.displayName || (fbUser.email ? fbUser.email.split('@')[0] : 'Siswa TitraLab');
+
+  // 1. Ambil nama dari displayName Firebase Auth
+  let name = (fbUser.displayName || '').trim();
+
+  // 2. Jika belum ada, periksa profil pengguna di data registrasi tersimpan
+  if (!name && fbUser.email) {
+    const registered = getRegisteredUsers();
+    const found = registered.find(
+      u => (u.email && u.email.toLowerCase() === fbUser.email.toLowerCase()) || 
+           (u.uid && u.uid === fbUser.uid)
+    );
+    if (found && found.name && found.name.trim() !== '') {
+      name = found.name.trim();
+    }
+  }
+
+  // 3. Periksa sesi lokal aktif
+  if (!name) {
+    const session = getCurrentSession();
+    if (session && session.name && session.name.trim() !== '') {
+      if (!session.email || (fbUser.email && session.email.toLowerCase() === fbUser.email.toLowerCase())) {
+        name = session.name.trim();
+      }
+    }
+  }
+
+  // 4. Jika masih kosong, ubah username email menjadi nama terformat yang rapi (bukan ID)
+  if (!name && fbUser.email) {
+    const prefix = fbUser.email.split('@')[0];
+    name = prefix
+      .replace(/[._-]/g, ' ')
+      .split(' ')
+      .filter(Boolean)
+      .map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+      .join(' ');
+  }
+
+  if (!name) {
+    name = 'Siswa TitraLab';
+  }
+
+  // Sinkronkan ke Firebase Auth displayName di latar belakang jika belum ada
+  if (!fbUser.displayName && name && name !== 'Siswa TitraLab') {
+    try {
+      updateProfile(fbUser, { displayName: name }).catch(() => {});
+    } catch (e) { /* ignore background sync */ }
+  }
+
   return {
     uid: fbUser.uid,
     name: name,
@@ -84,6 +131,44 @@ export function formatFirebaseUser(fbUser) {
     initial: name.charAt(0).toUpperCase(),
     isFirebase: true
   };
+}
+
+/**
+ * Resolusi nama lengkap siswa dari profil akun aktif atau data registrasi
+ * Mencegah nama siswa tergantikan oleh UID atau ID anonim
+ */
+export function resolveStudentProfileName(email, uid) {
+  if (auth && auth.currentUser) {
+    const authName = (auth.currentUser.displayName || '').trim();
+    if (authName) return authName;
+  }
+
+  const cleanEmail = (email || '').toLowerCase().trim();
+  const registered = getRegisteredUsers();
+  const found = registered.find(
+    u => (cleanEmail && u.email && u.email.toLowerCase() === cleanEmail) ||
+         (uid && u.uid && u.uid === uid)
+  );
+  if (found && found.name && found.name.trim() !== '') {
+    return found.name.trim();
+  }
+
+  const session = getCurrentSession();
+  if (session && session.name && session.name.trim() !== '') {
+    return session.name.trim();
+  }
+
+  if (cleanEmail) {
+    const prefix = cleanEmail.split('@')[0];
+    return prefix
+      .replace(/[._-]/g, ' ')
+      .split(' ')
+      .filter(Boolean)
+      .map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+      .join(' ');
+  }
+
+  return 'Siswa TitraLab';
 }
 
 /**
@@ -142,12 +227,42 @@ export async function registerUser(name, email, password) {
       const userCredential = await createUserWithEmailAndPassword(auth, cleanEmail, cleanPassword);
       // Simpan Display Name ke profil pengguna di Firebase
       if (userCredential.user) {
-        await updateProfile(userCredential.user, {
-          displayName: cleanName
-        });
+        try {
+          await updateProfile(userCredential.user, {
+            displayName: cleanName
+          });
+        } catch (upErr) {
+          console.warn('Gagal sinkronisasi updateProfile Firebase:', upErr);
+        }
       }
 
+      // Pastikan nama dan akun tercatat di data registrasi lokal agar permanen
+      const users = getRegisteredUsers();
+      const existingIdx = users.findIndex(u => u.email.toLowerCase() === cleanEmail);
+      const userMeta = {
+        uid: userCredential.user?.uid || '',
+        name: cleanName,
+        email: cleanEmail,
+        createdAt: new Date().toISOString()
+      };
+      if (existingIdx !== -1) {
+        users[existingIdx] = { ...users[existingIdx], ...userMeta };
+      } else {
+        users.push(userMeta);
+      }
+      saveRegisteredUsers(users);
+
       const formatted = formatFirebaseUser(userCredential.user);
+      formatted.name = cleanName; // Garansi nama siswa terisi langsung
+
+      // Simpan ke sesi aktif
+      const sessionPayload = {
+        user: formatted,
+        loginTime: new Date().toISOString(),
+        rememberMe: true
+      };
+      localStorage.setItem(AUTH_STORAGE_KEYS.SESSION, JSON.stringify(sessionPayload));
+
       return {
         success: true,
         message: `Akun Firebase berhasil didaftarkan! Selamat datang, ${cleanName}.`,
@@ -215,14 +330,32 @@ export async function loginUser(email, password, rememberMe = false) {
       const userCredential = await signInWithEmailAndPassword(auth, cleanEmail, cleanPassword);
       const formatted = formatFirebaseUser(userCredential.user);
 
-      // Simpan email remembered jika opsi dicentang
+      // Cek apakah data nama tersimpan di registrasi lokal jika di Firebase masih kosong
+      const registered = getRegisteredUsers();
+      const foundReg = registered.find(u => u.email.toLowerCase() === cleanEmail);
+      if (foundReg && foundReg.name && (!userCredential.user.displayName || userCredential.user.displayName.trim() === '')) {
+        formatted.name = foundReg.name;
+        try {
+          updateProfile(userCredential.user, { displayName: foundReg.name }).catch(() => {});
+        } catch (e) {}
+      }
+
+      // Simpan sesi aktif ke localStorage/sessionStorage
+      const sessionPayload = {
+        user: formatted,
+        loginTime: new Date().toISOString(),
+        rememberMe: Boolean(rememberMe)
+      };
       if (rememberMe) {
+        localStorage.setItem(AUTH_STORAGE_KEYS.SESSION, JSON.stringify(sessionPayload));
         try {
           localStorage.setItem(AUTH_STORAGE_KEYS.REMEMBERED_EMAIL, cleanEmail);
         } catch (e) { /* ignore */ }
       } else {
+        sessionStorage.setItem(AUTH_STORAGE_KEYS.SESSION, JSON.stringify(sessionPayload));
         try {
           localStorage.removeItem(AUTH_STORAGE_KEYS.REMEMBERED_EMAIL);
+          localStorage.removeItem(AUTH_STORAGE_KEYS.SESSION);
         } catch (e) { /* ignore */ }
       }
 
@@ -355,10 +488,37 @@ export async function loginWithFirebaseGoogle(rememberMe = true) {
     const result = await signInWithPopup(auth, googleProvider);
     const formatted = formatFirebaseUser(result.user);
 
-    if (rememberMe && formatted.email) {
-      try {
-        localStorage.setItem(AUTH_STORAGE_KEYS.REMEMBERED_EMAIL, formatted.email);
-      } catch (e) { /* ignore */ }
+    // Catat nama dan akun Google ke data registrasi lokal agar permanen
+    if (result.user && result.user.email) {
+      const users = getRegisteredUsers();
+      const gEmail = result.user.email.toLowerCase();
+      const existingIdx = users.findIndex(u => u.email.toLowerCase() === gEmail);
+      const userMeta = {
+        uid: result.user.uid,
+        name: formatted.name,
+        email: gEmail,
+        createdAt: new Date().toISOString()
+      };
+      if (existingIdx !== -1) {
+        users[existingIdx] = { ...users[existingIdx], ...userMeta };
+      } else {
+        users.push(userMeta);
+      }
+      saveRegisteredUsers(users);
+
+      const sessionPayload = {
+        user: formatted,
+        loginTime: new Date().toISOString(),
+        rememberMe: Boolean(rememberMe)
+      };
+      if (rememberMe) {
+        localStorage.setItem(AUTH_STORAGE_KEYS.SESSION, JSON.stringify(sessionPayload));
+        try {
+          localStorage.setItem(AUTH_STORAGE_KEYS.REMEMBERED_EMAIL, formatted.email);
+        } catch (e) { /* ignore */ }
+      } else {
+        sessionStorage.setItem(AUTH_STORAGE_KEYS.SESSION, JSON.stringify(sessionPayload));
+      }
     }
 
     return {

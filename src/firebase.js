@@ -92,18 +92,56 @@ googleProvider.setCustomParameters({
 /**
  * Menyimpan hasil kuis siswa ke Firestore (Koleksi quiz_results)
  * Dijalankan otomatis saat siswa menyelesaikan kuis.
+ * Memastikan nama siswa, email, dan UID tersimpan akurat sesuai Firestore Security Rules.
  */
 export async function saveQuizResultToFirestore(resultData) {
   if (!db) {
-    console.warn('Firestore belum diinisialisasi. Data kuis disimpan di localStorage.');
-    return { success: false, offline: true };
+    const msg = 'Koneksi database Firestore belum diinisialisasi. Periksa konfigurasi Firebase Anda.';
+    console.error(msg);
+    return { success: false, error: new Error(msg), message: msg };
+  }
+
+  // Verifikasi autentikasi aktif sesuai ketentuan Firestore Security Rules
+  const activeUser = auth?.currentUser;
+  if (!activeUser && !resultData.studentId) {
+    const msg = 'Siswa wajib masuk (login) dengan akun terdaftar untuk menyimpan hasil kuis ke database Cloud Firestore.';
+    return { success: false, error: new Error(msg), message: msg };
+  }
+
+  // Wajib menggunakan UID akun yang sedang login untuk studentId
+  const finalStudentId = activeUser ? activeUser.uid : (resultData.studentId || '');
+  // Wajib menggunakan email akun yang sedang login untuk studentEmail
+  const finalStudentEmail = (activeUser?.email || resultData.studentEmail || '').trim().toLowerCase();
+
+  // Resolusi nama lengkap siswa (jangan gunakan UID atau kode anonim sebagai nama)
+  let finalStudentName = (resultData.studentName || '').trim();
+  const isInvalidName = !finalStudentName || 
+    finalStudentName === 'SISWA-ANONIM' || 
+    finalStudentName === 'Siswa TitraLab' || 
+    finalStudentName === finalStudentId || 
+    finalStudentName.startsWith('Siswa-');
+
+  if (isInvalidName) {
+    if (activeUser?.displayName && activeUser.displayName.trim() !== '') {
+      finalStudentName = activeUser.displayName.trim();
+    } else if (finalStudentEmail) {
+      const emailPrefix = finalStudentEmail.split('@')[0];
+      finalStudentName = emailPrefix
+        .replace(/[._-]/g, ' ')
+        .split(' ')
+        .filter(Boolean)
+        .map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+        .join(' ');
+    } else {
+      finalStudentName = 'Siswa TitraLab';
+    }
   }
 
   try {
     const payload = {
-      studentId: resultData.studentId || 'SISWA-ANONIM',
-      studentName: resultData.studentName || 'Siswa TitraLab',
-      studentEmail: resultData.studentEmail || '',
+      studentId: finalStudentId,
+      studentName: finalStudentName,
+      studentEmail: finalStudentEmail,
       quizType: resultData.quizType || 'Kuis Pemahaman Asam Basa',
       skor: typeof resultData.skor === 'number' ? resultData.skor : 0,
       benar: typeof resultData.benar === 'number' ? resultData.benar : 0,
@@ -117,10 +155,16 @@ export async function saveQuizResultToFirestore(resultData) {
     };
 
     const docRef = await addDoc(collection(db, 'quiz_results'), payload);
-    return { success: true, id: docRef.id };
+    return { success: true, id: docRef.id, payload };
   } catch (err) {
-    console.warn('Gagal menyimpan hasil kuis ke Firestore:', err.message);
-    return { success: false, error: err };
+    console.error('Gagal menyimpan hasil kuis ke Firestore:', err);
+    let userMsg = 'Terjadi kesalahan sistem saat menyimpan hasil kuis ke Firestore.';
+    if (err.code === 'permission-denied') {
+      userMsg = 'Akses penyimpanan ditolak oleh aturan keamanan Firestore. Pastikan Anda telah masuk dengan akun yang valid.';
+    } else if (err.code === 'unavailable') {
+      userMsg = 'Koneksi jaringan internet terputus. Gagal menghubungkan ke server Cloud Firestore.';
+    }
+    return { success: false, error: err, message: userMsg };
   }
 }
 

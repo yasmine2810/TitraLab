@@ -10,7 +10,8 @@ import {
   incrementQuizAttemptCount,
   getQuizAttemptCount
 } from '../utils/storage';
-import { saveQuizResultToFirestore } from '../firebase';
+import { saveQuizResultToFirestore, auth } from '../firebase';
+import { resolveStudentProfileName } from '../utils/auth';
 
 /**
  * Komponen KuisSection
@@ -30,6 +31,8 @@ export default function KuisSection({ currentUser, onNavigate }) {
   const [sudahDiserahkan, setSudahDiserahkan] = useState(false);
   const [pesanValidasi, setPesanValidasi] = useState('');
   const [riwayatSkor, setRiwayatSkor] = useState(null);
+  const [isSavingToFirestore, setIsSavingToFirestore] = useState(false);
+  const [firestoreSaveStatus, setFirestoreSaveStatus] = useState(null); // { success: boolean, message: string }
 
   // Algoritma Fisher-Yates Shuffle untuk pengacakan soal & opsi
   const acakArray = (arr) => {
@@ -52,6 +55,7 @@ export default function KuisSection({ currentUser, onNavigate }) {
     setJawabanSiswa({});
     setSudahDiserahkan(false);
     setPesanValidasi('');
+    setFirestoreSaveStatus(null);
     setRiwayatSkor(getQuizProgress());
   };
 
@@ -84,7 +88,7 @@ export default function KuisSection({ currentUser, onNavigate }) {
   };
 
   // Menyerahkan dan memeriksa jawaban seluruh soal
-  const handlePeriksaJawaban = () => {
+  const handlePeriksaJawaban = async () => {
     // 1. Validasi: pastikan semua soal telah terisi
     const belumTerisi = soalAcak.filter(soal => !jawabanSiswa[soal.id]);
     if (belumTerisi.length > 0) {
@@ -100,7 +104,20 @@ export default function KuisSection({ currentUser, onNavigate }) {
       return;
     }
 
-    // 2. Hitung jumlah jawaban benar dan skor
+    // 2. Cek status autentikasi akun Firebase (Wajib login untuk mengirim hasil kuis ke Firestore)
+    const activeAuthUser = auth?.currentUser;
+    const studentUid = activeAuthUser?.uid || currentUser?.uid;
+    const studentEmail = activeAuthUser?.email || currentUser?.email || '';
+
+    if (!studentUid) {
+      setPesanValidasi(
+        'Siswa wajib masuk (login) dengan akun terdaftar terlebih dahulu agar hasil kuis dapat tersimpan ke database nilai Guru (Cloud Firestore).'
+      );
+      window.scrollTo({ top: 200, behavior: 'smooth' });
+      return;
+    }
+
+    // 3. Hitung jumlah jawaban benar dan skor
     let hitungBenar = 0;
     soalAcak.forEach(soal => {
       const terpilihId = jawabanSiswa[soal.id];
@@ -112,10 +129,10 @@ export default function KuisSection({ currentUser, onNavigate }) {
 
     const skor = Math.round((hitungBenar / soalAcak.length) * 100);
 
-    // 3. Catat penambahan jumlah percobaan kuis
+    // 4. Catat penambahan jumlah percobaan kuis
     const currentAttempt = incrementQuizAttemptCount();
 
-    // 4. Siapkan rincian jawaban per butir soal untuk analisis Panel Guru
+    // 5. Siapkan rincian jawaban per butir soal untuk analisis Panel Guru
     const rincianSoal = soalAcak.map(soal => {
       const terpilihId = jawabanSiswa[soal.id];
       const opsiTerpilih = soal.pilihan.find(p => p.id === terpilihId);
@@ -132,33 +149,21 @@ export default function KuisSection({ currentUser, onNavigate }) {
       };
     });
 
-    // 5. Simpan pengerjaan kuis lengkap ke localStorage agar tidak hilang saat di-refresh
-    saveQuizSubmission({
-      soalAcak,
-      jawabanSiswa,
-      sudahDiserahkan: true,
-      skor,
-      benar: hitungBenar,
-      total: soalAcak.length,
-      attemptCount: currentAttempt,
-      rincianSoal
-    });
+    // 6. Resolusi Nama Lengkap Siswa (bukan UID atau kode anonim)
+    const resolvedName = resolveStudentProfileName(studentEmail, studentUid);
+    const studentName = (resolvedName && resolvedName !== 'Siswa TitraLab') 
+      ? resolvedName 
+      : (activeAuthUser?.displayName || currentUser?.name || resolvedName || 'Siswa TitraLab');
 
-    saveQuizProgress(skor, hitungBenar, soalAcak.length);
-    setRiwayatSkor({ skor, benar: hitungBenar, total: soalAcak.length });
-    setSudahDiserahkan(true);
+    setIsSavingToFirestore(true);
     setPesanValidasi('');
+    setFirestoreSaveStatus(null);
 
-    // 6. Sinkronisasi otomatis ke database Firestore untuk pemantauan Panel Guru resmi
-    const anonId = getOrCreateAnonStudentId();
-    const studentAlias = currentUser?.name || currentUser?.displayName || `Siswa-${anonId.slice(-4)}`;
-    const studentEmail = currentUser?.email || '';
-    const studentId = currentUser?.uid || anonId;
-
-    saveQuizResultToFirestore({
-      studentId,
-      studentName: studentAlias,
-      studentEmail,
+    // 7. Simpan hasil kuis ke Cloud Firestore
+    const firestoreResult = await saveQuizResultToFirestore({
+      studentId: studentUid,
+      studentName: studentName,
+      studentEmail: studentEmail,
       quizType: 'Kuis Pemahaman Asam Basa',
       skor,
       benar: hitungBenar,
@@ -167,8 +172,41 @@ export default function KuisSection({ currentUser, onNavigate }) {
       rincianSoal,
       attemptCount: currentAttempt,
       submittedAt: new Date().toISOString()
-    }).catch(err => {
-      console.warn('Sinkronisasi kuis ke Firestore terkendala:', err);
+    });
+
+    setIsSavingToFirestore(false);
+
+    // KETENTUAN PENTING: Siswa TIDAK boleh mendapatkan notifikasi berhasil jika penyimpanan Firestore gagal
+    if (!firestoreResult.success) {
+      setFirestoreSaveStatus({
+        success: false,
+        message: firestoreResult.message || 'Gagal menyimpan hasil kuis ke database Cloud Firestore. Periksa koneksi internet Anda.'
+      });
+      // Jangan kunci jawaban dulu sehingga siswa dapat mencoba mengirim ulang
+      window.scrollTo({ top: 200, behavior: 'smooth' });
+      return;
+    }
+
+    // 8. Berhasil tersimpan di Cloud Firestore: simpan juga ke riwayat lokal
+    saveQuizSubmission({
+      soalAcak,
+      jawabanSiswa,
+      sudahDiserahkan: true,
+      skor,
+      benar: hitungBenar,
+      total: soalAcak.length,
+      attemptCount: currentAttempt,
+      rincianSoal,
+      studentName,
+      studentEmail
+    });
+
+    saveQuizProgress(skor, hitungBenar, soalAcak.length);
+    setRiwayatSkor({ skor, benar: hitungBenar, total: soalAcak.length });
+    setSudahDiserahkan(true);
+    setFirestoreSaveStatus({
+      success: true,
+      message: `Hasil kuis berhasil terkirim dan tercatat di database nilai Guru Resmi atas nama ${studentName}.`
     });
 
     // Gulir halus ke hasil kuis
@@ -237,6 +275,12 @@ export default function KuisSection({ currentUser, onNavigate }) {
                   ? 'Pemahaman Anda pada konsep teori asam basa dan perhitungan pH sudah sangat baik! Periksa pembahasan setiap butir soal di bawah untuk memperdalam konsep.' 
                   : 'Tetap semangat! Pelajari pembahasan dan kunci jawaban pada setiap butir soal di bawah, kemudian ulangi kuis untuk memperkuat pemahaman.'}
               </p>
+              {firestoreSaveStatus?.success && (
+                <div className="firestore-live-badge-card" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '6px 12px', background: 'rgba(34, 197, 94, 0.15)', border: '1px solid rgba(34, 197, 94, 0.4)', borderRadius: '8px', color: '#4ade80', fontSize: '0.85rem', marginTop: '10px' }}>
+                  <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#22c55e', display: 'inline-block' }}></span>
+                  <span>{firestoreSaveStatus.message}</span>
+                </div>
+              )}
             </div>
             <button
               type="button"
@@ -296,6 +340,30 @@ export default function KuisSection({ currentUser, onNavigate }) {
             </svg>
             <div className="alert-content">
               <strong>Perhatian:</strong> {pesanValidasi}
+            </div>
+          </div>
+        )}
+
+        {/* Pesan Status Kendala Penyimpanan Firestore */}
+        {firestoreSaveStatus && !firestoreSaveStatus.success && (
+          <div className="calc-alert-error quiz-validation-alert" role="alert" style={{ marginBottom: '1.5rem', borderColor: '#ef4444' }}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="8" x2="12" y2="12" />
+              <line x1="12" y1="16" x2="12.01" y2="16" />
+            </svg>
+            <div className="alert-content">
+              <strong>Gagal Menyimpan ke Cloud Firestore:</strong> {firestoreSaveStatus.message}
+              <div style={{ marginTop: '0.75rem' }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary-sm"
+                  onClick={handlePeriksaJawaban}
+                  disabled={isSavingToFirestore}
+                >
+                  {isSavingToFirestore ? 'Sedang Menyimpan...' : '🔄 Coba Kirim Ulang ke Database Firestore'}
+                </button>
+              </div>
             </div>
           </div>
         )}
@@ -425,13 +493,23 @@ export default function KuisSection({ currentUser, onNavigate }) {
 
               <button
                 type="button"
-                className={`btn btn-hero-primary btn-submit-quiz ${!semuaTerisi ? 'btn-disabled-hint' : ''}`}
+                className={`btn btn-hero-primary btn-submit-quiz ${(!semuaTerisi || isSavingToFirestore) ? 'btn-disabled-hint' : ''}`}
                 onClick={handlePeriksaJawaban}
+                disabled={!semuaTerisi || isSavingToFirestore}
               >
-                <span>Periksa Jawaban Kuis ({jumlahTerisi}/{totalSoal})</span>
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <polyline points="20 6 9 17 4 12"></polyline>
-                </svg>
+                {isSavingToFirestore ? (
+                  <>
+                    <span className="guru-spinner" style={{ width: '16px', height: '16px', borderWidth: '2px', display: 'inline-block', marginRight: '8px', verticalAlign: 'middle' }} aria-hidden="true"></span>
+                    <span>Menyimpan ke Cloud Firestore...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Periksa Jawaban Kuis ({jumlahTerisi}/{totalSoal})</span>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                  </>
+                )}
               </button>
             </div>
           ) : (
