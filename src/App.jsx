@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Sidebar from './components/Sidebar';
 import Footer from './components/Footer';
 import LoginPage from './pages/LoginPage';
@@ -13,6 +13,7 @@ import TeacherPanel from './pages/TeacherPanel';
 import Pengaturan from './pages/Pengaturan';
 import Bantuan from './pages/Bantuan';
 import DashboardHeader from './components/DashboardHeader';
+import { auth } from './firebase';
 import { 
   getOrCreateAnonStudentId, 
   getCompletedModules, 
@@ -37,14 +38,22 @@ import './App.css';
 export default function App() {
   const [theme, setTheme] = useState('dark');
   const [currentUser, setCurrentUser] = useState(null);
+  const currentUserRef = useRef(currentUser);
   const [isAuthChecking, setIsAuthChecking] = useState(true);
   const [currentPage, setCurrentPage] = useState('beranda');
   const [completedModules, setCompletedModules] = useState([]);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
+  // Selalu perbarui ref ketika state currentUser berubah agar listener event hashchange tidak mengalami stale closure
+  useEffect(() => {
+    currentUserRef.current = currentUser;
+  }, [currentUser]);
+
   // Fungsi penentu halaman dari hash URL dengan perlindungan otorisasi
-  const getPageFromHash = (user = currentUser) => {
+  const getPageFromHash = (user = null) => {
+    // Ambil user paling mutakhir (parameter user, ref terkini, state, auth Firebase langsung, atau sesi lokal)
+    const activeUser = user || currentUserRef.current || currentUser || auth?.currentUser || getCurrentSession();
     const hash = window.location.hash.toLowerCase();
     if (hash === '#virtual-lab-1' || hash === '#virtual-lab-01' || hash === '#lab-1' || hash === '#lab-modul-1') return 'virtual-lab-1';
     if (hash === '#modul-1' || hash === '#modul1' || hash === '#modul-01') return 'modul-1';
@@ -56,7 +65,7 @@ export default function App() {
     if (hash === '#bantuan' || hash === '#help') return 'bantuan';
     if (hash === '#panel-guru' || hash === '#guru') {
       // Pembatasan akses: Hanya akun Guru Resmi yang dapat membuka Panel Guru
-      if (isTeacher(user)) {
+      if (isTeacher(activeUser)) {
         return 'panel-guru';
       }
       return 'beranda';
@@ -73,8 +82,13 @@ export default function App() {
   useEffect(() => {
     // Berlangganan status login real-time dari Firebase
     const unsubscribeAuth = subscribeToAuthChanges((user) => {
+      currentUserRef.current = user;
       setCurrentUser(user);
       setIsAuthChecking(false);
+
+      // Sinkronkan halaman dengan hash URL saat status autentikasi berhasil diverifikasi
+      const targetPage = getPageFromHash(user);
+      setCurrentPage(targetPage);
 
       // Jika user bukan guru tetapi URL hash sedang di panel guru, alihkan ke beranda
       const currentHash = window.location.hash.toLowerCase();
@@ -89,8 +103,16 @@ export default function App() {
     setCurrentPage(getPageFromHash());
 
     const handleHashChange = () => {
-      const page = getPageFromHash();
+      const activeUser = currentUserRef.current || auth?.currentUser || getCurrentSession();
+      const page = getPageFromHash(activeUser);
       setCurrentPage(page);
+
+      // Pengamanan URL: jika mencoba masuk panel guru tanpa akun guru, kembalikan hash ke beranda
+      const currentHash = window.location.hash.toLowerCase();
+      if ((currentHash === '#panel-guru' || currentHash === '#guru') && !isTeacher(activeUser)) {
+        window.location.hash = '#beranda';
+      }
+
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
@@ -108,6 +130,16 @@ export default function App() {
   };
 
   const navigate = (pageId) => {
+    const activeUser = currentUserRef.current || currentUser || auth?.currentUser || getCurrentSession();
+    
+    // Validasi hak akses sebelum navigasi ke Panel Guru
+    if ((pageId === 'panel-guru' || pageId === 'guru') && !isTeacher(activeUser)) {
+      setCurrentPage('beranda');
+      window.location.hash = '#beranda';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
     setCurrentPage(pageId);
     window.location.hash = `#${pageId}`;
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -115,6 +147,7 @@ export default function App() {
 
   // Handler saat login / register / guest berhasil
   const handleLoginSuccess = (user) => {
+    currentUserRef.current = user;
     setCurrentUser(user);
     setCurrentPage('beranda');
     window.location.hash = '#beranda';
@@ -126,6 +159,7 @@ export default function App() {
     const yakin = window.confirm('Apakah Anda yakin ingin keluar dari akun?');
     if (yakin) {
       await logoutUser();
+      currentUserRef.current = null;
       setCurrentUser(null);
       window.location.hash = '#login';
     }
