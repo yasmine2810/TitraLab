@@ -74,6 +74,8 @@ export default function Sidebar({
   const searchDestinations = [
     { label: 'Dashboard Siswa', page: 'beranda', icon: '🏠', desc: 'Portal utama pembelajaran kimia' },
     { label: 'Modul Pembelajaran', page: 'modul', icon: '📚', desc: 'Tiga modul kimia asam basa & simulasi PhET' },
+    { label: 'Modul 01: Asam Basa & Indikator', page: 'modul-1', icon: '🧪', desc: 'Materi lengkap, pH explorer, lab warna & kuis' },
+    { label: 'Lab Virtual Modul 01: pH Scale Basics', page: 'virtual-lab-1', icon: '🔬', desc: 'Simulasi interaktif PhET & uji pemahaman' },
     { label: 'Kalkulator pH Virtual', page: 'kalkulator', icon: '🔢', desc: 'Hitung pH asam kuat, lemah, basa' },
     { label: 'Kuis Pemahaman Mandiri', page: 'kuis', icon: '📝', desc: 'Latihan 5 butir soal evaluasi interaktif' },
     { label: 'Pengaturan Aplikasi', page: 'pengaturan', icon: '⚙️', desc: 'Tema gelap/terang & reset progres' },
@@ -248,7 +250,7 @@ export default function Sidebar({
               <li>
                 <a
                   href="#modul"
-                  className={`sidebar-nav-item ${activePage === 'modul' ? 'active' : ''}`}
+                  className={`sidebar-nav-item ${activePage === 'modul' || activePage === 'modul-1' || activePage === 'virtual-lab-1' ? 'active' : ''}`}
                   onClick={(e) => handleLinkClick('modul', e)}
                   title="Modul Pembelajaran Kimia"
                 >

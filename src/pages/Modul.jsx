@@ -34,6 +34,7 @@ export default function Modul({ completedModules, onModuleCompleted, onNavigate 
       <ModulSection 
         completedModules={completedModules}
         onModuleCompleted={onModuleCompleted}
+        onNavigate={onNavigate}
       />
     </div>
   );

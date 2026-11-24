@@ -8903,3 +8903,3123 @@ main {
     align-items: flex-start;
   }
 }
+
+
+/* ==========================================================================
+   MODUL 01 — KONSEP ASAM BASA DAN INDIKATOR (TitraLab PhET Kimia SMA Kelas XI)
+   Tema: Dark Navy (#07121B), Card (#0D1B28), Cyan (#08B8E5), Turquoise (#11C4B0)
+   Responsif hingga 360px • Aksesibel • Desain Modern Interaktif
+   ========================================================================== */
+
+.modul01-page-wrapper {
+  min-height: 100vh;
+  background-color: #07121B;
+  color: #F5F7FA;
+  font-family: var(--font-body, system-ui, -apple-system, sans-serif);
+  padding-bottom: 4rem;
+}
+
+/* 1. Header Navigasi & Dynamic Progress Bar */
+.modul01-sticky-header {
+  position: sticky;
+  top: 0;
+  z-index: 45;
+  background: rgba(13, 27, 40, 0.94);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid #17445A;
+  transition: all 0.25s ease;
+}
+
+.modul01-header-inner {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 0.85rem 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.header-brand-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.btn-back-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.9rem;
+  background: #152432;
+  border: 1px solid #17445A;
+  color: #94A3B8;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-back-nav:hover {
+  background: rgba(8, 184, 229, 0.15);
+  color: #08B8E5;
+  border-color: #08B8E5;
+}
+
+.header-titles {
+  display: flex;
+  flex-direction: column;
+}
+
+.header-badge-tag {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #08B8E5;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.header-main-h1 {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #F5F7FA;
+  margin: 0;
+  line-height: 1.25;
+}
+
+.header-progress-wrap {
+  min-width: 260px;
+  max-width: 340px;
+  flex: 1;
+}
+
+.progress-label-wrap {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  color: #94A3B8;
+  margin-bottom: 0.35rem;
+}
+
+.progress-percent-val {
+  font-weight: 700;
+  color: #11C4B0;
+  font-family: monospace;
+}
+
+.progress-bar-track {
+  height: 8px;
+  background: #152432;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid #17445A;
+}
+
+.progress-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #08B8E5 0%, #11C4B0 100%);
+  border-radius: 999px;
+  transition: width 0.35s ease;
+  box-shadow: 0 0 10px rgba(17, 196, 176, 0.5);
+}
+
+.header-actions-wrap {
+  display: flex;
+  gap: 0.65rem;
+}
+
+.btn-jump-phet {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.95rem;
+  background: linear-gradient(135deg, rgba(8, 184, 229, 0.2) 0%, rgba(17, 196, 176, 0.2) 100%);
+  border: 1px solid #08B8E5;
+  color: #08B8E5;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-jump-phet:hover {
+  background: #08B8E5;
+  color: #07121B;
+  box-shadow: 0 0 14px rgba(8, 184, 229, 0.45);
+}
+
+/* 2. Grid Layout & Sticky TOC Sidebar */
+.modul01-layout-container {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 1.75rem 1.5rem;
+  display: grid;
+  grid-template-columns: 290px minmax(0, 1fr);
+  gap: 2rem;
+  align-items: start;
+}
+
+.modul01-sidebar-toc {
+  position: sticky;
+  top: 80px;
+}
+
+.toc-card {
+  background: #0D1B28;
+  border: 1px solid #17445A;
+  border-radius: 16px;
+  padding: 1.25rem;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+}
+
+.toc-header {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid #17445A;
+  margin-bottom: 0.95rem;
+}
+
+.toc-header-icon {
+  font-size: 1.1rem;
+}
+
+.toc-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #F5F7FA;
+  margin: 0;
+}
+
+.toc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.toc-link {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 8px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: #94A3B8;
+  font-size: 0.84rem;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.toc-link:hover {
+  background: #152432;
+  color: #F5F7FA;
+  border-color: rgba(23, 68, 90, 0.8);
+}
+
+.toc-link.active {
+  background: rgba(8, 184, 229, 0.12);
+  border-color: #08B8E5;
+  color: #08B8E5;
+  font-weight: 700;
+}
+
+.toc-status-icon {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #152432;
+  border: 1px solid #17445A;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  color: #64748B;
+  flex-shrink: 0;
+}
+
+.toc-link.is-done .toc-status-icon {
+  background: rgba(17, 196, 176, 0.2);
+  border-color: #11C4B0;
+  color: #11C4B0;
+}
+
+.toc-num {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #64748B;
+  font-family: monospace;
+}
+
+.toc-label {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.toc-summary-box {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid #17445A;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.8rem;
+  color: #94A3B8;
+}
+
+.toc-status-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(17, 196, 176, 0.15);
+  color: #11C4B0;
+  border: 1px solid rgba(17, 196, 176, 0.3);
+}
+
+/* 3. Area Konten Utama */
+.modul01-content-area {
+  display: flex;
+  flex-direction: column;
+  gap: 2.25rem;
+  min-width: 0;
+}
+
+.modul01-section-card {
+  background: #0D1B28;
+  border: 1px solid #17445A;
+  border-radius: 18px;
+  padding: 2.25rem;
+  position: relative;
+  scroll-margin-top: 95px;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.35);
+  transition: border-color 0.25s ease;
+}
+
+.modul01-section-card:hover {
+  border-color: rgba(8, 184, 229, 0.45);
+}
+
+.section-header-box {
+  margin-bottom: 2rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid #17445A;
+}
+
+.section-badge-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.25rem 0.8rem;
+  border-radius: 999px;
+  background: rgba(8, 184, 229, 0.1);
+  border: 1px solid rgba(8, 184, 229, 0.35);
+  color: #08B8E5;
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 0.75rem;
+}
+
+.section-main-title {
+  font-size: 1.65rem;
+  font-weight: 800;
+  color: #F5F7FA;
+  margin: 0 0 0.65rem 0;
+  line-height: 1.3;
+}
+
+.section-intro-text {
+  font-size: 0.96rem;
+  color: #94A3B8;
+  margin: 0;
+  line-height: 1.65;
+}
+
+.content-block {
+  margin-bottom: 2rem;
+}
+
+.content-block:last-child {
+  margin-bottom: 0;
+}
+
+.block-title {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #08B8E5;
+  margin: 0 0 0.75rem 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.block-lead {
+  font-size: 0.93rem;
+  color: #CBD5E1;
+  line-height: 1.7;
+  margin-bottom: 1.25rem;
+}
+
+/* 4. Grid Bahan Sehari-hari */
+.bahan-grid-layout {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1.25rem;
+  margin-bottom: 1.75rem;
+}
+
+.bahan-card {
+  background: #152432;
+  border: 1px solid #17445A;
+  border-radius: 14px;
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.bahan-card:hover {
+  transform: translateY(-3px);
+  border-color: #08B8E5;
+  box-shadow: 0 8px 20px rgba(8, 184, 229, 0.15);
+}
+
+.bahan-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.bahan-icon-box {
+  font-size: 1.8rem;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: rgba(7, 18, 27, 0.6);
+  border: 1px solid #17445A;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bahan-card-badge {
+  padding: 0.25rem 0.65rem;
+  border-radius: 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.bahan-badge-asam {
+  background: rgba(239, 68, 68, 0.15);
+  color: #F87171;
+  border: 1px solid rgba(239, 68, 68, 0.35);
+}
+
+.bahan-badge-basa {
+  background: rgba(14, 165, 233, 0.15);
+  color: #38BDF8;
+  border: 1px solid rgba(14, 165, 233, 0.35);
+}
+
+.bahan-badge-netral {
+  background: rgba(16, 185, 129, 0.15);
+  color: #34D399;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+}
+
+.bahan-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.bahan-name {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #F5F7FA;
+  margin: 0;
+}
+
+.bahan-detail-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.82rem;
+  color: #94A3B8;
+  border-bottom: 1px dashed rgba(23, 68, 90, 0.6);
+  padding-bottom: 0.25rem;
+}
+
+.bahan-detail-row:last-child {
+  border-bottom: none;
+}
+
+.detail-label {
+  color: #64748B;
+}
+
+.detail-value {
+  color: #CBD5E1;
+  font-weight: 600;
+}
+
+.bahan-desc {
+  font-size: 0.82rem;
+  color: #94A3B8;
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* 5. Tabel Kimia Interaktif & Formula Box */
+.chemistry-table-wrap {
+  overflow-x: auto;
+  border-radius: 14px;
+  border: 1px solid #17445A;
+  background: #152432;
+  margin-bottom: 1.75rem;
+}
+
+.chemistry-data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+  text-align: left;
+}
+
+.chemistry-data-table th {
+  background: #0D1B28;
+  color: #08B8E5;
+  padding: 0.9rem 1.15rem;
+  font-weight: 700;
+  border-bottom: 1px solid #17445A;
+  white-space: nowrap;
+}
+
+.chemistry-data-table td {
+  padding: 0.9rem 1.15rem;
+  border-bottom: 1px solid rgba(23, 68, 90, 0.55);
+  color: #CBD5E1;
+  vertical-align: middle;
+}
+
+.chemistry-data-table tr:last-child td {
+  border-bottom: none;
+}
+
+.row-asam {
+  background: rgba(239, 68, 68, 0.04);
+}
+
+.row-basa {
+  background: rgba(14, 165, 233, 0.04);
+}
+
+.row-netral {
+  background: rgba(16, 185, 129, 0.04);
+}
+
+.reaction-formula-card {
+  background: #152432;
+  border: 1px solid #17445A;
+  border-radius: 14px;
+  padding: 1.35rem 1.6rem;
+  margin-bottom: 1.5rem;
+}
+
+.formula-card-title {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #11C4B0;
+  margin: 0 0 0.65rem 0;
+}
+
+.formula-display-box {
+  background: rgba(7, 18, 27, 0.7);
+  border: 1px solid #17445A;
+  border-left: 4px solid #08B8E5;
+  border-radius: 8px;
+  padding: 0.75rem 1.25rem;
+  font-family: 'Fira Code', monospace;
+  font-size: 1.15rem;
+  color: #F5F7FA;
+  font-weight: 700;
+  margin: 0.5rem 0 0.85rem 0;
+  overflow-x: auto;
+}
+
+.formula-subnote {
+  font-size: 0.85rem;
+  color: #94A3B8;
+  margin: 0;
+  line-height: 1.55;
+}
+
+/* 6. Kotak Aktivitas Interaktif (Acid or Base Challenge) */
+.interactive-activity-box {
+  background: rgba(8, 184, 229, 0.04);
+  border: 1px solid #08B8E5;
+  border-radius: 16px;
+  padding: 1.75rem;
+  margin-top: 2rem;
+}
+
+.activity-header-pill {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-bottom: 0.5rem;
+}
+
+.activity-icon-pill {
+  font-size: 1.25rem;
+}
+
+.activity-title {
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: #08B8E5;
+  margin: 0;
+}
+
+.activity-desc {
+  font-size: 0.9rem;
+  color: #CBD5E1;
+  margin: 0 0 1.5rem 0;
+  line-height: 1.6;
+}
+
+.challenge-grid-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 1.25rem;
+  margin-bottom: 1.5rem;
+}
+
+.challenge-item-card {
+  background: #0D1B28;
+  border: 1px solid #17445A;
+  border-radius: 12px;
+  padding: 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  transition: all 0.2s ease;
+}
+
+.challenge-item-card.is-correct {
+  border-color: #10B981;
+  background: rgba(16, 185, 129, 0.06);
+}
+
+.challenge-item-card.is-wrong {
+  border-color: #EF4444;
+  background: rgba(239, 68, 68, 0.06);
+}
+
+.challenge-item-header {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.challenge-item-icon {
+  font-size: 1.75rem;
+}
+
+.challenge-item-name {
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: #F5F7FA;
+}
+
+.challenge-select {
+  width: 100%;
+  padding: 0.55rem 0.85rem;
+  background: #152432;
+  border: 1px solid #17445A;
+  border-radius: 8px;
+  color: #F5F7FA;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.challenge-select:focus {
+  border-color: #08B8E5;
+  outline: none;
+  box-shadow: 0 0 10px rgba(8, 184, 229, 0.35);
+}
+
+.challenge-feedback {
+  font-size: 0.82rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 8px;
+  line-height: 1.45;
+}
+
+.challenge-feedback.correct {
+  background: rgba(16, 185, 129, 0.15);
+  color: #34D399;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.challenge-feedback.wrong {
+  background: rgba(239, 68, 68, 0.15);
+  color: #F87171;
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.challenge-action-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid #17445A;
+}
+
+.btn-check-challenge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 1.4rem;
+  background: linear-gradient(135deg, #08B8E5 0%, #11C4B0 100%);
+  border: none;
+  border-radius: 8px;
+  color: #07121B;
+  font-weight: 800;
+  font-size: 0.9rem;
+  cursor: pointer;
+  box-shadow: 0 0 16px rgba(8, 184, 229, 0.35);
+  transition: all 0.2s ease;
+}
+
+.btn-check-challenge:hover {
+  box-shadow: 0 0 22px rgba(8, 184, 229, 0.6);
+  transform: translateY(-2px);
+}
+
+.btn-reset-challenge {
+  background: #152432;
+  border: 1px solid #17445A;
+  color: #94A3B8;
+  padding: 0.65rem 1.2rem;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-reset-challenge:hover {
+  color: #F5F7FA;
+  border-color: #08B8E5;
+}
+
+.challenge-score-callout {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #11C4B0;
+}
+
+/* 7. Teori Tabs (Arrhenius, Bronsted-Lowry, Lewis) */
+.teori-tabs-nav {
+  display: flex;
+  gap: 0.65rem;
+  margin-bottom: 1.5rem;
+  border-bottom: 1px solid #17445A;
+  padding-bottom: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.teori-tab-btn {
+  background: #152432;
+  border: 1px solid #17445A;
+  color: #94A3B8;
+  padding: 0.65rem 1.35rem;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.teori-tab-btn:hover {
+  color: #F5F7FA;
+  border-color: #08B8E5;
+}
+
+.teori-tab-btn.active {
+  background: #08B8E5;
+  color: #07121B;
+  border-color: #08B8E5;
+  box-shadow: 0 0 16px rgba(8, 184, 229, 0.4);
+}
+
+.teori-panel {
+  background: #152432;
+  border: 1px solid #17445A;
+  border-radius: 16px;
+  padding: 1.75rem;
+  margin-bottom: 1.75rem;
+}
+
+.teori-panel-title {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #08B8E5;
+  margin: 0 0 0.85rem 0;
+}
+
+.teori-panel-desc {
+  font-size: 0.93rem;
+  color: #CBD5E1;
+  line-height: 1.7;
+  margin-bottom: 1.25rem;
+}
+
+.conjugate-diagram-card {
+  background: rgba(7, 18, 27, 0.75);
+  border: 1px solid #17445A;
+  border-radius: 14px;
+  padding: 1.5rem;
+  margin: 1.5rem 0;
+}
+
+.conjugate-diagram-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #11C4B0;
+  margin: 0 0 1rem 0;
+}
+
+.conjugate-flow {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 1.25rem 0;
+}
+
+.conjugate-node {
+  background: #152432;
+  border: 1px solid #17445A;
+  border-radius: 12px;
+  padding: 1rem 1.4rem;
+  text-align: center;
+  min-width: 130px;
+}
+
+.conjugate-node strong {
+  display: block;
+  font-size: 1.35rem;
+  color: #08B8E5;
+  font-family: 'Fira Code', monospace;
+  margin-bottom: 0.35rem;
+}
+
+.conjugate-node span {
+  font-size: 0.76rem;
+  color: #94A3B8;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+.conjugate-arrow {
+  font-size: 1.6rem;
+  color: #11C4B0;
+  font-weight: 800;
+}
+
+.teori-quiz-box {
+  background: #0D1B28;
+  border: 1px solid #17445A;
+  border-radius: 12px;
+  padding: 1.25rem;
+  margin-top: 1.5rem;
+}
+
+.teori-quiz-title {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #F5F7FA;
+  margin: 0 0 0.85rem 0;
+}
+
+.teori-quiz-opts {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.teori-quiz-btn {
+  text-align: left;
+  padding: 0.65rem 1rem;
+  border-radius: 8px;
+  background: #152432;
+  border: 1px solid #17445A;
+  color: #CBD5E1;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.teori-quiz-btn:hover {
+  border-color: #08B8E5;
+  color: #F5F7FA;
+}
+
+.teori-quiz-btn.selected {
+  border-color: #08B8E5;
+  background: rgba(8, 184, 229, 0.15);
+  color: #08B8E5;
+  font-weight: 600;
+}
+
+/* 8. Color Chemistry Lab Simulator */
+.color-lab-interface {
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: 1.75rem;
+  background: #152432;
+  border: 1px solid #17445A;
+  border-radius: 16px;
+  padding: 1.75rem;
+  margin: 1.75rem 0;
+  align-items: center;
+}
+
+.lab-controls-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.color-select-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.color-select-group label {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #08B8E5;
+}
+
+.btn-pill-group {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.btn-pill-opt {
+  background: #0D1B28;
+  border: 1px solid #17445A;
+  color: #94A3B8;
+  padding: 0.5rem 0.95rem;
+  border-radius: 20px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-pill-opt:hover {
+  color: #F5F7FA;
+  border-color: #08B8E5;
+}
+
+.btn-pill-opt.active {
+  background: #11C4B0;
+  color: #07121B;
+  font-weight: 700;
+  border-color: #11C4B0;
+  box-shadow: 0 0 12px rgba(17, 196, 176, 0.4);
+}
+
+.virtual-beaker-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #0D1B28;
+  border: 1px solid #17445A;
+  border-radius: 16px;
+  padding: 1.75rem;
+}
+
+.virtual-beaker {
+  width: 130px;
+  height: 180px;
+  border: 3px solid rgba(255, 255, 255, 0.45);
+  border-top: none;
+  border-radius: 0 0 24px 24px;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(255, 255, 255, 0.03);
+  box-shadow: inset 0 0 20px rgba(255, 255, 255, 0.08);
+}
+
+.beaker-liquid {
+  width: 100%;
+  height: 75%;
+  position: relative;
+  transition: background-color 0.45s ease, height 0.3s ease;
+  box-shadow: inset 0 6px 12px rgba(255, 255, 255, 0.25);
+}
+
+.beaker-meniscus {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 12px;
+  background: rgba(255, 255, 255, 0.35);
+  border-radius: 50%;
+}
+
+.beaker-info-tag {
+  margin-top: 1.25rem;
+  text-align: center;
+  font-size: 0.85rem;
+  color: #CBD5E1;
+}
+
+.beaker-color-name {
+  display: block;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #F5F7FA;
+  margin-top: 0.25rem;
+}
+
+/* 9. Derajat Keasaman (pH Explorer & Slider) */
+.ph-explorer-panel {
+  background: #152432;
+  border: 1px solid #17445A;
+  border-radius: 16px;
+  padding: 1.75rem;
+  margin: 1.75rem 0;
+}
+
+.ph-slider-box {
+  margin: 1.75rem 0;
+}
+
+.ph-slider-input {
+  width: 100%;
+  height: 14px;
+  border-radius: 8px;
+  outline: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  background: linear-gradient(
+    to right,
+    #EF4444 0%,
+    #F97316 20%,
+    #EAB308 35%,
+    #10B981 50%,
+    #06B6D4 65%,
+    #3B82F6 80%,
+    #8B5CF6 100%
+  );
+  box-shadow: 0 0 12px rgba(0, 0, 0, 0.4);
+}
+
+.ph-slider-input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  border: 3px solid #08B8E5;
+  cursor: pointer;
+  box-shadow: 0 0 14px rgba(8, 184, 229, 0.7);
+  transition: transform 0.15s ease;
+}
+
+.ph-slider-input::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+}
+
+.ph-slider-ticks {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.76rem;
+  color: #94A3B8;
+  margin-top: 0.5rem;
+  font-family: monospace;
+}
+
+.ph-readout-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  background: #0D1B28;
+  border: 1px solid #17445A;
+  border-radius: 14px;
+  padding: 1.35rem;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+}
+
+.ph-val-big {
+  font-size: 2.8rem;
+  font-weight: 900;
+  color: #08B8E5;
+  font-family: 'Fira Code', monospace;
+  line-height: 1;
+}
+
+.ph-status-pill {
+  font-size: 0.9rem;
+  font-weight: 700;
+  padding: 0.4rem 1rem;
+  border-radius: 999px;
+}
+
+.ion-concentration-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+  margin-top: 1.5rem;
+}
+
+.ion-box {
+  background: #0D1B28;
+  border: 1px solid #17445A;
+  border-radius: 12px;
+  padding: 1.15rem;
+  text-align: center;
+}
+
+.ion-box-title {
+  font-size: 0.82rem;
+  color: #94A3B8;
+  margin-bottom: 0.35rem;
+}
+
+.ion-box-val {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #11C4B0;
+  font-family: 'Fira Code', monospace;
+}
+
+/* Latihan Soal Hitungan pH */
+.latihan-ph-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1.5rem;
+  margin: 1.75rem 0;
+}
+
+.latihan-card {
+  background: #152432;
+  border: 1px solid #17445A;
+  border-radius: 14px;
+  padding: 1.4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+}
+
+.latihan-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #08B8E5;
+  margin: 0;
+}
+
+.latihan-q {
+  font-size: 0.9rem;
+  color: #CBD5E1;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.latihan-input-row {
+  display: flex;
+  gap: 0.65rem;
+}
+
+.latihan-input {
+  flex: 1;
+  background: #0D1B28;
+  border: 1px solid #17445A;
+  border-radius: 8px;
+  padding: 0.6rem 0.85rem;
+  color: #F5F7FA;
+  font-size: 0.92rem;
+}
+
+.latihan-input:focus {
+  border-color: #08B8E5;
+  outline: none;
+}
+
+.btn-check-calc {
+  background: #08B8E5;
+  color: #07121B;
+  border: none;
+  border-radius: 8px;
+  padding: 0.6rem 1.1rem;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-check-calc:hover {
+  background: #11C4B0;
+  box-shadow: 0 0 12px rgba(8, 184, 229, 0.4);
+}
+
+.latihan-feedback-box {
+  font-size: 0.82rem;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  line-height: 1.5;
+}
+
+.latihan-feedback-box.correct {
+  background: rgba(16, 185, 129, 0.15);
+  color: #34D399;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.latihan-feedback-box.wrong {
+  background: rgba(239, 68, 68, 0.15);
+  color: #F87171;
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+/* 10. Penerapan Asam Basa dalam Kehidupan */
+.penerapan-grid-layout {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1.35rem;
+  margin-bottom: 2rem;
+}
+
+.penerapan-card {
+  background: #152432;
+  border: 1px solid #17445A;
+  border-radius: 14px;
+  padding: 1.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.penerapan-card:hover {
+  transform: translateY(-3px);
+  border-color: #08B8E5;
+}
+
+.penerapan-card-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.penerapan-icon {
+  font-size: 1.8rem;
+}
+
+.penerapan-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #F5F7FA;
+  margin: 0;
+}
+
+.penerapan-desc {
+  font-size: 0.88rem;
+  color: #CBD5E1;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.refleksi-interactive-card {
+  background: rgba(8, 184, 229, 0.04);
+  border: 1px solid #08B8E5;
+  border-radius: 16px;
+  padding: 1.75rem;
+  margin-top: 1.5rem;
+}
+
+.refleksi-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #08B8E5;
+  margin: 0 0 0.5rem 0;
+}
+
+.refleksi-prompt {
+  font-size: 0.9rem;
+  color: #CBD5E1;
+  margin-bottom: 1.25rem;
+  line-height: 1.6;
+}
+
+.refleksi-textarea {
+  width: 100%;
+  height: 110px;
+  background: #0D1B28;
+  border: 1px solid #17445A;
+  border-radius: 10px;
+  padding: 0.85rem 1.15rem;
+  color: #F5F7FA;
+  font-size: 0.92rem;
+  resize: vertical;
+  margin-bottom: 1rem;
+}
+
+.refleksi-textarea:focus {
+  border-color: #08B8E5;
+  outline: none;
+  box-shadow: 0 0 10px rgba(8, 184, 229, 0.35);
+}
+
+.refleksi-saved-alert {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  color: #34D399;
+  margin-top: 0.65rem;
+}
+
+/* 11. Virtual Laboratory PhET */
+.phet-embed-wrapper {
+  margin: 1.75rem 0;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid #17445A;
+  background: #0D1B28;
+}
+
+.phet-iframe-container {
+  position: relative;
+  width: 100%;
+  padding-bottom: 56.25%;
+  height: 0;
+  background: #000;
+}
+
+.phet-responsive-frame {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  border: none;
+}
+
+.phet-action-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.9rem 1.4rem;
+  background: #152432;
+  border-top: 1px solid #17445A;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+}
+
+.phet-ext-link {
+  color: #08B8E5;
+  text-decoration: none;
+  font-size: 0.88rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.phet-ext-link:hover {
+  text-decoration: underline;
+}
+
+.phet-attribution-card {
+  margin-top: 1.25rem;
+  padding: 1rem 1.25rem;
+  background: rgba(8, 184, 229, 0.05);
+  border: 1px solid rgba(8, 184, 229, 0.25);
+  border-radius: 12px;
+  font-size: 0.82rem;
+  color: #94A3B8;
+  line-height: 1.5;
+}
+
+.lab-guidelines-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+
+.guideline-step-card {
+  background: #152432;
+  border: 1px solid #17445A;
+  border-radius: 12px;
+  padding: 1.15rem;
+  display: flex;
+  gap: 0.85rem;
+  align-items: flex-start;
+}
+
+.step-num-badge {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #08B8E5;
+  color: #07121B;
+  font-weight: 800;
+  font-size: 0.82rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.guideline-text {
+  font-size: 0.85rem;
+  color: #CBD5E1;
+  line-height: 1.55;
+}
+
+.lab-observation-table input {
+  background: #0D1B28;
+  border: 1px solid #17445A;
+  color: #F5F7FA;
+  padding: 0.35rem 0.65rem;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  width: 100%;
+}
+
+.lab-observation-table input:focus {
+  border-color: #08B8E5;
+  outline: none;
+}
+
+/* 12. Evaluasi Pembelajaran (10 Soal Kuis Pilihan Ganda) */
+.quiz-interface-card {
+  background: #0D1B28;
+  border: 1px solid #17445A;
+  border-radius: 18px;
+  padding: 2rem;
+  margin: 1.75rem 0;
+}
+
+.quiz-meta-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #17445A;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.quiz-num-badge {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #08B8E5;
+  background: rgba(8, 184, 229, 0.12);
+  padding: 0.3rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid rgba(8, 184, 229, 0.3);
+}
+
+.quiz-question-number-grid {
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.5rem;
+}
+
+.btn-qnum {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: #152432;
+  border: 1px solid #17445A;
+  color: #94A3B8;
+  font-weight: 700;
+  font-size: 0.82rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+
+.btn-qnum:hover {
+  color: #F5F7FA;
+  border-color: #08B8E5;
+}
+
+.btn-qnum.current {
+  border-color: #08B8E5;
+  color: #08B8E5;
+  background: rgba(8, 184, 229, 0.18);
+  box-shadow: 0 0 10px rgba(8, 184, 229, 0.35);
+}
+
+.btn-qnum.answered {
+  background: #11C4B0;
+  color: #07121B;
+  border-color: #11C4B0;
+}
+
+.quiz-question-stem {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #F5F7FA;
+  line-height: 1.65;
+  margin-bottom: 1.5rem;
+}
+
+.quiz-options-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1.75rem;
+}
+
+.quiz-option-item {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.95rem 1.25rem;
+  border-radius: 12px;
+  background: #152432;
+  border: 1px solid #17445A;
+  color: #CBD5E1;
+  cursor: pointer;
+  font-size: 0.92rem;
+  text-align: left;
+  transition: all 0.2s ease;
+}
+
+.quiz-option-item:hover {
+  border-color: #08B8E5;
+  background: rgba(8, 184, 229, 0.08);
+  color: #F5F7FA;
+}
+
+.quiz-option-item.selected {
+  border-color: #08B8E5;
+  background: rgba(8, 184, 229, 0.18);
+  color: #F5F7FA;
+  font-weight: 600;
+  box-shadow: 0 0 14px rgba(8, 184, 229, 0.25);
+}
+
+.quiz-option-marker {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #0D1B28;
+  border: 1px solid #17445A;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 0.82rem;
+  color: #08B8E5;
+  flex-shrink: 0;
+}
+
+.quiz-option-item.selected .quiz-option-marker {
+  background: #08B8E5;
+  color: #07121B;
+  border-color: #08B8E5;
+}
+
+.quiz-action-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid #17445A;
+  padding-top: 1.5rem;
+}
+
+.btn-quiz-nav {
+  background: #152432;
+  border: 1px solid #17445A;
+  color: #94A3B8;
+  padding: 0.6rem 1.25rem;
+  border-radius: 8px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-quiz-nav:hover:not(:disabled) {
+  color: #F5F7FA;
+  border-color: #08B8E5;
+}
+
+.btn-quiz-nav:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-finish-quiz {
+  background: linear-gradient(135deg, #08B8E5 0%, #11C4B0 100%);
+  border: none;
+  border-radius: 8px;
+  color: #07121B;
+  padding: 0.65rem 1.5rem;
+  font-size: 0.9rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 0 16px rgba(8, 184, 229, 0.4);
+  transition: all 0.2s ease;
+}
+
+.btn-finish-quiz:hover {
+  box-shadow: 0 0 22px rgba(8, 184, 229, 0.65);
+}
+
+.quiz-result-hero {
+  text-align: center;
+  padding: 2.5rem 1.5rem;
+}
+
+.quiz-score-badge {
+  font-size: 4rem;
+  font-weight: 900;
+  color: #11C4B0;
+  font-family: 'Fira Code', monospace;
+  margin: 0.5rem 0 1rem 0;
+  text-shadow: 0 0 20px rgba(17, 196, 176, 0.4);
+}
+
+.quiz-completion-notice {
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid #10B981;
+  border-radius: 12px;
+  padding: 1rem 1.5rem;
+  color: #34D399;
+  font-size: 0.95rem;
+  font-weight: 700;
+  margin: 1.5rem auto;
+  max-width: 600px;
+}
+
+.pembahasan-accordion-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  margin-top: 2rem;
+  text-align: left;
+}
+
+.pembahasan-item {
+  background: #152432;
+  border: 1px solid #17445A;
+  border-radius: 14px;
+  padding: 1.35rem;
+}
+
+.pembahasan-item.is-correct {
+  border-left: 5px solid #10B981;
+}
+
+.pembahasan-item.is-wrong {
+  border-left: 5px solid #EF4444;
+}
+
+.pembahasan-item-head {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-size: 0.88rem;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+}
+
+.pembahasan-answer-banner {
+  display: flex;
+  gap: 1.25rem;
+  font-size: 0.85rem;
+  margin: 0.75rem 0;
+  padding: 0.6rem 0.85rem;
+  background: #0D1B28;
+  border-radius: 8px;
+  flex-wrap: wrap;
+}
+
+.explanation-body {
+  font-size: 0.86rem;
+  color: #CBD5E1;
+  line-height: 1.6;
+  margin-top: 0.65rem;
+  padding-top: 0.65rem;
+  border-top: 1px dashed #17445A;
+}
+
+/* 13. Glosarium & Referensi */
+.glosarium-search-box {
+  max-width: 480px;
+  margin-bottom: 1.5rem;
+}
+
+.glosarium-search-input {
+  width: 100%;
+  background: #152432;
+  border: 1px solid #17445A;
+  border-radius: 10px;
+  padding: 0.7rem 1.15rem;
+  color: #F5F7FA;
+  font-size: 0.9rem;
+}
+
+.glosarium-search-input:focus {
+  border-color: #08B8E5;
+  outline: none;
+  box-shadow: 0 0 12px rgba(8, 184, 229, 0.35);
+}
+
+.glosarium-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1.25rem;
+  margin-bottom: 2rem;
+}
+
+.glosarium-card {
+  background: #152432;
+  border: 1px solid #17445A;
+  border-radius: 12px;
+  padding: 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.glosarium-card:hover {
+  transform: translateY(-2px);
+  border-color: #08B8E5;
+}
+
+.glosarium-term {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #08B8E5;
+}
+
+.glosarium-def {
+  font-size: 0.85rem;
+  color: #CBD5E1;
+  line-height: 1.55;
+  margin: 0;
+}
+
+.referensi-list {
+  padding-left: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  font-size: 0.88rem;
+  color: #CBD5E1;
+  line-height: 1.6;
+}
+
+.referensi-item strong {
+  color: #F5F7FA;
+}
+
+.ref-link {
+  color: #08B8E5;
+  text-decoration: underline;
+  word-break: break-all;
+}
+
+/* 14. Responsivitas Layar (Tablet & Smartphone hingga 360px) */
+@media (max-width: 1080px) {
+  .modul01-layout-container {
+    grid-template-columns: 1fr;
+  }
+
+  .modul01-sidebar-toc {
+    position: static;
+  }
+
+  .toc-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 0.5rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .modul01-header-inner {
+    padding: 0.75rem 1rem;
+  }
+
+  .header-progress-wrap {
+    min-width: 100%;
+    order: 3;
+  }
+
+  .modul01-section-card {
+    padding: 1.35rem;
+  }
+
+  .section-main-title {
+    font-size: 1.35rem;
+  }
+
+  .color-lab-interface {
+    grid-template-columns: 1fr;
+  }
+
+  .ion-concentration-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .toc-list {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .modul01-layout-container {
+    padding: 1rem 0.75rem;
+  }
+
+  .modul01-section-card {
+    padding: 1.15rem;
+    border-radius: 14px;
+  }
+
+  .section-main-title {
+    font-size: 1.2rem;
+  }
+
+  .block-title {
+    font-size: 1.05rem;
+  }
+
+  .bahan-grid-layout,
+  .challenge-grid-items,
+  .latihan-ph-grid,
+  .penerapan-grid-layout,
+  .glosarium-cards-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ph-val-big {
+    font-size: 2.2rem;
+  }
+
+  .quiz-action-footer {
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .btn-quiz-nav,
+  .btn-finish-quiz {
+    width: 100%;
+    text-align: center;
+    justify-content: center;
+  }
+}
+
+
+/* ==========================================================================
+   VIRTUAL LABORATORY — MODUL 01: KONSEP ASAM BASA DAN INDIKATOR
+   Tema: Dark Chemistry Virtual Laboratory
+   Warna: Background (#07121B), Card (#0D1B28), Secondary Card (#152432),
+          Border (#17445A), Primary Cyan (#08B8E5), Turquoise (#11C4B0)
+   Responsif hingga 360px • Bebas Scroll Horizontal
+   ========================================================================== */
+
+.vlab-page-container {
+  min-height: 100vh;
+  background-color: #07121B;
+  color: #F5F7FA;
+  font-family: var(--font-body, system-ui, -apple-system, sans-serif);
+  padding-bottom: 5rem;
+  position: relative;
+}
+
+/* Toast Notifikasi */
+.vlab-toast-notification {
+  position: fixed;
+  top: 80px;
+  right: 24px;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  background: #0D1B28;
+  border: 1px solid #10B981;
+  border-left: 5px solid #10B981;
+  border-radius: 12px;
+  padding: 1rem 1.4rem;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 20px rgba(16, 185, 129, 0.25);
+  animation: vlabSlideIn 0.35s ease;
+  max-width: 420px;
+}
+
+@keyframes vlabSlideIn {
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.toast-icon {
+  font-size: 1.8rem;
+  flex-shrink: 0;
+}
+
+.toast-text strong {
+  display: block;
+  font-size: 0.95rem;
+  color: #10B981;
+  margin-bottom: 0.2rem;
+}
+
+.toast-text p {
+  margin: 0;
+  font-size: 0.82rem;
+  color: #CBD5E1;
+  line-height: 1.4;
+}
+
+/* 1. Header Hero Virtual Laboratory */
+.vlab-header-hero {
+  background: linear-gradient(180deg, #0D1B28 0%, #07121B 100%);
+  border-bottom: 1px solid #17445A;
+  padding: 2rem 0 2.5rem 0;
+  position: relative;
+}
+
+.vlab-header-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+}
+
+.vlab-top-nav-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.vlab-back-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 1.15rem;
+  background: #152432;
+  border: 1px solid #17445A;
+  color: #CBD5E1;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.vlab-back-button:hover {
+  background: rgba(8, 184, 229, 0.15);
+  color: #08B8E5;
+  border-color: #08B8E5;
+  box-shadow: 0 0 14px rgba(8, 184, 229, 0.25);
+}
+
+.vlab-badges-group {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+.vlab-badge {
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.vlab-badge-modul {
+  background: rgba(8, 184, 229, 0.12);
+  color: #08B8E5;
+  border: 1px solid rgba(8, 184, 229, 0.35);
+}
+
+.vlab-badge-lab {
+  background: rgba(17, 196, 176, 0.12);
+  color: #11C4B0;
+  border: 1px solid rgba(17, 196, 176, 0.35);
+}
+
+.vlab-badge-phet {
+  background: rgba(245, 158, 11, 0.12);
+  color: #F59E0B;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}
+
+.vlab-badge-chem {
+  background: rgba(139, 92, 246, 0.12);
+  color: #A78BFA;
+  border: 1px solid rgba(139, 92, 246, 0.35);
+}
+
+.vlab-badge-interactive {
+  background: rgba(16, 185, 129, 0.12);
+  color: #34D399;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+}
+
+.vlab-hero-content {
+  max-width: 900px;
+}
+
+.vlab-main-title {
+  font-size: 2.35rem;
+  font-weight: 900;
+  color: #F5F7FA;
+  margin: 0 0 0.85rem 0;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.text-cyan-glow {
+  color: #08B8E5;
+  text-shadow: 0 0 24px rgba(8, 184, 229, 0.4);
+}
+
+.vlab-hero-desc {
+  font-size: 1.05rem;
+  color: #94A3B8;
+  line-height: 1.65;
+  margin: 0;
+}
+
+/* 2. Konten Utama Terstruktur */
+.vlab-content-flow {
+  display: flex;
+  flex-direction: column;
+  gap: 2.5rem;
+  margin-top: 2rem;
+}
+
+/* Kartu Informasi Praktikum (3 Kartu) */
+.vlab-info-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.5rem;
+}
+
+.vlab-info-card {
+  background: #0D1B28;
+  border: 1px solid #17445A;
+  border-radius: 16px;
+  padding: 1.35rem 1.6rem;
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.vlab-info-card:hover {
+  transform: translateY(-2px);
+  border-color: #08B8E5;
+}
+
+.vlab-info-icon-wrapper {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.vlab-info-icon-wrapper.icon-duration {
+  background: rgba(8, 184, 229, 0.12);
+  color: #08B8E5;
+  border: 1px solid rgba(8, 184, 229, 0.35);
+}
+
+.vlab-info-icon-wrapper.icon-difficulty {
+  background: rgba(17, 196, 176, 0.12);
+  color: #11C4B0;
+  border: 1px solid rgba(17, 196, 176, 0.35);
+}
+
+.vlab-info-icon-wrapper.icon-activity {
+  background: rgba(139, 92, 246, 0.12);
+  color: #A78BFA;
+  border: 1px solid rgba(139, 92, 246, 0.35);
+}
+
+.vlab-info-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.vlab-info-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #94A3B8;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.vlab-info-val {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #F5F7FA;
+}
+
+/* Card Block Umum */
+.vlab-card-block {
+  background: #0D1B28;
+  border: 1px solid #17445A;
+  border-radius: 18px;
+  padding: 2.25rem;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.35);
+  scroll-margin-top: 80px;
+}
+
+.vlab-card-head-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.vlab-card-icon-pill {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: #152432;
+  border: 1px solid #17445A;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.45rem;
+  flex-shrink: 0;
+}
+
+.vlab-card-eyebrow {
+  display: block;
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: #08B8E5;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.vlab-card-title {
+  font-size: 1.55rem;
+  font-weight: 800;
+  color: #F5F7FA;
+  margin: 0;
+  line-height: 1.25;
+}
+
+.vlab-card-desc {
+  font-size: 0.95rem;
+  color: #CBD5E1;
+  line-height: 1.65;
+  margin: 0 0 1.5rem 0;
+}
+
+/* Tujuan Eksperimen */
+.vlab-goals-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.vlab-goal-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  background: #152432;
+  border: 1px solid #17445A;
+  border-radius: 12px;
+  padding: 0.95rem 1.25rem;
+  transition: border-color 0.2s ease;
+}
+
+.vlab-goal-item:hover {
+  border-color: #08B8E5;
+}
+
+.goal-num {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #08B8E5;
+  color: #07121B;
+  font-weight: 800;
+  font-size: 0.82rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 0.1rem;
+}
+
+.vlab-goal-item p {
+  margin: 0;
+  font-size: 0.92rem;
+  color: #F5F7FA;
+  line-height: 1.5;
+  font-weight: 500;
+}
+
+/* Panduan Sebelum Memulai (5 Langkah) */
+.vlab-steps-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 1.25rem;
+}
+
+.vlab-step-card {
+  background: #152432;
+  border: 1px solid #17445A;
+  border-radius: 14px;
+  padding: 1.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.vlab-step-card:hover {
+  transform: translateY(-3px);
+  border-color: #08B8E5;
+}
+
+.step-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.step-badge {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #08B8E5;
+  background: rgba(8, 184, 229, 0.12);
+  padding: 0.2rem 0.6rem;
+  border-radius: 6px;
+  border: 1px solid rgba(8, 184, 229, 0.3);
+}
+
+.step-icon {
+  font-size: 1.4rem;
+}
+
+.step-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #F5F7FA;
+  margin: 0;
+}
+
+.step-desc {
+  font-size: 0.86rem;
+  color: #94A3B8;
+  line-height: 1.55;
+  margin: 0;
+}
+
+/* 5. Area Utama Simulasi PhET */
+.vlab-simulation-showcase {
+  background: #0D1B28;
+  border: 1px solid #17445A;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
+  scroll-margin-top: 80px;
+}
+
+.vlab-sim-header {
+  padding: 1.75rem 2.25rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  border-bottom: 1px solid #17445A;
+  background: linear-gradient(180deg, #152432 0%, #0D1B28 100%);
+}
+
+.sim-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.sim-eyebrow {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: #08B8E5;
+  letter-spacing: 0.08em;
+}
+
+.sim-name {
+  font-size: 1.75rem;
+  font-weight: 900;
+  color: #F5F7FA;
+  margin: 0;
+  line-height: 1.2;
+}
+
+.sim-source {
+  font-size: 0.84rem;
+  color: #94A3B8;
+}
+
+.sim-source strong {
+  color: #CBD5E1;
+}
+
+.sim-actions-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.btn-sim-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 1.15rem;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-sim-start {
+  background: linear-gradient(135deg, #08B8E5 0%, #11C4B0 100%);
+  color: #07121B;
+  border: none;
+  box-shadow: 0 0 16px rgba(8, 184, 229, 0.4);
+}
+
+.btn-sim-start:hover {
+  box-shadow: 0 0 22px rgba(8, 184, 229, 0.65);
+  transform: translateY(-2px);
+}
+
+.btn-sim-guide {
+  background: #152432;
+  border: 1px solid #17445A;
+  color: #CBD5E1;
+}
+
+.btn-sim-guide:hover {
+  background: rgba(8, 184, 229, 0.12);
+  color: #08B8E5;
+  border-color: #08B8E5;
+}
+
+.btn-sim-external {
+  background: transparent;
+  border: 1px solid #17445A;
+  color: #08B8E5;
+  text-decoration: none;
+}
+
+.btn-sim-external:hover {
+  background: rgba(8, 184, 229, 0.12);
+  border-color: #08B8E5;
+}
+
+.sim-description-box {
+  padding: 1.25rem 2.25rem;
+  background: rgba(8, 184, 229, 0.04);
+  border-bottom: 1px solid #17445A;
+}
+
+.sim-description-box p {
+  margin: 0;
+  font-size: 0.95rem;
+  color: #CBD5E1;
+  line-height: 1.65;
+}
+
+.vlab-iframe-container {
+  position: relative;
+  width: 100%;
+  padding-bottom: 56.25%;
+  height: 0;
+  background: #000000;
+}
+
+.vlab-iframe-element {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  border: none;
+}
+
+.sim-attribution-footer {
+  padding: 1rem 2rem;
+  background: #152432;
+  border-top: 1px solid #17445A;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.attr-icon {
+  font-size: 1.5rem;
+  flex-shrink: 0;
+}
+
+.attr-text {
+  font-size: 0.82rem;
+  color: #94A3B8;
+  line-height: 1.5;
+}
+
+.attr-text strong {
+  color: #F5F7FA;
+}
+
+.attr-link {
+  color: #08B8E5;
+  text-decoration: underline;
+}
+
+/* 6. Panduan Eksplorasi Simulasi (3 Aktivitas) */
+.vlab-activities-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 1.5rem;
+}
+
+.vlab-activity-card {
+  background: #152432;
+  border: 1px solid #17445A;
+  border-radius: 16px;
+  padding: 1.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.vlab-activity-card:hover {
+  transform: translateY(-3px);
+  border-color: #08B8E5;
+}
+
+.activity-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.activity-badge {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: #11C4B0;
+  background: rgba(17, 196, 176, 0.12);
+  padding: 0.25rem 0.65rem;
+  border-radius: 6px;
+  border: 1px solid rgba(17, 196, 176, 0.35);
+}
+
+.activity-icon-wrap {
+  font-size: 1.7rem;
+}
+
+.activity-name {
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: #F5F7FA;
+  margin: 0;
+  line-height: 1.3;
+}
+
+.activity-summary {
+  font-size: 0.88rem;
+  color: #CBD5E1;
+  line-height: 1.55;
+  margin: 0;
+}
+
+.activity-instructions-list {
+  margin-top: 0.5rem;
+  padding-top: 0.85rem;
+  border-top: 1px dashed rgba(23, 68, 90, 0.8);
+}
+
+.inst-label {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #08B8E5;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.5rem;
+}
+
+.activity-instructions-list ul {
+  margin: 0;
+  padding-left: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  font-size: 0.84rem;
+  color: #94A3B8;
+  line-height: 1.55;
+}
+
+/* 7. Uji Pemahaman Hasil Eksperimen (5 Soal) */
+.vlab-quiz-container {
+  background: #152432;
+  border: 1px solid #17445A;
+  border-radius: 16px;
+  padding: 1.75rem;
+}
+
+.vlab-quiz-meta-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid #17445A;
+  margin-bottom: 1.5rem;
+}
+
+.vlab-quiz-status-pill {
+  font-size: 0.88rem;
+  color: #CBD5E1;
+}
+
+.vlab-quiz-status-pill strong {
+  color: #08B8E5;
+  font-size: 1.05rem;
+}
+
+.vlab-qnum-nav-grid {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.vlab-btn-qnum {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: #0D1B28;
+  border: 1px solid #17445A;
+  color: #94A3B8;
+  font-weight: 700;
+  font-size: 0.86rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+
+.vlab-btn-qnum:hover {
+  color: #F5F7FA;
+  border-color: #08B8E5;
+}
+
+.vlab-btn-qnum.is-active {
+  border-color: #08B8E5;
+  color: #08B8E5;
+  background: rgba(8, 184, 229, 0.18);
+  box-shadow: 0 0 10px rgba(8, 184, 229, 0.4);
+}
+
+.vlab-btn-qnum.is-answered {
+  background: #11C4B0;
+  color: #07121B;
+  border-color: #11C4B0;
+}
+
+.vlab-btn-qnum.is-correct {
+  background: #10B981;
+  color: #FFFFFF;
+  border-color: #10B981;
+}
+
+.vlab-btn-qnum.is-wrong {
+  background: #EF4444;
+  color: #FFFFFF;
+  border-color: #EF4444;
+}
+
+.vlab-quiz-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.vlab-question-stem {
+  font-size: 1.18rem;
+  font-weight: 700;
+  color: #F5F7FA;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.vlab-options-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.vlab-option-btn {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.95rem 1.35rem;
+  border-radius: 12px;
+  background: #0D1B28;
+  border: 1px solid #17445A;
+  color: #CBD5E1;
+  cursor: pointer;
+  font-size: 0.94rem;
+  text-align: left;
+  transition: all 0.2s ease;
+}
+
+.vlab-option-btn:hover:not(:disabled) {
+  border-color: #08B8E5;
+  background: rgba(8, 184, 229, 0.08);
+  color: #F5F7FA;
+}
+
+.vlab-option-btn.is-selected {
+  border-color: #08B8E5;
+  background: rgba(8, 184, 229, 0.18);
+  color: #F5F7FA;
+  font-weight: 700;
+  box-shadow: 0 0 14px rgba(8, 184, 229, 0.25);
+}
+
+.vlab-option-btn:disabled {
+  cursor: default;
+}
+
+.option-marker {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #152432;
+  border: 1px solid #17445A;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 0.82rem;
+  color: #08B8E5;
+  flex-shrink: 0;
+}
+
+.vlab-option-btn.is-selected .option-marker {
+  background: #08B8E5;
+  color: #07121B;
+  border-color: #08B8E5;
+}
+
+.option-text {
+  flex: 1;
+}
+
+/* Feedback per Soal */
+.vlab-question-feedback-box {
+  border-radius: 12px;
+  padding: 1.15rem 1.35rem;
+  margin-top: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.vlab-question-feedback-box.fb-correct {
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid #10B981;
+}
+
+.vlab-question-feedback-box.fb-wrong {
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid #EF4444;
+}
+
+.feedback-status-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.92rem;
+}
+
+.vlab-question-feedback-box.fb-correct .feedback-status-head {
+  color: #34D399;
+}
+
+.vlab-question-feedback-box.fb-wrong .feedback-status-head {
+  color: #F87171;
+}
+
+.feedback-explanation {
+  font-size: 0.88rem;
+  color: #CBD5E1;
+  line-height: 1.55;
+  margin: 0;
+}
+
+/* Footer Navigasi Soal */
+.vlab-quiz-footer-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 1.25rem;
+  border-top: 1px solid #17445A;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.btn-quiz-step {
+  background: #0D1B28;
+  border: 1px solid #17445A;
+  color: #CBD5E1;
+  padding: 0.6rem 1.25rem;
+  border-radius: 8px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-quiz-step:hover:not(:disabled) {
+  border-color: #08B8E5;
+  color: #08B8E5;
+}
+
+.btn-quiz-step:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-quiz-submit {
+  background: linear-gradient(135deg, #08B8E5 0%, #11C4B0 100%);
+  color: #07121B;
+  border: none;
+  padding: 0.65rem 1.45rem;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 0 16px rgba(8, 184, 229, 0.4);
+  transition: all 0.2s ease;
+}
+
+.btn-quiz-submit:hover:not(:disabled) {
+  box-shadow: 0 0 22px rgba(8, 184, 229, 0.65);
+  transform: translateY(-2px);
+}
+
+.btn-quiz-submit:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* Banner Ringkasan Skor Evaluasi */
+.vlab-quiz-summary-banner {
+  margin-top: 1.75rem;
+  padding: 1.5rem 1.75rem;
+  background: #0D1B28;
+  border: 1px solid #08B8E5;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  box-shadow: 0 0 24px rgba(8, 184, 229, 0.25);
+}
+
+.summary-label {
+  font-size: 0.82rem;
+  color: #94A3B8;
+  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.summary-score-value {
+  font-size: 2.75rem;
+  font-weight: 900;
+  color: #11C4B0;
+  font-family: 'Fira Code', monospace;
+  line-height: 1.1;
+  margin: 0.25rem 0;
+}
+
+.score-max {
+  font-size: 1.2rem;
+  color: #64748B;
+  font-weight: 600;
+}
+
+.summary-note {
+  font-size: 0.88rem;
+  color: #CBD5E1;
+  margin: 0;
+}
+
+.btn-repeat-quiz {
+  background: #152432;
+  border: 1px solid #17445A;
+  color: #CBD5E1;
+  padding: 0.65rem 1.25rem;
+  border-radius: 8px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-repeat-quiz:hover {
+  border-color: #08B8E5;
+  color: #08B8E5;
+}
+
+/* 8. Hasil dan Refleksi Praktikum */
+.vlab-results-overview-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.25rem;
+  margin-bottom: 1.75rem;
+}
+
+.overview-card {
+  background: #152432;
+  border: 1px solid #17445A;
+  border-radius: 14px;
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.overview-card-label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #94A3B8;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.overview-status-indicator {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.05rem;
+  color: #F5F7FA;
+}
+
+.indicator-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.indicator-dot.green {
+  background: #10B981;
+  box-shadow: 0 0 10px #10B981;
+}
+
+.indicator-dot.amber {
+  background: #F59E0B;
+  box-shadow: 0 0 10px #F59E0B;
+}
+
+.overview-score-display {
+  font-size: 1.5rem;
+  font-weight: 900;
+  color: #11C4B0;
+  font-family: 'Fira Code', monospace;
+}
+
+.overview-card-sub {
+  font-size: 0.78rem;
+  color: #64748B;
+}
+
+/* Ringkasan Box */
+.vlab-summary-box {
+  background: #152432;
+  border: 1px solid #17445A;
+  border-radius: 14px;
+  padding: 1.5rem 1.75rem;
+  margin-bottom: 1.75rem;
+}
+
+.summary-box-title {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #08B8E5;
+  margin: 0 0 0.85rem 0;
+}
+
+.summary-bullets {
+  margin: 0;
+  padding-left: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  font-size: 0.9rem;
+  color: #CBD5E1;
+  line-height: 1.6;
+}
+
+.summary-bullets strong {
+  color: #F5F7FA;
+}
+
+/* Tiga Pertanyaan Refleksi */
+.vlab-reflection-prompts-card {
+  background: rgba(8, 184, 229, 0.04);
+  border: 1px solid #08B8E5;
+  border-radius: 16px;
+  padding: 1.75rem;
+  margin-bottom: 2rem;
+}
+
+.reflection-title {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #08B8E5;
+  margin: 0 0 0.4rem 0;
+}
+
+.reflection-subtitle {
+  font-size: 0.88rem;
+  color: #94A3B8;
+  margin: 0 0 1.25rem 0;
+}
+
+.reflection-questions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.reflection-q-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+  background: #0D1B28;
+  border: 1px solid #17445A;
+  border-radius: 12px;
+  padding: 1rem 1.25rem;
+}
+
+.q-badge {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #152432;
+  border: 1px solid #08B8E5;
+  color: #08B8E5;
+  font-weight: 800;
+  font-size: 0.8rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.reflection-q-item p {
+  margin: 0;
+  font-size: 0.92rem;
+  color: #F5F7FA;
+  line-height: 1.5;
+  font-style: italic;
+}
+
+/* Tiga Tombol Aksi */
+.vlab-action-buttons-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding-top: 1.5rem;
+  border-top: 1px solid #17445A;
+}
+
+.btn-vlab-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.75rem 1.45rem;
+  border-radius: 10px;
+  font-size: 0.92rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-vlab-back {
+  background: #152432;
+  border: 1px solid #17445A;
+  color: #CBD5E1;
+}
+
+.btn-vlab-back:hover {
+  background: rgba(8, 184, 229, 0.12);
+  color: #08B8E5;
+  border-color: #08B8E5;
+}
+
+.btn-vlab-material {
+  background: #152432;
+  border: 1px solid #08B8E5;
+  color: #08B8E5;
+}
+
+.btn-vlab-material:hover {
+  background: rgba(8, 184, 229, 0.2);
+  box-shadow: 0 0 16px rgba(8, 184, 229, 0.3);
+}
+
+.btn-vlab-complete {
+  background: linear-gradient(135deg, #10B981 0%, #11C4B0 100%);
+  color: #07121B;
+  border: none;
+  box-shadow: 0 0 18px rgba(16, 185, 129, 0.4);
+}
+
+.btn-vlab-complete:hover {
+  box-shadow: 0 0 26px rgba(16, 185, 129, 0.65);
+  transform: translateY(-2px);
+}
+
+/* 9. Responsivitas Layar (Tablet & Smartphone hingga 360px) */
+@media (max-width: 900px) {
+  .vlab-info-cards-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .vlab-results-overview-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .vlab-sim-header {
+    padding: 1.35rem 1.5rem;
+  }
+
+  .sim-description-box {
+    padding: 1.15rem 1.5rem;
+  }
+}
+
+@media (max-width: 600px) {
+  .vlab-main-title {
+    font-size: 1.75rem;
+  }
+
+  .vlab-card-block {
+    padding: 1.35rem;
+    border-radius: 14px;
+  }
+
+  .vlab-card-title {
+    font-size: 1.25rem;
+  }
+
+  .vlab-steps-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .vlab-activities-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .vlab-action-buttons-toolbar {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .btn-vlab-action {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .vlab-quiz-summary-banner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .btn-repeat-quiz {
+    width: 100%;
+    text-align: center;
+    justify-content: center;
+  }
+}

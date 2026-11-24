@@ -4,6 +4,8 @@ import Footer from './components/Footer';
 import LoginPage from './pages/LoginPage';
 import Beranda from './pages/Beranda';
 import Modul from './pages/Modul';
+import Modul01 from './pages/Modul01';
+import VirtualLab01 from './pages/VirtualLab01';
 import Kalkulator from './pages/Kalkulator';
 import Kuis from './pages/Kuis';
 import UserProfile from './pages/UserProfile';
@@ -44,6 +46,8 @@ export default function App() {
   // Fungsi penentu halaman dari hash URL dengan perlindungan otorisasi
   const getPageFromHash = (user = currentUser) => {
     const hash = window.location.hash.toLowerCase();
+    if (hash === '#virtual-lab-1' || hash === '#virtual-lab-01' || hash === '#lab-1' || hash === '#lab-modul-1') return 'virtual-lab-1';
+    if (hash === '#modul-1' || hash === '#modul1' || hash === '#modul-01') return 'modul-1';
     if (hash === '#modul') return 'modul';
     if (hash === '#kalkulator' || hash === '#kalkulator-ph') return 'kalkulator';
     if (hash === '#kuis') return 'kuis';
@@ -196,6 +200,22 @@ export default function App() {
               completedModules={completedModules}
               onModuleCompleted={(updated) => setCompletedModules(updated)}
               onNavigate={navigate}
+            />
+          )}
+
+          {currentPage === 'modul-1' && (
+            <Modul01 
+              onNavigate={navigate}
+              completedModules={completedModules}
+              onModuleCompleted={(updated) => setCompletedModules(updated)}
+            />
+          )}
+
+          {currentPage === 'virtual-lab-1' && (
+            <VirtualLab01 
+              onNavigate={navigate}
+              completedModules={completedModules}
+              onModuleCompleted={(updated) => setCompletedModules(updated)}
             />
           )}
 

@@ -7,7 +7,7 @@ import { markModuleCompleted } from '../utils/storage';
  * Menampilkan daftar 3 modul pembelajaran Kimia Asam Basa SMA Kelas XI
  * lengkap dengan dialog modal detail modul dan integrasi simulasi PhET.
  */
-export default function ModulSection({ completedModules = [], onModuleCompleted }) {
+export default function ModulSection({ completedModules = [], onModuleCompleted, onNavigate }) {
   const [selectedModul, setSelectedModul] = useState(null);
 
   const handleOpenModul = (modul) => {
@@ -19,6 +19,15 @@ export default function ModulSection({ completedModules = [], onModuleCompleted 
   };
 
   const handleMulaiSimulasi = (modul) => {
+    if (modul.id === 1) {
+      setSelectedModul(null);
+      if (onNavigate) {
+        onNavigate('virtual-lab-1');
+      } else {
+        window.location.hash = '#virtual-lab-1';
+      }
+      return;
+    }
     const updated = markModuleCompleted(modul.id);
     if (onModuleCompleted) {
       onModuleCompleted(updated);
@@ -226,6 +235,28 @@ export default function ModulSection({ completedModules = [], onModuleCompleted 
               >
                 Tutup
               </button>
+              {selectedModul.id === 1 && (
+                <button 
+                  type="button" 
+                  className="btn btn-hero-primary modul-btn-start-reading"
+                  style={{
+                    background: 'linear-gradient(135deg, #08B8E5 0%, #11C4B0 100%)',
+                    color: '#07121B',
+                    fontWeight: 700,
+                    boxShadow: '0 0 16px rgba(8, 184, 229, 0.4)'
+                  }}
+                  onClick={() => {
+                    handleCloseModul();
+                    if (onNavigate) {
+                      onNavigate('modul-1');
+                    } else {
+                      window.location.hash = '#modul-1';
+                    }
+                  }}
+                >
+                  <span aria-hidden="true">📖</span> Mulai Belajar Materi Modul 01 →
+                </button>
+              )}
               <button 
                 type="button" 
                 className="btn btn-hero-primary"
