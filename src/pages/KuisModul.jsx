@@ -57,7 +57,7 @@ export default function KuisModul({
   };
 
   const meta = getModulMeta();
-  const userId = currentUser?.uid || currentUser?.email || 'user';
+  const userId = currentUser?.uid || 'guest';
   const DRAFT_KEY = `titralab_kuis_modul_${modNum}_${userId}`;
 
   // State Pengerjaan Kuis
@@ -70,14 +70,27 @@ export default function KuisModul({
   const [submitStatus, setSubmitStatus] = useState(null);
   const [showPembahasan, setShowPembahasan] = useState(false);
 
-  // 1. Muat draft pengerjaan kuis dari localStorage saat dibuka
+  // 1. Muat draft pengerjaan kuis dari localStorage saat dibuka atau user berganti
   useEffect(() => {
+    // Reset seluruh state pengerjaan ke kondisi awal bersih untuk akun aktif
+    setJawabanUser({});
+    setCurrentIdx(0);
+    setIsSubmitted(false);
+    setSkor(0);
+    setBenarCount(0);
+    setShowPembahasan(false);
+    setSubmitStatus(null);
+
     try {
       const saved = localStorage.getItem(DRAFT_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (parsed.jawabanUser) setJawabanUser(parsed.jawabanUser);
-        if (typeof parsed.currentIdx === 'number') setCurrentIdx(parsed.currentIdx);
+        if (parsed.jawabanUser && typeof parsed.jawabanUser === 'object') {
+          setJawabanUser(parsed.jawabanUser);
+        }
+        if (typeof parsed.currentIdx === 'number') {
+          setCurrentIdx(parsed.currentIdx);
+        }
         if (parsed.isSubmitted) {
           setIsSubmitted(true);
           setSkor(Number(parsed.skor) || 0);

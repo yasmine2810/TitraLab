@@ -378,6 +378,49 @@ export async function saveSequentialProgressToFirestore(userId, progressData, em
 }
 
 /**
+ * Menyimpan progres aktivitas modul siswa ke Firestore di dokumen users/{userId}
+ */
+export async function saveModuleActivitiesToFirestore(userId, moduleId, activitiesData) {
+  if (!userId || !moduleId || !activitiesData) return;
+  const modNum = Number(moduleId);
+  if (!db) return;
+
+  try {
+    const userDocRef = doc(db, 'users', userId);
+    await setDoc(userDocRef, {
+      aktivitasModul: {
+        [modNum]: {
+          ...activitiesData,
+          updatedAt: serverTimestamp()
+        }
+      }
+    }, { merge: true });
+  } catch (err) {
+    console.warn(`Gagal menyimpan aktivitas Modul ${modNum} ke Firestore:`, err.message);
+  }
+}
+
+/**
+ * Mengambil progres aktivitas modul siswa dari Firestore di dokumen users/{userId}
+ */
+export async function getModuleActivitiesFromFirestore(userId, moduleId) {
+  if (!userId || !moduleId || !db) return null;
+  const modNum = Number(moduleId);
+
+  try {
+    const userDocRef = doc(db, 'users', userId);
+    const snap = await getDoc(userDocRef);
+    if (snap.exists()) {
+      const data = snap.data();
+      return data?.aktivitasModul?.[modNum] || null;
+    }
+  } catch (err) {
+    console.warn(`Gagal membaca aktivitas Modul ${modNum} dari Firestore:`, err.message);
+  }
+  return null;
+}
+
+/**
  * Menyimpan hasil lembar pengamatan praktikum siswa ke Firestore dan LocalStorage
  * Disimpan di users/{userId}.pengamatanModul.{moduleId} dan dicatat di quiz_results
  */

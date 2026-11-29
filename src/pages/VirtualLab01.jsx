@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { markModuleCompleted, saveLocalObservation, getLocalObservation } from '../utils/storage';
+import { markModuleCompleted, saveLocalObservation, getLocalObservation, getUserStorageKey } from '../utils/storage';
 import { latihanSoalModul01 } from '../data/modul01Data';
 import { saveQuizResultToFirestore, saveObservationToFirestore, getObservationFromFirestore, auth } from '../firebase';
 
@@ -33,6 +33,9 @@ export default function VirtualLab01({
   sequentialProgress,
   onCompleteStage 
 }) {
+  const activeUid = currentUser?.uid || 'guest';
+  const storageKeyVlab01 = getUserStorageKey('titralab_vlab01_state', activeUid);
+
   // State Evaluasi 5 Soal
   const [currentSoalIndex, setCurrentSoalIndex] = useState(0);
   const [jawabanUser, setJawabanUser] = useState({});
@@ -65,10 +68,21 @@ export default function VirtualLab01({
   const panduanRef = useRef(null);
   const pengamatanRef = useRef(null);
 
-  // 1. Muat draft pengerjaan dan status pengamatan dari Firestore / localStorage
+  // 1. Muat draft pengerjaan dan status pengamatan terisolasi per-UID siswa dari Firestore / localStorage
   useEffect(() => {
+    // Reset state ke kondisi awal bersih saat berganti akun
+    setJawabanUser({});
+    setCurrentSoalIndex(0);
+    setIsEvaluasiSelesai(false);
+    setSkorEvaluasi(0);
+    setDataPengamatan(defaultPengamatanModul01);
+    setCatatanPengamatan('');
+    setIsSubmittedToTeacher(false);
+    setIsPengamatanDikumpulkan(Boolean(sequentialProgress?.stages?.[1]?.pengamatan));
+    setSubmittedAtTime(null);
+
     try {
-      const saved = localStorage.getItem(STORAGE_KEY_VLAB01);
+      const saved = localStorage.getItem(storageKeyVlab01);
       if (saved) {
         const parsed = JSON.parse(saved);
         if (parsed.jawabanUser && typeof parsed.jawabanUser === 'object') {
@@ -96,28 +110,25 @@ export default function VirtualLab01({
     }
 
     // Periksa status pengumpulan permanen dari akun pengguna
-    const activeUid = currentUser?.uid || currentUser?.email || 'anon';
-    if (sequentialProgress?.stages?.[1]?.pengamatan) {
-      setIsPengamatanDikumpulkan(true);
+    if (activeUid && activeUid !== 'guest') {
+      getObservationFromFirestore(activeUid, 1).then((obs) => {
+        if (obs) {
+          if (Array.isArray(obs.dataPengamatan) && obs.dataPengamatan.length > 0) {
+            setDataPengamatan(obs.dataPengamatan);
+          }
+          if (typeof obs.catatanPengamatan === 'string' && obs.catatanPengamatan.trim()) {
+            setCatatanPengamatan(obs.catatanPengamatan);
+          }
+          if (obs.status === 'Sudah Dikumpulkan' || obs.submittedAt) {
+            setIsPengamatanDikumpulkan(true);
+            setSubmittedAtTime(obs.submittedAt || null);
+          }
+        }
+      });
     }
+  }, [activeUid, sequentialProgress?.stages?.[1]?.pengamatan, storageKeyVlab01]);
 
-    getObservationFromFirestore(activeUid, 1).then((obs) => {
-      if (obs) {
-        if (Array.isArray(obs.dataPengamatan) && obs.dataPengamatan.length > 0) {
-          setDataPengamatan(obs.dataPengamatan);
-        }
-        if (typeof obs.catatanPengamatan === 'string' && obs.catatanPengamatan.trim()) {
-          setCatatanPengamatan(obs.catatanPengamatan);
-        }
-        if (obs.status === 'Sudah Dikumpulkan' || obs.submittedAt) {
-          setIsPengamatanDikumpulkan(true);
-          setSubmittedAtTime(obs.submittedAt || null);
-        }
-      }
-    });
-  }, [currentUser?.uid, currentUser?.email, sequentialProgress?.stages?.[1]?.pengamatan]);
-
-  // 2. Fungsi simpan draft pengerjaan secara kontinu (aman saat direfresh)
+  // 2. Fungsi simpan draft pengerjaan secara kontinu terisolasi per-UID (aman saat direfresh)
   const simpanDraft = (updatedJawaban, updatedIndex, updatedSelesai, updatedSkor, updatedPengamatan, updatedCatatan, updatedSubmitted) => {
     try {
       const draft = {
@@ -130,7 +141,7 @@ export default function VirtualLab01({
         isSubmittedToTeacher: updatedSubmitted !== undefined ? updatedSubmitted : isSubmittedToTeacher,
         waktuUpdate: new Date().toISOString()
       };
-      localStorage.setItem(STORAGE_KEY_VLAB01, JSON.stringify(draft));
+      localStorage.setItem(storageKeyVlab01, JSON.stringify(draft));
     } catch (e) {
       console.warn('Gagal menyimpan draft VLab 01 ke localStorage:', e);
     }

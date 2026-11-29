@@ -16,8 +16,19 @@ const STORAGE_KEYS = {
   QUIZ_DRAFT: 'titralab_quiz_draft', // Menyimpan draft butir soal & jawaban siswa yang sedang berjalan (aman saat refresh)
   QUIZ_ATTEMPTS: 'titralab_quiz_attempts', // Jumlah percobaan kuis siswa
   LAST_POSITION: 'titralab_last_position',
-  SEQ_PROGRESS_PREFIX: 'titralab_seq_progress_'
+  SEQ_PROGRESS_PREFIX: 'titralab_seq_progress_',
+  ACTIVITY_PREFIX: 'titralab_aktivitas_modul_'
 };
+
+/**
+ * Helper pembuat kunci penyimpanan terisolasi per-UID siswa
+ * Mencegah kebocoran data progres antar-akun di peramban yang sama
+ */
+export function getUserStorageKey(baseKey, userId) {
+  const cleanUid = (userId || '').trim();
+  if (!cleanUid) return `${baseKey}_guest`;
+  return `${baseKey}_${cleanUid}`;
+}
 
 /**
  * Nilai baku progres pembelajaran bertahap (Sequential Learning)
@@ -103,6 +114,34 @@ export function getLocalObservation(userId, moduleId) {
     if (raw) return JSON.parse(raw);
   } catch (e) {
     console.warn('Gagal membaca pengamatan lokal:', e);
+  }
+  return null;
+}
+
+/**
+ * Menyimpan data aktivitas pembelajaran modul ke cache lokal terisolasi per-UID
+ */
+export function saveLocalModuleActivities(userId, moduleId, data) {
+  if (!moduleId || !data) return;
+  const key = getUserStorageKey(`${STORAGE_KEYS.ACTIVITY_PREFIX}${moduleId}`, userId);
+  try {
+    localStorage.setItem(key, JSON.stringify(data));
+  } catch (e) {
+    console.warn('Gagal menyimpan aktivitas modul lokal:', e);
+  }
+}
+
+/**
+ * Mengambil data aktivitas pembelajaran modul dari cache lokal terisolasi per-UID
+ */
+export function getLocalModuleActivities(userId, moduleId) {
+  if (!moduleId) return null;
+  const key = getUserStorageKey(`${STORAGE_KEYS.ACTIVITY_PREFIX}${moduleId}`, userId);
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {
+    console.warn('Gagal membaca aktivitas modul lokal:', e);
   }
   return null;
 }
@@ -194,7 +233,7 @@ export function canAccessStage(progress, moduleId, stage, isTeacherUser = false)
       return {
         allowed: false,
         reason: 'materi_not_completed',
-        message: `Tahap 2 (Simulasi) belum terbuka! Anda wajib menyelesaikan materi membaca Modul 0${modNum} terlebih dahulu.`,
+        message: `Tahap 2 (Simulasi) masih terkunci! Anda wajib menyelesaikan seluruh aktivitas pembelajaran pada Modul 0${modNum} dan diperiksa terlebih dahulu.`,
         redirectPage: `modul-${modNum}`
       };
     }
@@ -250,9 +289,10 @@ export function getModuleStatus(progress, moduleId, isTeacherUser = false) {
 /**
  * Dapatkan jumlah percobaan kuis siswa
  */
-export function getQuizAttemptCount() {
+export function getQuizAttemptCount(userId) {
   try {
-    const val = localStorage.getItem(STORAGE_KEYS.QUIZ_ATTEMPTS);
+    const key = getUserStorageKey(STORAGE_KEYS.QUIZ_ATTEMPTS, userId);
+    const val = localStorage.getItem(key);
     return val ? parseInt(val, 10) : 1;
   } catch (e) {
     return 1;
@@ -262,11 +302,12 @@ export function getQuizAttemptCount() {
 /**
  * Tambah dan simpan hitungan percobaan kuis siswa
  */
-export function incrementQuizAttemptCount() {
+export function incrementQuizAttemptCount(userId) {
   try {
-    const current = getQuizAttemptCount();
+    const key = getUserStorageKey(STORAGE_KEYS.QUIZ_ATTEMPTS, userId);
+    const current = getQuizAttemptCount(userId);
     const next = current + 1;
-    localStorage.setItem(STORAGE_KEYS.QUIZ_ATTEMPTS, next.toString());
+    localStorage.setItem(key, next.toString());
     return next;
   } catch (e) {
     return 1;
@@ -291,11 +332,12 @@ export function getOrCreateAnonStudentId() {
 }
 
 /**
- * Dapatkan riwayat skor kuis anonim
+ * Dapatkan riwayat skor kuis per-UID siswa
  */
-export function getQuizProgress() {
+export function getQuizProgress(userId) {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.QUIZ_PROGRESS);
+    const key = getUserStorageKey(STORAGE_KEYS.QUIZ_PROGRESS, userId);
+    const raw = localStorage.getItem(key);
     if (raw) {
       return JSON.parse(raw);
     }
@@ -306,17 +348,18 @@ export function getQuizProgress() {
 }
 
 /**
- * Simpan riwayat skor kuis
+ * Simpan riwayat skor kuis terisolasi per-UID siswa
  */
-export function saveQuizProgress(skor, benar, total) {
+export function saveQuizProgress(skor, benar, total, userId) {
   try {
+    const key = getUserStorageKey(STORAGE_KEYS.QUIZ_PROGRESS, userId);
     const data = {
       skor,
       benar,
       total,
       waktu: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
     };
-    localStorage.setItem(STORAGE_KEYS.QUIZ_PROGRESS, JSON.stringify(data));
+    localStorage.setItem(key, JSON.stringify(data));
     return true;
   } catch (e) {
     return false;
@@ -324,11 +367,12 @@ export function saveQuizProgress(skor, benar, total) {
 }
 
 /**
- * Simpan sesi kuis lengkap yang telah disubmit
+ * Simpan sesi kuis lengkap yang telah disubmit per-UID siswa
  * (soal teracak, jawaban siswa, status penyerahan, dan skor)
  */
-export function saveQuizSubmission(sessionData) {
+export function saveQuizSubmission(sessionData, userId) {
   try {
+    const key = getUserStorageKey(STORAGE_KEYS.QUIZ_SESSION, userId);
     const payload = {
       soalAcak: sessionData.soalAcak,
       jawabanSiswa: sessionData.jawabanSiswa,
@@ -338,7 +382,7 @@ export function saveQuizSubmission(sessionData) {
       total: sessionData.total,
       waktu: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
     };
-    localStorage.setItem(STORAGE_KEYS.QUIZ_SESSION, JSON.stringify(payload));
+    localStorage.setItem(key, JSON.stringify(payload));
     return true;
   } catch (e) {
     return false;
@@ -346,11 +390,12 @@ export function saveQuizSubmission(sessionData) {
 }
 
 /**
- * Ambil sesi kuis yang telah disubmit
+ * Ambil sesi kuis yang telah disubmit per-UID siswa
  */
-export function getQuizSubmission() {
+export function getQuizSubmission(userId) {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.QUIZ_SESSION);
+    const key = getUserStorageKey(STORAGE_KEYS.QUIZ_SESSION, userId);
+    const raw = localStorage.getItem(key);
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && parsed.sudahDiserahkan && Array.isArray(parsed.soalAcak)) {
@@ -364,11 +409,12 @@ export function getQuizSubmission() {
 }
 
 /**
- * Hapus sesi kuis (digunakan saat siswa mengulang/mengacak kuis baru)
+ * Hapus sesi kuis per-UID (digunakan saat siswa mengulang/mengacak kuis baru)
  */
-export function clearQuizSubmission() {
+export function clearQuizSubmission(userId) {
   try {
-    localStorage.removeItem(STORAGE_KEYS.QUIZ_SESSION);
+    const key = getUserStorageKey(STORAGE_KEYS.QUIZ_SESSION, userId);
+    localStorage.removeItem(key);
     return true;
   } catch (e) {
     return false;
@@ -376,17 +422,18 @@ export function clearQuizSubmission() {
 }
 
 /**
- * Simpan draft pengerjaan kuis siswa secara real-time
+ * Simpan draft pengerjaan kuis siswa secara real-time terisolasi per-UID
  * Menyimpan soal teracak dan pilihan yang sedang diisi siswa agar tidak hilang saat di-refresh
  */
-export function saveQuizDraft(draftData) {
+export function saveQuizDraft(draftData, userId) {
   try {
+    const key = getUserStorageKey(STORAGE_KEYS.QUIZ_DRAFT, userId);
     const payload = {
       soalAcak: draftData.soalAcak,
       jawabanSiswa: draftData.jawabanSiswa || {},
       updatedAt: new Date().toISOString()
     };
-    localStorage.setItem(STORAGE_KEYS.QUIZ_DRAFT, JSON.stringify(payload));
+    localStorage.setItem(key, JSON.stringify(payload));
     return true;
   } catch (e) {
     return false;
@@ -394,11 +441,12 @@ export function saveQuizDraft(draftData) {
 }
 
 /**
- * Ambil draft pengerjaan kuis siswa yang sedang aktif
+ * Ambil draft pengerjaan kuis siswa yang sedang aktif per-UID
  */
-export function getQuizDraft() {
+export function getQuizDraft(userId) {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.QUIZ_DRAFT);
+    const key = getUserStorageKey(STORAGE_KEYS.QUIZ_DRAFT, userId);
+    const raw = localStorage.getItem(key);
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && Array.isArray(parsed.soalAcak) && parsed.soalAcak.length > 0) {
@@ -412,11 +460,12 @@ export function getQuizDraft() {
 }
 
 /**
- * Hapus draft pengerjaan kuis (digunakan saat kuis diserahkan atau direset ulang)
+ * Hapus draft pengerjaan kuis per-UID (digunakan saat kuis diserahkan atau direset ulang)
  */
-export function clearQuizDraft() {
+export function clearQuizDraft(userId) {
   try {
-    localStorage.removeItem(STORAGE_KEYS.QUIZ_DRAFT);
+    const key = getUserStorageKey(STORAGE_KEYS.QUIZ_DRAFT, userId);
+    localStorage.removeItem(key);
     return true;
   } catch (e) {
     return false;
@@ -424,11 +473,12 @@ export function clearQuizDraft() {
 }
 
 /**
- * Dapatkan modul-modul yang telah diselesaikan
+ * Dapatkan modul-modul yang telah diselesaikan per-UID
  */
-export function getCompletedModules() {
+export function getCompletedModules(userId) {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.COMPLETED_MODULES);
+    const key = getUserStorageKey(STORAGE_KEYS.COMPLETED_MODULES, userId);
+    const raw = localStorage.getItem(key);
     if (raw) {
       return JSON.parse(raw);
     }
@@ -439,14 +489,15 @@ export function getCompletedModules() {
 }
 
 /**
- * Tandai modul sebagai selesai
+ * Tandai modul sebagai selesai per-UID
  */
-export function markModuleCompleted(moduleId) {
+export function markModuleCompleted(moduleId, userId) {
   try {
-    const current = getCompletedModules();
+    const key = getUserStorageKey(STORAGE_KEYS.COMPLETED_MODULES, userId);
+    const current = getCompletedModules(userId);
     if (!current.includes(moduleId)) {
       const updated = [...current, moduleId];
-      localStorage.setItem(STORAGE_KEYS.COMPLETED_MODULES, JSON.stringify(updated));
+      localStorage.setItem(key, JSON.stringify(updated));
       return updated;
     }
     return current;
@@ -456,27 +507,48 @@ export function markModuleCompleted(moduleId) {
 }
 
 /**
- * Simpan posisi section terakhir yang dilihat pengguna
+ * Simpan posisi section terakhir yang dilihat pengguna per-UID
  */
-export function saveLastPosition(sectionId) {
+export function saveLastPosition(sectionId, userId) {
   try {
-    localStorage.setItem(STORAGE_KEYS.LAST_POSITION, sectionId);
+    const key = getUserStorageKey(STORAGE_KEYS.LAST_POSITION, userId);
+    localStorage.setItem(key, sectionId);
   } catch (e) {
     // Abaikan galat storage
   }
 }
 
 /**
- * Hapus seluruh progres belajar pengguna (Membersihkan localStorage)
+ * Hapus seluruh progres belajar pengguna (Membersihkan localStorage per-UID atau global)
  */
-export function hapusSemuaProgres() {
+export function hapusSemuaProgres(userId) {
   try {
-    localStorage.removeItem(STORAGE_KEYS.ANON_STUDENT_ID);
-    localStorage.removeItem(STORAGE_KEYS.COMPLETED_MODULES);
-    localStorage.removeItem(STORAGE_KEYS.QUIZ_PROGRESS);
-    localStorage.removeItem(STORAGE_KEYS.QUIZ_SESSION);
-    localStorage.removeItem(STORAGE_KEYS.QUIZ_ATTEMPTS);
-    localStorage.removeItem(STORAGE_KEYS.LAST_POSITION);
+    const keysToRemove = [
+      STORAGE_KEYS.ANON_STUDENT_ID,
+      STORAGE_KEYS.COMPLETED_MODULES,
+      STORAGE_KEYS.QUIZ_PROGRESS,
+      STORAGE_KEYS.QUIZ_SESSION,
+      STORAGE_KEYS.QUIZ_ATTEMPTS,
+      STORAGE_KEYS.LAST_POSITION,
+      STORAGE_KEYS.QUIZ_DRAFT
+    ];
+
+    keysToRemove.forEach(base => {
+      localStorage.removeItem(base);
+      if (userId) {
+        localStorage.removeItem(getUserStorageKey(base, userId));
+      }
+    });
+
+    if (userId) {
+      localStorage.removeItem(`${STORAGE_KEYS.SEQ_PROGRESS_PREFIX}${userId}`);
+      [1, 2, 3].forEach(modId => {
+        localStorage.removeItem(getUserStorageKey(`${STORAGE_KEYS.ACTIVITY_PREFIX}${modId}`, userId));
+        localStorage.removeItem(`titralab_pengamatan_modul_${modId}_${userId}`);
+        localStorage.removeItem(`titralab_kuis_modul_${modId}_${userId}`);
+        localStorage.removeItem(`titralab_vlab0${modId}_${userId}`);
+      });
+    }
     return true;
   } catch (e) {
     return false;

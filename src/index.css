@@ -18,6 +18,12 @@
   --text-main: #f8fafc;
   --text-muted: #94a3b8;
   --text-dim: #64748b;
+  --color-text-primary: #f8fafc;
+  --color-text-secondary: #cbd5e1;
+  --color-text-muted: #94a3b8;
+  --color-surface: #1e293b;
+  --color-border: #334155;
+  --color-primary: #38bdf8;
 
   /* Laboratory Color Accents */
   --primary: #0ea5e9;
@@ -63,6 +69,12 @@
   --text-main: #0f172a;
   --text-muted: #334155;
   --text-dim: #64748b;
+  --color-text-primary: #0f172a;
+  --color-text-secondary: #334155;
+  --color-text-muted: #64748b;
+  --color-surface: #ffffff;
+  --color-border: #cbd5e1;
+  --color-primary: #0284c7;
 
   --primary: #0284c7;
   --primary-hover: #0369a1;
@@ -119,6 +131,7 @@ button {
   cursor: pointer;
   border: none;
   background: none;
+  color: inherit;
 }
 
 /* Accessibility: Focus Visible ring */

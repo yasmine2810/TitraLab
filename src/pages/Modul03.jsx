@@ -7,7 +7,8 @@ import {
   tabelIndikatorTitrasi,
   referensiModul03
 } from '../data/modul03Data';
-import { markModuleCompleted } from '../utils/storage';
+import { saveLocalModuleActivities, getLocalModuleActivities } from '../utils/storage';
+import { saveModuleActivitiesToFirestore, getModuleActivitiesFromFirestore } from '../firebase';
 
 /**
  * Halaman Materi Lengkap Modul 03: Titrasi Asam Basa
@@ -17,9 +18,12 @@ export default function Modul03({
   onNavigate, 
   completedModules = [], 
   onModuleCompleted,
+  currentUser,
   sequentialProgress,
   onCompleteStage 
 }) {
+  const activeUid = currentUser?.uid || 'guest';
+
   // State Navigasi Section & Progress
   const [activeSection, setActiveSection] = useState('materi-1');
   const [completedSections, setCompletedSections] = useState({
@@ -35,54 +39,159 @@ export default function Modul03({
     'referensi': false
   });
 
-  // State Alat Interaktif (Materi 2)
+  // State Aktivitas 01: Alat & Bahan Titrasi (Materi 02)
   const [selectedAlatId, setSelectedAlatId] = useState('buret');
+  const [act1Answer, setAct1Answer] = useState(null);
+  const [act1Feedback, setAct1Feedback] = useState(null);
 
-  // State Kalkulator Titrasi (Materi 4)
+  // State Aktivitas 02: Kalkulator & Latihan Titrasi (Materi 04)
   const [calcVa, setCalcVa] = useState(25.0);
   const [calcVb, setCalcVb] = useState(20.0);
   const [calcMb, setCalcMb] = useState(0.1);
   const [calcValA, setCalcValA] = useState(1);
   const [calcValB, setCalcValB] = useState(1);
+  const [act2Answer, setAct2Answer] = useState(null);
+  const [act2Feedback, setAct2Feedback] = useState(null);
 
-  // State Simulator Kurva Titrasi (Materi 7)
+  // State Aktivitas 03: Pemilihan Indikator Titrasi (Materi 06)
+  const [act3Answer, setAct3Answer] = useState(null);
+  const [act3Feedback, setAct3Feedback] = useState(null);
+
+  // State Aktivitas 04: Simulator Kurva Titrasi (Materi 07)
   const [titrationCurveType, setTitrationCurveType] = useState('ak-bk'); // 'ak-bk' | 'al-bk' | 'bl-ak'
   const [simVolumeNaOH, setSimVolumeNaOH] = useState(20.0);
+  const [act4Answer, setAct4Answer] = useState(null);
+  const [act4Feedback, setAct4Feedback] = useState(null);
 
-  // Tracking Progress
+  // 1. Pulihkan data aktivitas terisolasi per-UID siswa saat komponen dimount atau user berganti
+  useEffect(() => {
+    const applyActivities = (d) => {
+      if (!d) return;
+      if (d.selectedAlatId) setSelectedAlatId(d.selectedAlatId);
+      if (d.act1Answer !== undefined) setAct1Answer(d.act1Answer);
+      if (d.act1Feedback !== undefined) setAct1Feedback(d.act1Feedback);
+      if (typeof d.calcVa === 'number') setCalcVa(d.calcVa);
+      if (typeof d.calcVb === 'number') setCalcVb(d.calcVb);
+      if (typeof d.calcMb === 'number') setCalcMb(d.calcMb);
+      if (d.act2Answer !== undefined) setAct2Answer(d.act2Answer);
+      if (d.act2Feedback !== undefined) setAct2Feedback(d.act2Feedback);
+      if (d.act3Answer !== undefined) setAct3Answer(d.act3Answer);
+      if (d.act3Feedback !== undefined) setAct3Feedback(d.act3Feedback);
+      if (typeof d.simVolumeNaOH === 'number' || typeof d.simVolumeNaOH === 'string') setSimVolumeNaOH(d.simVolumeNaOH);
+      if (d.act4Answer !== undefined) setAct4Answer(d.act4Answer);
+      if (d.act4Feedback !== undefined) setAct4Feedback(d.act4Feedback);
+    };
+
+    // Reset ke kondisi awal bersih
+    setSelectedAlatId('buret');
+    setAct1Answer(null);
+    setAct1Feedback(null);
+    setCalcVa(25.0);
+    setCalcVb(20.0);
+    setCalcMb(0.1);
+    setCalcValA(1);
+    setCalcValB(1);
+    setAct2Answer(null);
+    setAct2Feedback(null);
+    setAct3Answer(null);
+    setAct3Feedback(null);
+    setTitrationCurveType('ak-bk');
+    setSimVolumeNaOH(20.0);
+    setAct4Answer(null);
+    setAct4Feedback(null);
+
+    // Cek cache lokal per-UID
+    const localData = getLocalModuleActivities(activeUid, 3);
+    if (localData) {
+      applyActivities(localData);
+    }
+
+    // Sinkronkan data remote dari Firestore jika tersedia
+    if (activeUid && activeUid !== 'guest') {
+      getModuleActivitiesFromFirestore(activeUid, 3).then((remoteData) => {
+        if (remoteData) {
+          applyActivities(remoteData);
+          saveLocalModuleActivities(activeUid, 3, remoteData);
+        }
+      });
+    }
+  }, [activeUid]);
+
+  // Helper simpan aktivitas ke localStorage terisolasi per-UID & Firestore
+  const simpanAktivitasKeStorage = (overrides = {}) => {
+    try {
+      const payload = {
+        selectedAlatId,
+        act1Answer,
+        act1Feedback,
+        calcVa,
+        calcVb,
+        calcMb,
+        calcValA,
+        calcValB,
+        act2Answer,
+        act2Feedback,
+        act3Answer,
+        act3Feedback,
+        simVolumeNaOH,
+        act4Answer,
+        act4Feedback,
+        ...overrides
+      };
+      saveLocalModuleActivities(activeUid, 3, payload);
+      if (activeUid && activeUid !== 'guest') {
+        saveModuleActivitiesToFirestore(activeUid, 3, payload);
+      }
+    } catch (e) {
+      console.warn('Gagal menyimpan aktivitas Modul 03:', e);
+    }
+  };
+
+  // Status evaluasi kelengkapan 4 Aktivitas Wajib Modul 03
+  const isAct1Done = act1Feedback !== null;
+  const isAct1InProgress = !isAct1Done && (act1Answer !== null || selectedAlatId !== 'buret');
+
+  const isAct2Done = act2Feedback !== null;
+  const isAct2InProgress = !isAct2Done && (act2Answer !== null || calcVa !== 25.0 || calcVb !== 20.0);
+
+  const isAct3Done = act3Feedback !== null;
+  const isAct3InProgress = !isAct3Done && act3Answer !== null;
+
+  const isAct4Done = act4Feedback !== null;
+  const isAct4InProgress = !isAct4Done && (act4Answer !== null || simVolumeNaOH !== 20.0);
+
+  const totalActivities = 4;
+  const completedActivitiesCount = [isAct1Done, isAct2Done, isAct3Done, isAct4Done].filter(Boolean).length;
+  const activitiesProgressPct = Math.round((completedActivitiesCount / totalActivities) * 100);
+  const isAllActivitiesDone = completedActivitiesCount === totalActivities;
+
+  // Gerbang Simulasi: Terbuka HANYA jika seluruh aktivitas telah selesai diperiksa
+  const isSimulasiUnlocked = isAllActivitiesDone || Boolean(sequentialProgress?.stages?.[3]?.materi);
+
+  // Sinkronkan penyelesaian materi ke sistem sekuensial saat seluruh aktivitas tuntas
+  useEffect(() => {
+    if (isAllActivitiesDone && onCompleteStage) {
+      onCompleteStage(3, 'materi');
+    }
+  }, [isAllActivitiesDone]);
+
+  // Daftar aktivitas untuk pelacakan alur
+  const activitiesList = [
+    { id: 'act-1', num: 'Aktivitas 01', name: 'Instrumen Laboratorium Titrasi', isDone: isAct1Done, isInProgress: isAct1InProgress },
+    { id: 'act-2', num: 'Aktivitas 02', name: 'Kalkulator & Latihan Titrasi', isDone: isAct2Done, isInProgress: isAct2InProgress },
+    { id: 'act-3', num: 'Aktivitas 03', name: 'Pemilihan Indikator Titrasi', isDone: isAct3Done, isInProgress: isAct3InProgress },
+    { id: 'act-4', num: 'Aktivitas 04', name: 'Simulator Kurva & Titik Ekuivalen', isDone: isAct4Done, isInProgress: isAct4InProgress }
+  ];
+  const firstIncompleteAct = activitiesList.find(a => !a.isDone);
+
+  // Tracking Progress Membaca
   const sectionKeys = ['materi-1', 'materi-2', 'materi-3', 'materi-4', 'materi-5', 'materi-6', 'materi-7', 'rangkuman', 'lab-portal', 'referensi'];
   const completedCount = Object.values(completedSections).filter(Boolean).length;
   const progressPercentage = Math.round((completedCount / sectionKeys.length) * 100);
 
-  // State penyelesaian materi bertahap (Sequential Learning)
-  const [isMateriMarkedDone, setIsMateriMarkedDone] = useState(
-    () => Boolean(sequentialProgress?.stages?.[3]?.materi)
-  );
-  
-  const isMateriTuntas = isMateriMarkedDone || progressPercentage >= 75 || Boolean(sequentialProgress?.stages?.[3]?.materi);
-
-  const handleTandaiSelesai = () => {
-    setIsMateriMarkedDone(true);
-    setCompletedSections({
-      'materi-1': true,
-      'materi-2': true,
-      'materi-3': true,
-      'materi-4': true,
-      'materi-5': true,
-      'materi-6': true,
-      'materi-7': true,
-      'rangkuman': true,
-      'lab-portal': true,
-      'referensi': true
-    });
-    if (onCompleteStage) {
-      onCompleteStage(3, 'materi');
-    }
-  };
-
   const handleLanjutKeSimulasi = () => {
-    if (!isMateriTuntas) {
-      alert('Selesaikan membaca materi modul terlebih dahulu atau tekan tombol "Tandai Materi Selesai Dibaca".');
+    if (!isSimulasiUnlocked) {
+      alert(`Tahap Praktikum Virtual masih terkunci! Anda wajib menyelesaikan seluruh 4 aktivitas pembelajaran pada Modul 03 dan memastikan jawabannya telah diperiksa (${completedActivitiesCount}/${totalActivities} Selesai).`);
       return;
     }
     if (onCompleteStage) {
@@ -93,6 +202,42 @@ export default function Modul03({
     } else {
       window.location.hash = '#virtual-lab-3';
     }
+  };
+
+  const scrollToActivity = (actId) => {
+    const el = document.getElementById(actId);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  };
+
+  // Handlers evaluasi aktivitas
+  const handleSelectAct1 = (opt) => {
+    setAct1Answer(opt.id);
+    setAct1Feedback(opt);
+    setCompletedSections((prev) => ({ ...prev, 'materi-2': true }));
+    simpanAktivitasKeStorage({ act1Answer: opt.id, act1Feedback: opt });
+  };
+
+  const handleSelectAct2 = (opt) => {
+    setAct2Answer(opt.id);
+    setAct2Feedback(opt);
+    setCompletedSections((prev) => ({ ...prev, 'materi-4': true }));
+    simpanAktivitasKeStorage({ act2Answer: opt.id, act2Feedback: opt });
+  };
+
+  const handleSelectAct3 = (opt) => {
+    setAct3Answer(opt.id);
+    setAct3Feedback(opt);
+    setCompletedSections((prev) => ({ ...prev, 'materi-6': true }));
+    simpanAktivitasKeStorage({ act3Answer: opt.id, act3Feedback: opt });
+  };
+
+  const handleSelectAct4 = (opt) => {
+    setAct4Answer(opt.id);
+    setAct4Feedback(opt);
+    setCompletedSections((prev) => ({ ...prev, 'materi-7': true }));
+    simpanAktivitasKeStorage({ act4Answer: opt.id, act4Feedback: opt });
   };
 
   useEffect(() => {
@@ -265,17 +410,17 @@ export default function Modul03({
                 gap: '0.75rem',
                 padding: '0.75rem 1rem',
                 borderRadius: '12px',
-                background: isMateriTuntas ? 'rgba(34, 197, 94, 0.15)' : 'rgba(56, 189, 248, 0.15)',
-                border: isMateriTuntas ? '1px solid #22c55e' : '1px solid var(--color-primary, #38bdf8)'
+                background: isAllActivitiesDone ? 'rgba(34, 197, 94, 0.15)' : 'rgba(56, 189, 248, 0.15)',
+                border: isAllActivitiesDone ? '1px solid #22c55e' : '1px solid var(--color-primary, #38bdf8)'
               }}
             >
-              <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: isMateriTuntas ? '#22c55e' : 'var(--color-primary, #38bdf8)', color: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold', fontSize: '0.85rem' }}>
-                {isMateriTuntas ? '✓' : '1'}
+              <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: isAllActivitiesDone ? '#22c55e' : 'var(--color-primary, #38bdf8)', color: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold', fontSize: '0.85rem' }}>
+                {isAllActivitiesDone ? '✓' : '1'}
               </div>
               <div>
                 <strong style={{ display: 'block', fontSize: '0.875rem', color: 'var(--color-text-primary, #f8fafc)' }}>Tahap 1: Membaca Materi</strong>
-                <small style={{ color: isMateriTuntas ? '#22c55e' : 'var(--color-primary, #38bdf8)', fontSize: '0.75rem' }}>
-                  {isMateriTuntas ? 'Selesai Dibaca ✓' : `Sedang Dibaca (${progressPercentage}%)`}
+                <small style={{ color: isAllActivitiesDone ? '#22c55e' : 'var(--color-primary, #38bdf8)', fontSize: '0.75rem' }}>
+                  {isAllActivitiesDone ? 'Seluruh Aktivitas Selesai ✓' : `Aktivitas Selesai (${completedActivitiesCount}/${totalActivities})`}
                 </small>
               </div>
             </div>
@@ -288,21 +433,21 @@ export default function Modul03({
                 gap: '0.75rem',
                 padding: '0.75rem 1rem',
                 borderRadius: '12px',
-                background: isMateriTuntas ? 'rgba(56, 189, 248, 0.1)' : 'rgba(255, 255, 255, 0.03)',
-                border: isMateriTuntas ? '1px solid rgba(56, 189, 248, 0.3)' : '1px solid var(--color-border, #334155)',
-                cursor: isMateriTuntas ? 'pointer' : 'not-allowed',
-                opacity: isMateriTuntas ? 1 : 0.65
+                background: isSimulasiUnlocked ? 'rgba(56, 189, 248, 0.1)' : 'rgba(255, 255, 255, 0.03)',
+                border: isSimulasiUnlocked ? '1px solid rgba(56, 189, 248, 0.3)' : '1px solid var(--color-border, #334155)',
+                cursor: isSimulasiUnlocked ? 'pointer' : 'not-allowed',
+                opacity: isSimulasiUnlocked ? 1 : 0.65
               }}
-              onClick={() => isMateriTuntas && handleLanjutKeSimulasi()}
-              title={isMateriTuntas ? 'Klik untuk menuju simulasi titrasi laboratorium' : 'Selesaikan membaca materi terlebih dahulu'}
+              onClick={() => isSimulasiUnlocked && handleLanjutKeSimulasi()}
+              title={isSimulasiUnlocked ? 'Klik untuk menuju simulasi titrasi laboratorium' : 'Selesaikan seluruh 4 aktivitas pembelajaran wajib terlebih dahulu'}
             >
-              <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: isMateriTuntas ? 'rgba(56, 189, 248, 0.2)' : 'rgba(255, 255, 255, 0.1)', color: isMateriTuntas ? 'var(--color-primary, #38bdf8)' : 'var(--color-text-muted, #94a3b8)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold', fontSize: '0.85rem' }}>
-                {isMateriTuntas ? '▶' : '🔒'}
+              <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: isSimulasiUnlocked ? 'rgba(56, 189, 248, 0.2)' : 'rgba(255, 255, 255, 0.1)', color: isSimulasiUnlocked ? 'var(--color-primary, #38bdf8)' : 'var(--color-text-muted, #94a3b8)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold', fontSize: '0.85rem' }}>
+                {isSimulasiUnlocked ? '▶' : '🔒'}
               </div>
               <div>
                 <strong style={{ display: 'block', fontSize: '0.875rem', color: 'var(--color-text-primary, #f8fafc)' }}>Tahap 2: Simulasi Titrasi</strong>
-                <small style={{ color: isMateriTuntas ? 'var(--color-primary, #38bdf8)' : 'var(--color-text-muted, #94a3b8)', fontSize: '0.75rem' }}>
-                  {isMateriTuntas ? 'Siap Dikerjakan →' : 'Terkunci (Selesaikan Materi)'}
+                <small style={{ color: isSimulasiUnlocked ? 'var(--color-primary, #38bdf8)' : 'var(--color-text-muted, #94a3b8)', fontSize: '0.75rem' }}>
+                  {isSimulasiUnlocked ? 'Siap Dikerjakan →' : 'Terkunci (Selesaikan Aktivitas)'}
                 </small>
               </div>
             </div>
@@ -414,9 +559,11 @@ export default function Modul03({
               <button
                 type="button"
                 className="btn-toc-jump-lab"
-                onClick={() => onNavigate && onNavigate('virtual-lab-3')}
+                disabled={!isSimulasiUnlocked}
+                style={{ opacity: isSimulasiUnlocked ? 1 : 0.5, cursor: isSimulasiUnlocked ? 'pointer' : 'not-allowed' }}
+                onClick={() => isSimulasiUnlocked && handleLanjutKeSimulasi()}
               >
-                🔬 Jalankan Lab Virtual →
+                {isSimulasiUnlocked ? '🔬 Jalankan Lab Virtual →' : '🔒 Simulasi Terkunci'}
               </button>
             </div>
           </div>
@@ -424,6 +571,79 @@ export default function Modul03({
 
         {/* Kolom Kanan: 7 Bagian Materi Lengkap */}
         <main className="modul-content-flow">
+          {/* ====================================================================
+              BANNER ALUR & PROGRES AKTIVITAS PEMBELAJARAN WAJIB
+              ==================================================================== */}
+          <div className="module-activity-tracker-banner" id="aktivitas-tracker">
+            <div className="tracker-header-row">
+              <div className="tracker-title-wrap">
+                <div className="tracker-icon-badge" aria-hidden="true">📋</div>
+                <div>
+                  <h3>Tahapan Aktivitas Pembelajaran Wajib Modul 03</h3>
+                  <p>Selesaikan dan periksa seluruh 4 aktivitas berikut untuk membuka akses ke Simulasi Titrasi</p>
+                </div>
+              </div>
+              <div className={`tracker-stat-pill ${isAllActivitiesDone ? 'is-complete' : ''}`}>
+                <span>{isAllActivitiesDone ? '✓ Seluruh Aktivitas Selesai' : `${completedActivitiesCount} dari ${totalActivities} Selesai`}</span>
+                <strong>({activitiesProgressPct}%)</strong>
+              </div>
+            </div>
+
+            <div className="tracker-progress-track" role="progressbar" aria-valuenow={activitiesProgressPct} aria-valuemin="0" aria-valuemax="100">
+              <div className="tracker-progress-fill" style={{ width: `${activitiesProgressPct}%` }}></div>
+            </div>
+
+            <div className="tracker-steps-grid">
+              {activitiesList.map((act) => (
+                <div 
+                  key={act.id}
+                  className={`tracker-step-item ${act.isDone ? 'is-completed' : (act.isInProgress ? 'is-in-progress' : '')}`}
+                  onClick={() => scrollToActivity(act.id)}
+                >
+                  <div className="tracker-step-left">
+                    <span className="tracker-step-num">{act.num}</span>
+                    <span className="tracker-step-name">{act.name}</span>
+                  </div>
+                  <span className={`activity-status-badge ${act.isDone ? 'badge-completed' : (act.isInProgress ? 'badge-in-progress' : 'badge-not-started')}`}>
+                    <span className="status-dot"></span>
+                    {act.isDone ? 'Selesai' : (act.isInProgress ? 'Dikerjakan' : 'Belum')}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            {/* Baris Informasi Status */}
+            {!isAllActivitiesDone ? (
+              <div className="tracker-alert-notice notice-locked">
+                <div>
+                  <strong>🔒 Tahap Praktikum Virtual Terkunci:</strong> Anda masih memiliki {totalActivities - completedActivitiesCount} aktivitas yang belum diselesaikan dan diperiksa.
+                </div>
+                {firstIncompleteAct && (
+                  <button 
+                    type="button" 
+                    className="btn-tracker-jump"
+                    onClick={() => scrollToActivity(firstIncompleteAct.id)}
+                  >
+                    Lompat ke {firstIncompleteAct.num} ↓
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="tracker-alert-notice notice-unlocked">
+                <div>
+                  <strong>🎉 Seluruh Aktivitas Selesai Diperiksa!</strong> Anda sekarang dapat mengakses Tahap 2: Praktikum Virtual Titrasi di laboratorium.
+                </div>
+                <button 
+                  type="button" 
+                  className="btn-tracker-jump"
+                  style={{ background: '#10B981', color: '#fff' }}
+                  onClick={handleLanjutKeSimulasi}
+                >
+                  Buka Praktikum Virtual Sekarang →
+                </button>
+              </div>
+            )}
+          </div>
           {/* ==================================================================
               MATERI 1: KONSEP DASAR TITRASI ASAM BASA
               ================================================================== */}
@@ -481,40 +701,169 @@ export default function Modul03({
                 Pelajari 10 peralatan dan bahan esensial dalam titrasi volumetri. <strong>Klik salah satu alat di bawah</strong> untuk melihat visual, fungsi detail, dan cara penggunaannya:
               </p>
 
-              {/* Grid Pemilihan Alat */}
-              <div className="apparatus-selector-grid mt-3">
-                {alatBahanTitrasi.map((alat) => (
-                  <button
-                    key={alat.id}
-                    type="button"
-                    className={`btn-apparatus-card ${selectedAlatId === alat.id ? 'active' : ''}`}
-                    onClick={() => setSelectedAlatId(alat.id)}
-                  >
-                    <span className="app-icon">{alat.ikon}</span>
-                    <strong className="app-name">{alat.nama}</strong>
-                    <span className="app-cat">{alat.kategori}</span>
-                  </button>
-                ))}
-              </div>
+              {/* AKTIVITAS 01: INSTRUMEN LABORATORIUM TITRASI (AKTIVITAS PEMBELAJARAN WAJIB) */}
+              <div 
+                className={`activity-stage-card mt-4 ${isAct1Done ? 'status-completed' : (isAct1InProgress ? 'status-in-progress' : 'status-not-started')}`}
+                id="act-1"
+              >
+                <div className="activity-stage-header">
+                  <div className="activity-stage-left">
+                    <span className="activity-stage-pill">AKTIVITAS 01</span>
+                    <h3 className="activity-stage-title">Instrumen Laboratorium Titrasi Asam Basa</h3>
+                  </div>
+                  <span className={`activity-status-badge ${isAct1Done ? 'badge-completed' : (isAct1InProgress ? 'badge-in-progress' : 'badge-not-started')}`}>
+                    <span className="status-dot"></span>
+                    {isAct1Done ? 'Selesai Diperiksa ✓' : (isAct1InProgress ? 'Sedang Dikerjakan' : 'Belum Dimulai')}
+                  </span>
+                </div>
 
-              {/* Detail Alat Terpilih */}
-              <div className="apparatus-detail-box mt-4">
-                <div className="app-detail-head">
-                  <span className="app-detail-large-icon">{activeAlat.ikon}</span>
-                  <div>
-                    <span className="badge-pill tag-kuat">{activeAlat.kategori}</span>
-                    <h3 className="app-detail-title">{activeAlat.nama}</h3>
+                <div className="activity-instruction-box">
+                  <strong>🎯 Instruksi Pembelajaran:</strong>
+                  <p>
+                    Klik kartu alat laboratorium di bawah untuk mempelajari visual, fungsi presisi, dan teknik penggunaannya. Setelah mengeksplorasi, jawab pertanyaan evaluasi fungsi alat di bagian bawah kartu.
+                  </p>
+                </div>
+
+                {/* Grid Pemilihan Alat */}
+                <div className="apparatus-selector-grid mt-3">
+                  {alatBahanTitrasi.map((alat) => (
+                    <button
+                      key={alat.id}
+                      type="button"
+                      className={`btn-apparatus-card ${selectedAlatId === alat.id ? 'active' : ''}`}
+                      onClick={() => {
+                        setSelectedAlatId(alat.id);
+                        simpanAktivitasKeStorage({ selectedAlatId: alat.id });
+                      }}
+                    >
+                      <span className="app-icon">{alat.ikon}</span>
+                      <strong className="app-name">{alat.nama}</strong>
+                      <span className="app-cat">{alat.kategori}</span>
+                    </button>
+                  ))}
+                </div>
+
+                {/* Detail Alat Terpilih */}
+                <div className="apparatus-detail-box mt-4">
+                  <div className="app-detail-head">
+                    <span className="app-detail-large-icon">{activeAlat.ikon}</span>
+                    <div>
+                      <span className="badge-pill tag-kuat">{activeAlat.kategori}</span>
+                      <h3 className="app-detail-title">{activeAlat.nama}</h3>
+                    </div>
+                  </div>
+                  <div className="app-detail-body mt-3">
+                    <div className="detail-section">
+                      <strong>Fungsi Utama:</strong>
+                      <p>{activeAlat.fungsi}</p>
+                    </div>
+                    <div className="detail-section mt-2">
+                      <strong>Teknik &amp; Prosedur Penggunaan yang Benar:</strong>
+                      <p>{activeAlat.penggunaan}</p>
+                    </div>
                   </div>
                 </div>
-                <div className="app-detail-body mt-3">
-                  <div className="detail-section">
-                    <strong>Fungsi Utama:</strong>
-                    <p>{activeAlat.fungsi}</p>
+
+                {/* Bagian Soal Evaluasi Aktivitas 01 */}
+                <div className="activity-eval-section mt-4" style={{ background: 'rgba(255, 255, 255, 0.03)', padding: '1.25rem', borderRadius: '12px', border: '1px solid var(--color-border, #334155)' }}>
+                  <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--color-primary, #38bdf8)', textTransform: 'uppercase' }}>
+                    Pertanyaan Pemahaman Aktivitas 01
+                  </span>
+                  <p style={{ marginTop: '0.5rem', fontWeight: 600, color: 'var(--color-text-primary, #f8fafc)' }}>
+                    Alat laboratorium volumetri manakah yang berfungsi khusus untuk menampung, mengukur, dan meneteskan larutan standar penitrasi (titran) secara presisi dengan ketelitian hingga 0,01 mL?
+                  </p>
+
+                  <div style={{ display: 'grid', gap: '0.6rem', marginTop: '0.8rem' }}>
+                    {[
+                      {
+                        id: 'a',
+                        text: 'Buret (dilengkapi kran pengatur tetesan presisi dan garis skala 0,1 hingga 0,01 mL)',
+                        benar: true,
+                        alasan: 'Tepat sekali! Buret adalah instrumen silinder kaca berskala presisi tinggi dengan kran di ujung bawahnya untuk meneteskan larutan titran secara terkontrol.'
+                      },
+                      {
+                        id: 'b',
+                        text: 'Gelas Kimia (Beaker Glass)',
+                        benar: false,
+                        alasan: 'Kurang tepat. Gelas kimia hanya berfungsi sebagai wadah penampung larutan sementara, bukan instrumen volumetri berketelitian tinggi.'
+                      },
+                      {
+                        id: 'c',
+                        text: 'Tabung Reaksi (Test Tube)',
+                        benar: false,
+                        alasan: 'Keliru. Tabung reaksi digunakan untuk pengujian kualitatif reaksi kimia berskala kecil tanpa skala pengukuran volume.'
+                      }
+                    ].map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => handleSelectAct1(opt)}
+                        style={{
+                          textAlign: 'left',
+                          padding: '0.8rem 1rem',
+                          borderRadius: '10px',
+                          border: act1Answer === opt.id 
+                            ? (opt.benar ? '2px solid #22c55e' : '2px solid #ef4444')
+                            : '1px solid var(--color-border, #334155)',
+                          background: act1Answer === opt.id 
+                            ? (opt.benar ? 'rgba(34, 197, 94, 0.15)' : 'rgba(239, 68, 68, 0.15)')
+                            : 'rgba(255, 255, 255, 0.02)',
+                          color: 'var(--color-text-primary, #f8fafc)',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'flex-start',
+                          gap: '0.75rem',
+                          transition: 'all 0.2s ease'
+                        }}
+                      >
+                        <span style={{ 
+                          width: '24px', 
+                          height: '24px', 
+                          borderRadius: '50%', 
+                          background: act1Answer === opt.id ? (opt.benar ? '#22c55e' : '#ef4444') : 'rgba(255, 255, 255, 0.1)', 
+                          color: act1Answer === opt.id ? '#000' : 'var(--color-text-primary, #f8fafc)',
+                          display: 'flex', 
+                          alignItems: 'center', 
+                          justifyContent: 'center', 
+                          fontWeight: 'bold', 
+                          fontSize: '0.8rem',
+                          flexShrink: 0
+                        }}>
+                          {act1Answer === opt.id ? (opt.benar ? '✓' : '✕') : opt.id.toUpperCase()}
+                        </span>
+                        <span style={{ fontSize: '0.9rem', lineHeight: '1.4' }}>{opt.text}</span>
+                      </button>
+                    ))}
                   </div>
-                  <div className="detail-section mt-2">
-                    <strong>Teknik &amp; Prosedur Penggunaan yang Benar:</strong>
-                    <p>{activeAlat.penggunaan}</p>
-                  </div>
+
+                  {act1Feedback && (
+                    <div style={{
+                      marginTop: '1rem',
+                      padding: '0.85rem 1rem',
+                      borderRadius: '10px',
+                      background: act1Feedback.benar ? 'rgba(34, 197, 94, 0.12)' : 'rgba(239, 68, 68, 0.12)',
+                      border: act1Feedback.benar ? '1px solid #22c55e' : '1px solid #ef4444',
+                      color: 'var(--color-text-primary, #f8fafc)',
+                      fontSize: '0.9rem'
+                    }}>
+                      <strong>{act1Feedback.benar ? '✅ Jawaban Benar!' : '❌ Evaluasi Jawaban:'}</strong> {act1Feedback.alasan}
+                    </div>
+                  )}
+                </div>
+
+                <div className="activity-stage-footer">
+                  <span className="footer-status-text">
+                    Status: {isAct1Done ? 'Telah diperiksa dan tersimpan di progres belajar' : 'Silakan eksplorasi alat titrasi dan pilih jawaban evaluasi'}
+                  </span>
+                  {firstIncompleteAct && firstIncompleteAct.id !== 'act-1' && (
+                    <button 
+                      type="button" 
+                      className="btn-next-stage"
+                      onClick={() => scrollToActivity(firstIncompleteAct.id)}
+                    >
+                      Lanjut ke {firstIncompleteAct.num} →
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
@@ -602,14 +951,27 @@ export default function Modul03({
                 </div>
               </div>
 
-              {/* Kalkulator Interaktif Titrasi */}
-              <div className="interactive-widget-box mt-4">
-                <div className="widget-header">
-                  <span className="widget-icon" aria-hidden="true">🧮</span>
-                  <div>
-                    <h4>Kalkulator Titrasi Asam Basa Interaktif</h4>
-                    <p>Masukkan data volume dan konsentrasi titran untuk menghitung molaritas larutan analit:</p>
+              {/* AKTIVITAS 02: KALKULATOR & LATIHAN TITRASI (AKTIVITAS PEMBELAJARAN WAJIB) */}
+              <div 
+                className={`activity-stage-card mt-4 ${isAct2Done ? 'status-completed' : (isAct2InProgress ? 'status-in-progress' : 'status-not-started')}`}
+                id="act-2"
+              >
+                <div className="activity-stage-header">
+                  <div className="activity-stage-left">
+                    <span className="activity-stage-pill">AKTIVITAS 02</span>
+                    <h3 className="activity-stage-title">Kalkulator &amp; Latihan Perhitungan Titrasi</h3>
                   </div>
+                  <span className={`activity-status-badge ${isAct2Done ? 'badge-completed' : (isAct2InProgress ? 'badge-in-progress' : 'badge-not-started')}`}>
+                    <span className="status-dot"></span>
+                    {isAct2Done ? 'Selesai Diperiksa ✓' : (isAct2InProgress ? 'Sedang Dikerjakan' : 'Belum Dimulai')}
+                  </span>
+                </div>
+
+                <div className="activity-instruction-box">
+                  <strong>🎯 Instruksi Pembelajaran:</strong>
+                  <p>
+                    Ubah nilai volume dan konsentrasi titran pada formulir kalkulator interaktif di bawah untuk melihat kalkulasi molaritas analit secara otomatis. Setelah itu, selesaikan soal latihan perhitungan stoikiometri netralisasi di bawah.
+                  </p>
                 </div>
 
                 <div className="calc-inputs-grid">
@@ -621,7 +983,11 @@ export default function Modul03({
                       step="1"
                       min="1"
                       value={calcVa}
-                      onChange={(e) => setCalcVa(e.target.value)}
+                      onChange={(e) => {
+                        const val = parseFloat(e.target.value) || 0;
+                        setCalcVa(val);
+                        simpanAktivitasKeStorage({ calcVa: val });
+                      }}
                       className="calc-input"
                     />
                   </div>
@@ -633,7 +999,11 @@ export default function Modul03({
                       step="0.5"
                       min="0"
                       value={calcVb}
-                      onChange={(e) => setCalcVb(e.target.value)}
+                      onChange={(e) => {
+                        const val = parseFloat(e.target.value) || 0;
+                        setCalcVb(val);
+                        simpanAktivitasKeStorage({ calcVb: val });
+                      }}
                       className="calc-input"
                     />
                   </div>
@@ -645,7 +1015,11 @@ export default function Modul03({
                       step="0.01"
                       min="0.01"
                       value={calcMb}
-                      onChange={(e) => setCalcMb(e.target.value)}
+                      onChange={(e) => {
+                        const val = parseFloat(e.target.value) || 0;
+                        setCalcMb(val);
+                        simpanAktivitasKeStorage({ calcMb: val });
+                      }}
                       className="calc-input"
                     />
                   </div>
@@ -653,6 +1027,108 @@ export default function Modul03({
 
                 <div className="calc-result-badge mt-3">
                   <span>Hasil Molaritas Analit Asam (Ma): <strong className="text-cyan">{hitungMolaritasAnalit()} M</strong></span>
+                </div>
+
+                {/* Bagian Soal Evaluasi Aktivitas 02 */}
+                <div className="activity-eval-section mt-4" style={{ background: 'rgba(255, 255, 255, 0.03)', padding: '1.25rem', borderRadius: '12px', border: '1px solid var(--color-border, #334155)' }}>
+                  <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--color-primary, #38bdf8)', textTransform: 'uppercase' }}>
+                    Pertanyaan Pemahaman Aktivitas 02
+                  </span>
+                  <p style={{ marginTop: '0.5rem', fontWeight: 600, color: 'var(--color-text-primary, #f8fafc)' }}>
+                    Sebanyak 20 mL larutan H₂SO₄ (asam bervalensi a = 2) tepat dinetralkan oleh 30 mL larutan NaOH 0,1 M (basa bervalensi b = 1). Berapakah konsentrasi (Ma) larutan H₂SO₄ tersebut?
+                  </p>
+
+                  <div style={{ display: 'grid', gap: '0.6rem', marginTop: '0.8rem' }}>
+                    {[
+                      {
+                        id: 'a',
+                        text: '0,075 M (Rumus: Ma × Va × a = Mb × Vb × b → Ma × 20 × 2 = 0,1 × 30 × 1 → Ma × 40 = 3,0 → Ma = 0,075 M)',
+                        benar: true,
+                        alasan: 'Tepat sekali! Karena H₂SO₄ adalah asam diprotik (a = 2), perhitungannya adalah Ma = (0,1 M × 30 mL × 1) / (20 mL × 2) = 3,0 / 40 = 0,075 M.'
+                      },
+                      {
+                        id: 'b',
+                        text: '0,150 M',
+                        benar: false,
+                        alasan: 'Kurang tepat. Angka 0,150 M didapat jika lupa memperhitungkan valensi asam H₂SO₄ yang memiliki 2 ion H⁺ (a = 2).'
+                      },
+                      {
+                        id: 'c',
+                        text: '0,300 M',
+                        benar: false,
+                        alasan: 'Keliru. Periksa kembali substitusi valensi asam dan volume analit pada persamaan titrasi.'
+                      }
+                    ].map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => handleSelectAct2(opt)}
+                        style={{
+                          textAlign: 'left',
+                          padding: '0.8rem 1rem',
+                          borderRadius: '10px',
+                          border: act2Answer === opt.id 
+                            ? (opt.benar ? '2px solid #22c55e' : '2px solid #ef4444')
+                            : '1px solid var(--color-border, #334155)',
+                          background: act2Answer === opt.id 
+                            ? (opt.benar ? 'rgba(34, 197, 94, 0.15)' : 'rgba(239, 68, 68, 0.15)')
+                            : 'rgba(255, 255, 255, 0.02)',
+                          color: 'var(--color-text-primary, #f8fafc)',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'flex-start',
+                          gap: '0.75rem',
+                          transition: 'all 0.2s ease'
+                        }}
+                      >
+                        <span style={{ 
+                          width: '24px', 
+                          height: '24px', 
+                          borderRadius: '50%', 
+                          background: act2Answer === opt.id ? (opt.benar ? '#22c55e' : '#ef4444') : 'rgba(255, 255, 255, 0.1)', 
+                          color: act2Answer === opt.id ? '#000' : 'var(--color-text-primary, #f8fafc)',
+                          display: 'flex', 
+                          alignItems: 'center', 
+                          justifyContent: 'center', 
+                          fontWeight: 'bold', 
+                          fontSize: '0.8rem',
+                          flexShrink: 0
+                        }}>
+                          {act2Answer === opt.id ? (opt.benar ? '✓' : '✕') : opt.id.toUpperCase()}
+                        </span>
+                        <span style={{ fontSize: '0.9rem', lineHeight: '1.4' }}>{opt.text}</span>
+                      </button>
+                    ))}
+                  </div>
+
+                  {act2Feedback && (
+                    <div style={{
+                      marginTop: '1rem',
+                      padding: '0.85rem 1rem',
+                      borderRadius: '10px',
+                      background: act2Feedback.benar ? 'rgba(34, 197, 94, 0.12)' : 'rgba(239, 68, 68, 0.12)',
+                      border: act2Feedback.benar ? '1px solid #22c55e' : '1px solid #ef4444',
+                      color: 'var(--color-text-primary, #f8fafc)',
+                      fontSize: '0.9rem'
+                    }}>
+                      <strong>{act2Feedback.benar ? '✅ Jawaban Benar!' : '❌ Evaluasi Jawaban:'}</strong> {act2Feedback.alasan}
+                    </div>
+                  )}
+                </div>
+
+                <div className="activity-stage-footer">
+                  <span className="footer-status-text">
+                    Status: {isAct2Done ? 'Telah diperiksa dan tersimpan di progres belajar' : 'Silakan gunakan kalkulator dan pilih jawaban latihan'}
+                  </span>
+                  {firstIncompleteAct && firstIncompleteAct.id !== 'act-2' && (
+                    <button 
+                      type="button" 
+                      className="btn-next-stage"
+                      onClick={() => scrollToActivity(firstIncompleteAct.id)}
+                    >
+                      Lanjut ke {firstIncompleteAct.num} →
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
@@ -712,30 +1188,156 @@ export default function Modul03({
                 Indikator asam basa adalah asam lemah organik (HIn) yang memiliki warna berbeda dalam bentuk molekul asam (HIn) dan ion basanya (In⁻). Indikator yang dipilih harus memiliki <strong>rentang trayek pH yang memotong daerah lonjakan pH kurva titrasi</strong> di sekitar titik ekuivalen:
               </p>
 
-              <div className="table-responsive mt-3">
-                <table className="modul-table">
-                  <thead>
-                    <tr>
-                      <th>Nama Indikator</th>
-                      <th>Trayek Perubahan pH</th>
-                      <th>Perubahan Warna</th>
-                      <th>Kesesuaian Penggunaan Titrasi</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {tabelIndikatorTitrasi.map((ind, idx) => (
-                      <tr key={idx}>
-                        <td><strong>{ind.nama}</strong></td>
-                        <td><code>{ind.trayek}</code></td>
-                        <td>
-                          <span className="indicator-color-chip" style={{ backgroundColor: ind.warnaBasa }}></span>
-                          <strong>{ind.perubahan}</strong>
-                        </td>
-                        <td>{ind.cocokUntuk}</td>
+              {/* AKTIVITAS 03: PEMILIHAN INDIKATOR TITRASI (AKTIVITAS PEMBELAJARAN WAJIB) */}
+              <div 
+                className={`activity-stage-card mt-4 ${isAct3Done ? 'status-completed' : (isAct3InProgress ? 'status-in-progress' : 'status-not-started')}`}
+                id="act-3"
+              >
+                <div className="activity-stage-header">
+                  <div className="activity-stage-left">
+                    <span className="activity-stage-pill">AKTIVITAS 03</span>
+                    <h3 className="activity-stage-title">Pemilihan Indikator Titrasi Berdasarkan Trayek pH</h3>
+                  </div>
+                  <span className={`activity-status-badge ${isAct3Done ? 'badge-completed' : (isAct3InProgress ? 'badge-in-progress' : 'badge-not-started')}`}>
+                    <span className="status-dot"></span>
+                    {isAct3Done ? 'Selesai Diperiksa ✓' : (isAct3InProgress ? 'Sedang Dikerjakan' : 'Belum Dimulai')}
+                  </span>
+                </div>
+
+                <div className="activity-instruction-box">
+                  <strong>🎯 Instruksi Pembelajaran:</strong>
+                  <p>
+                    Pelajari tabel perbandingan trayek pH dan perubahan warna indikator titrasi di bawah. Pilihlah indikator dengan trayek pH yang berimpit dengan daerah lonjakan kurva di sekitar titik ekuivalen, lalu jawab pertanyaan analisis pemilihan indikator di bagian bawah kartu.
+                  </p>
+                </div>
+
+                <div className="table-responsive mt-3">
+                  <table className="modul-table">
+                    <thead>
+                      <tr>
+                        <th>Nama Indikator</th>
+                        <th>Trayek Perubahan pH</th>
+                        <th>Perubahan Warna</th>
+                        <th>Kesesuaian Penggunaan Titrasi</th>
                       </tr>
+                    </thead>
+                    <tbody>
+                      {tabelIndikatorTitrasi.map((ind, idx) => (
+                        <tr key={idx}>
+                          <td><strong>{ind.nama}</strong></td>
+                          <td><code>{ind.trayek}</code></td>
+                          <td>
+                            <span className="indicator-color-chip" style={{ backgroundColor: ind.warnaBasa }}></span>
+                            <strong>{ind.perubahan}</strong>
+                          </td>
+                          <td>{ind.cocokUntuk}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Bagian Soal Evaluasi Aktivitas 03 */}
+                <div className="activity-eval-section mt-4" style={{ background: 'rgba(255, 255, 255, 0.03)', padding: '1.25rem', borderRadius: '12px', border: '1px solid var(--color-border, #334155)' }}>
+                  <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--color-primary, #38bdf8)', textTransform: 'uppercase' }}>
+                    Pertanyaan Pemahaman Aktivitas 03
+                  </span>
+                  <p style={{ marginTop: '0.5rem', fontWeight: 600, color: 'var(--color-text-primary, #f8fafc)' }}>
+                    Pada titrasi larutan asam asetat (CH₃COOH, asam lemah) dengan larutan standar NaOH (basa kuat), titik ekuivalen tercapai pada pH sekitar 8,8 (garam basa terhidrolisis). Manakah indikator yang paling tepat digunakan agar titik akhir titrasi berimpit dengan titik ekuivalen?
+                  </p>
+
+                  <div style={{ display: 'grid', gap: '0.6rem', marginTop: '0.8rem' }}>
+                    {[
+                      {
+                        id: 'a',
+                        text: 'Fenolftalein / PP (Trayek pH 8,3 – 10,0; Tidak Berwarna → Merah Muda Seulas)',
+                        benar: true,
+                        alasan: 'Tepat sekali! Trayek perubahan pH fenolftalein (8,3 – 10,0) memotong sempurna daerah lonjakan pH di sekitar titik ekuivalen garam basa CH₃COONa (pH ~8,8).'
+                      },
+                      {
+                        id: 'b',
+                        text: 'Metil Merah (Trayek pH 4,2 – 6,3; Merah → Kuning)',
+                        benar: false,
+                        alasan: 'Kurang tepat. Metil merah akan berubah warna terlalu awal (pada kondisi masih asam) jauh sebelum titik ekuivalen tercapai.'
+                      },
+                      {
+                        id: 'c',
+                        text: 'Metil Jingga (Trayek pH 3,1 – 4,4; Merah → Kuning)',
+                        benar: false,
+                        alasan: 'Keliru. Metil jingga cocok untuk titrasi basa lemah dengan asam kuat yang titik ekuivalennya berada pada rentang asam (pH < 7).'
+                      }
+                    ].map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => handleSelectAct3(opt)}
+                        style={{
+                          textAlign: 'left',
+                          padding: '0.8rem 1rem',
+                          borderRadius: '10px',
+                          border: act3Answer === opt.id 
+                            ? (opt.benar ? '2px solid #22c55e' : '2px solid #ef4444')
+                            : '1px solid var(--color-border, #334155)',
+                          background: act3Answer === opt.id 
+                            ? (opt.benar ? 'rgba(34, 197, 94, 0.15)' : 'rgba(239, 68, 68, 0.15)')
+                            : 'rgba(255, 255, 255, 0.02)',
+                          color: 'var(--color-text-primary, #f8fafc)',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'flex-start',
+                          gap: '0.75rem',
+                          transition: 'all 0.2s ease'
+                        }}
+                      >
+                        <span style={{ 
+                          width: '24px', 
+                          height: '24px', 
+                          borderRadius: '50%', 
+                          background: act3Answer === opt.id ? (opt.benar ? '#22c55e' : '#ef4444') : 'rgba(255, 255, 255, 0.1)', 
+                          color: act3Answer === opt.id ? '#000' : 'var(--color-text-primary, #f8fafc)',
+                          display: 'flex', 
+                          alignItems: 'center', 
+                          justifyContent: 'center', 
+                          fontWeight: 'bold', 
+                          fontSize: '0.8rem',
+                          flexShrink: 0
+                        }}>
+                          {act3Answer === opt.id ? (opt.benar ? '✓' : '✕') : opt.id.toUpperCase()}
+                        </span>
+                        <span style={{ fontSize: '0.9rem', lineHeight: '1.4' }}>{opt.text}</span>
+                      </button>
                     ))}
-                  </tbody>
-                </table>
+                  </div>
+
+                  {act3Feedback && (
+                    <div style={{
+                      marginTop: '1rem',
+                      padding: '0.85rem 1rem',
+                      borderRadius: '10px',
+                      background: act3Feedback.benar ? 'rgba(34, 197, 94, 0.12)' : 'rgba(239, 68, 68, 0.12)',
+                      border: act3Feedback.benar ? '1px solid #22c55e' : '1px solid #ef4444',
+                      color: 'var(--color-text-primary, #f8fafc)',
+                      fontSize: '0.9rem'
+                    }}>
+                      <strong>{act3Feedback.benar ? '✅ Jawaban Benar!' : '❌ Evaluasi Jawaban:'}</strong> {act3Feedback.alasan}
+                    </div>
+                  )}
+                </div>
+
+                <div className="activity-stage-footer">
+                  <span className="footer-status-text">
+                    Status: {isAct3Done ? 'Telah diperiksa dan tersimpan di progres belajar' : 'Silakan amati tabel indikator dan pilih jawaban kuis'}
+                  </span>
+                  {firstIncompleteAct && firstIncompleteAct.id !== 'act-3' && (
+                    <button 
+                      type="button" 
+                      className="btn-next-stage"
+                      onClick={() => scrollToActivity(firstIncompleteAct.id)}
+                    >
+                      Lanjut ke {firstIncompleteAct.num} →
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           </section>
@@ -760,14 +1362,27 @@ export default function Modul03({
                 <li><strong>Daerah Pasca Ekuivalen:</strong> Perubahan pH kembali melandai karena larutan didominasi oleh kelebihan titran.</li>
               </ul>
 
-              {/* Simulator Grafik Kurva Titrasi Interaktif */}
-              <div className="interactive-widget-box mt-4">
-                <div className="widget-header">
-                  <span className="widget-icon" aria-hidden="true">📈</span>
-                  <div>
-                    <h4>Simulator Dinamis Kurva Titrasi: HCl 25 mL vs NaOH 0,1 M</h4>
-                    <p>Geser volume NaOH yang ditambahkan untuk mengamati titik plot kurva dan warna indikator fenolftalein:</p>
+              {/* AKTIVITAS 04: SIMULATOR KURVA TITRASI (AKTIVITAS PEMBELAJARAN WAJIB) */}
+              <div 
+                className={`activity-stage-card mt-4 ${isAct4Done ? 'status-completed' : (isAct4InProgress ? 'status-in-progress' : 'status-not-started')}`}
+                id="act-4"
+              >
+                <div className="activity-stage-header">
+                  <div className="activity-stage-left">
+                    <span className="activity-stage-pill">AKTIVITAS 04</span>
+                    <h3 className="activity-stage-title">Simulator Dinamis Kurva Titrasi &amp; Titik Ekuivalen</h3>
                   </div>
+                  <span className={`activity-status-badge ${isAct4Done ? 'badge-completed' : (isAct4InProgress ? 'badge-in-progress' : 'badge-not-started')}`}>
+                    <span className="status-dot"></span>
+                    {isAct4Done ? 'Selesai Diperiksa ✓' : (isAct4InProgress ? 'Sedang Dikerjakan' : 'Belum Dimulai')}
+                  </span>
+                </div>
+
+                <div className="activity-instruction-box">
+                  <strong>🎯 Instruksi Pembelajaran:</strong>
+                  <p>
+                    Geser slider volume larutan NaOH 0,1 M yang ditambahkan dari buret untuk mengamati perubahan pH dan transisi warna indikator fenolftalein. Kemudian selesaikan pertanyaan analisis karakteristik kurva titrasi di bagian bawah kartu.
+                  </p>
                 </div>
 
                 <div className="titration-sim-panel">
@@ -783,7 +1398,11 @@ export default function Modul03({
                     max="40"
                     step="0.5"
                     value={simVolumeNaOH}
-                    onChange={(e) => setSimVolumeNaOH(e.target.value)}
+                    onChange={(e) => {
+                      const val = parseFloat(e.target.value);
+                      setSimVolumeNaOH(val);
+                      simpanAktivitasKeStorage({ simVolumeNaOH: val });
+                    }}
                     className="ph-interactive-range"
                   />
 
@@ -814,6 +1433,117 @@ export default function Modul03({
                       </div>
                     );
                   })()}
+                </div>
+
+                {/* Bagian Soal Evaluasi Aktivitas 04 */}
+                <div className="activity-eval-section mt-4" style={{ background: 'rgba(255, 255, 255, 0.03)', padding: '1.25rem', borderRadius: '12px', border: '1px solid var(--color-border, #334155)' }}>
+                  <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--color-primary, #38bdf8)', textTransform: 'uppercase' }}>
+                    Pertanyaan Pemahaman Aktivitas 04
+                  </span>
+                  <p style={{ marginTop: '0.5rem', fontWeight: 600, color: 'var(--color-text-primary, #f8fafc)' }}>
+                    Berdasarkan simulator dinamis kurva titrasi di atas, apa yang terjadi pada nilai pH dan penampakan larutan ketika volume NaOH yang ditambahkan tepat mencapai 20,0 mL (titik ekuivalen)?
+                  </p>
+
+                  <div style={{ display: 'grid', gap: '0.6rem', marginTop: '0.8rem' }}>
+                    {[
+                      {
+                        id: 'a',
+                        text: 'pH melonjak tajam mencapai angka 7,0 (netral) dan warna larutan mulai memperlihatkan rona merah muda seulas sebagai tanda tercapainya titik akhir titrasi.',
+                        benar: true,
+                        alasan: 'Tepat sekali! Pada volume 20,0 mL, seluruh 2,0 mmol ion H⁺ dari HCl tepat dinetralkan oleh 2,0 mmol ion OH⁻ dari NaOH membentuk larutan garam netral (pH 7,0), dan indikator PP mulai berubah warna.'
+                      },
+                      {
+                        id: 'b',
+                        text: 'pH larutan turun mendekati 0 dan terbentuk endapan putih pekat di dasar labu erlenmeyer.',
+                        benar: false,
+                        alasan: 'Kurang tepat. Reaksi asam kuat HCl dengan basa kuat NaOH menghasilkan garam NaCl yang larut sempurna dalam air tanpa endapan, serta pH meningkat menuju netral.'
+                      },
+                      {
+                        id: 'c',
+                        text: 'pH larutan tetap bertahan konstan di angka 1,1 tanpa ada perubahan warna sama sekali.',
+                        benar: false,
+                        alasan: 'Keliru. Penambahan titran di dekat titik ekuivalen memicu lonjakan kurva pH yang sangat curam.'
+                      }
+                    ].map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => handleSelectAct4(opt)}
+                        style={{
+                          textAlign: 'left',
+                          padding: '0.8rem 1rem',
+                          borderRadius: '10px',
+                          border: act4Answer === opt.id 
+                            ? (opt.benar ? '2px solid #22c55e' : '2px solid #ef4444')
+                            : '1px solid var(--color-border, #334155)',
+                          background: act4Answer === opt.id 
+                            ? (opt.benar ? 'rgba(34, 197, 94, 0.15)' : 'rgba(239, 68, 68, 0.15)')
+                            : 'rgba(255, 255, 255, 0.02)',
+                          color: 'var(--color-text-primary, #f8fafc)',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'flex-start',
+                          gap: '0.75rem',
+                          transition: 'all 0.2s ease'
+                        }}
+                      >
+                        <span style={{ 
+                          width: '24px', 
+                          height: '24px', 
+                          borderRadius: '50%', 
+                          background: act4Answer === opt.id ? (opt.benar ? '#22c55e' : '#ef4444') : 'rgba(255, 255, 255, 0.1)', 
+                          color: act4Answer === opt.id ? '#000' : 'var(--color-text-primary, #f8fafc)',
+                          display: 'flex', 
+                          alignItems: 'center', 
+                          justifyContent: 'center', 
+                          fontWeight: 'bold', 
+                          fontSize: '0.8rem',
+                          flexShrink: 0
+                        }}>
+                          {act4Answer === opt.id ? (opt.benar ? '✓' : '✕') : opt.id.toUpperCase()}
+                        </span>
+                        <span style={{ fontSize: '0.9rem', lineHeight: '1.4' }}>{opt.text}</span>
+                      </button>
+                    ))}
+                  </div>
+
+                  {act4Feedback && (
+                    <div style={{
+                      marginTop: '1rem',
+                      padding: '0.85rem 1rem',
+                      borderRadius: '10px',
+                      background: act4Feedback.benar ? 'rgba(34, 197, 94, 0.12)' : 'rgba(239, 68, 68, 0.12)',
+                      border: act4Feedback.benar ? '1px solid #22c55e' : '1px solid #ef4444',
+                      color: 'var(--color-text-primary, #f8fafc)',
+                      fontSize: '0.9rem'
+                    }}>
+                      <strong>{act4Feedback.benar ? '✅ Jawaban Benar!' : '❌ Evaluasi Jawaban:'}</strong> {act4Feedback.alasan}
+                    </div>
+                  )}
+                </div>
+
+                <div className="activity-stage-footer">
+                  <span className="footer-status-text">
+                    Status: {isAct4Done ? 'Telah diperiksa dan tersimpan di progres belajar' : 'Silakan gerakkan slider kurva dan pilih jawaban evaluasi'}
+                  </span>
+                  {isAllActivitiesDone ? (
+                    <button 
+                      type="button" 
+                      className="btn-next-stage"
+                      style={{ background: '#10B981', color: '#fff', borderColor: '#10B981' }}
+                      onClick={handleLanjutKeSimulasi}
+                    >
+                      Buka Praktikum Virtual Sekarang →
+                    </button>
+                  ) : firstIncompleteAct && (
+                    <button 
+                      type="button" 
+                      className="btn-next-stage"
+                      onClick={() => scrollToActivity(firstIncompleteAct.id)}
+                    >
+                      Lanjut ke {firstIncompleteAct.num} →
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
@@ -857,63 +1587,85 @@ export default function Modul03({
           </section>
 
           {/* ==================================================================
-              PINTASAN & JEMBATAN SIMULASI LAB VIRTUAL MODUL 03 (Diktum F)
+              PINTASAN & GERBANG PRAKTIKUM VIRTUAL MODUL 03 (GATEKEEPER)
               ================================================================== */}
-          <section id="lab-portal" className="content-card-section lab-bridge-card" aria-labelledby="h-lab-portal">
-            <div className="section-badge-row">
-              <span className="sec-badge">PRAKTIKUM VIRTUAL</span>
-              <span className="sec-subbadge">Simulasi Interaktif Titrasi Asam Basa</span>
+          <section id="lab-portal" className={`content-card-section simulation-gatekeeper-card ${isSimulasiUnlocked ? 'is-unlocked' : 'is-locked'}`} aria-labelledby="h-lab-portal">
+            <div className="gatekeeper-header">
+              <div className="gatekeeper-icon-badge" aria-hidden="true">
+                {isSimulasiUnlocked ? '🔓' : '🔒'}
+              </div>
+              <div>
+                <span className="gatekeeper-kicker">
+                  {isSimulasiUnlocked ? 'Akses Terbuka • Siap Praktikum Virtual' : 'Akses Terkunci • Selesaikan 4 Aktivitas Wajib'}
+                </span>
+                <h2 id="h-lab-portal" className="gatekeeper-title">
+                  Gerbang Praktikum Virtual: Titrasi Asam Basa
+                </h2>
+              </div>
             </div>
 
-            <div className="lab-bridge-content">
-              <div className="lab-bridge-icon" aria-hidden="true">⚗️</div>
-              <div className="lab-bridge-text">
-                <h2 id="h-lab-portal" className="lab-bridge-title">
-                  Praktikum Virtual: Titrasi Asam Basa
-                </h2>
-                <p className="lab-bridge-desc">
-                  Setelah mempelajari materi stoikiometri titrasi di atas, silakan lanjutkan ke <strong>Praktikum Virtual Titrasi Asam Basa (Halaman Selanjutnya)</strong>. Anda akan mengoperasikan buret digital, meneteskan titran NaOH, mengamati perubahan warna titik akhir titrasi, memplot kurva titrasi, menghitung konsentrasi analit HCl, dan menyelesaikan <strong>Uji Pemahaman (5 Soal)</strong> yang disediakan tepat setelah kegiatan simulasi virtual lab.
-                </p>
+            <p className="gatekeeper-lead">
+              Laboratorium Virtual Titrasi Asam Basa dirancang untuk mensimulasikan penggunaan buret digital, titran NaOH, pengamatan titik akhir titrasi, plotting kurva netralisasi secara interaktif, dan penentuan konsentrasi analit.
+            </p>
 
-                <div className="lab-bridge-actions" style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'center' }}>
-                  {isMateriTuntas ? (
-                    <button
-                      type="button"
-                      className="btn btn-hero-primary btn-launch-lab-blue"
-                      onClick={handleLanjutKeSimulasi}
-                    >
-                      <span aria-hidden="true">🚀</span> Lanjut ke Tahap 2: Mengerjakan Simulasi →
-                    </button>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        className="btn btn-outline"
-                        style={{ background: '#22c55e', color: '#fff', borderColor: '#22c55e', fontWeight: 600 }}
-                        onClick={handleTandaiSelesai}
-                      >
-                        <span aria-hidden="true">✓</span> Tandai Materi Selesai Dibaca
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-secondary"
-                        disabled
-                        style={{ opacity: 0.6, cursor: 'not-allowed' }}
-                        title="Selesaikan membaca materi untuk membuka tombol simulasi"
-                      >
-                        <span>🔒 Tahap 2 Simulasi Terkunci ({progressPercentage}% dibaca)</span>
-                      </button>
-                    </>
-                  )}
+            <div className="gatekeeper-checklist-box">
+              <span className="checklist-heading">
+                Status Penyelesaian 4 Aktivitas Pembelajaran Wajib:
+              </span>
+              <div className="checklist-items-grid">
+                {activitiesList.map((act) => (
+                  <div key={act.id} className={`checklist-item ${act.isDone ? 'done' : 'pending'}`}>
+                    <span className="check-icon">{act.isDone ? '✓' : '○'}</span>
+                    <span className="check-text">{act.num}: {act.name}</span>
+                    <span className="check-badge">{act.isDone ? 'Selesai' : 'Belum'}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="gatekeeper-action-area">
+              {isSimulasiUnlocked ? (
+                <div className="gatekeeper-unlocked-flow">
+                  <div className="unlocked-msg-box">
+                    <strong>🎉 Hebat! Seluruh 4 aktivitas pembelajaran telah selesai diperiksa.</strong>
+                    <p>Silakan masuk ke ruang laboratorium virtual untuk mengoperasikan buret titrasi digital dan menyelesaikan Uji Pemahaman 5 Soal di halaman berikutnya.</p>
+                  </div>
                   <button
                     type="button"
-                    className="btn btn-outline"
-                    onClick={() => scrollToSection('referensi')}
+                    className="btn btn-hero-primary btn-launch-sim-unlocked"
+                    onClick={handleLanjutKeSimulasi}
                   >
-                    <span aria-hidden="true">📚</span> Daftar Pustaka ↓
+                    <span>🚀 Masuk ke Tahap 2: Praktikum Virtual Titrasi →</span>
                   </button>
                 </div>
-              </div>
+              ) : (
+                <div className="gatekeeper-locked-flow">
+                  <div className="locked-msg-box">
+                    <strong>⚠️ Tahap 2: Praktikum Virtual masih terkunci.</strong>
+                    <p>
+                      Anda telah menyelesaikan <strong>{completedActivitiesCount} dari {totalActivities} aktivitas</strong>. Selesaikan dan periksa aktivitas yang belum tuntas di atas untuk membuka kunci akses.
+                    </p>
+                  </div>
+                  <div className="locked-buttons-row">
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-launch-sim-locked"
+                      disabled
+                    >
+                      <span>🔒 Simulasi Terkunci ({completedActivitiesCount}/{totalActivities} Selesai)</span>
+                    </button>
+                    {firstIncompleteAct && (
+                      <button
+                        type="button"
+                        className="btn btn-outline btn-jump-incomplete"
+                        onClick={() => scrollToActivity(firstIncompleteAct.id)}
+                      >
+                        Lompat ke {firstIncompleteAct.num} ↑
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
           </section>
 

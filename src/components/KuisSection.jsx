@@ -29,6 +29,7 @@ import { resolveStudentProfileName } from '../utils/auth';
  * 6. Tersedia tombol untuk mengulang dan mengacak kembali kuis dari awal.
  */
 export default function KuisSection({ currentUser, onNavigate }) {
+  const activeUid = currentUser?.uid || 'guest';
   const [soalAcak, setSoalAcak] = useState([]);
   const [jawabanSiswa, setJawabanSiswa] = useState({}); // { [soalId]: pilihanId }
   const [sudahDiserahkan, setSudahDiserahkan] = useState(false);
@@ -49,8 +50,8 @@ export default function KuisSection({ currentUser, onNavigate }) {
 
   // Buat sesi kuis baru dengan soal dan pilihan teracak
   const inisialisasiKuisBaru = () => {
-    clearQuizSubmission();
-    clearQuizDraft();
+    clearQuizSubmission(activeUid);
+    clearQuizDraft(activeUid);
     const teracak = acakArray(daftarSoalKuis).map(soal => ({
       ...soal,
       pilihan: acakArray(soal.pilihan)
@@ -60,18 +61,18 @@ export default function KuisSection({ currentUser, onNavigate }) {
     setSudahDiserahkan(false);
     setPesanValidasi('');
     setFirestoreSaveStatus(null);
-    setRiwayatSkor(getQuizProgress());
+    setRiwayatSkor(getQuizProgress(activeUid));
     // Simpan susunan soal teracak ke draft agar tidak berubah saat halaman di-refresh
     saveQuizDraft({
       soalAcak: teracak,
       jawabanSiswa: {}
-    });
+    }, activeUid);
   };
 
-  // Inisialisasi: pulihkan sesi yang telah disubmit atau draft pengerjaan yang sedang berjalan
+  // Inisialisasi: pulihkan sesi yang telah disubmit atau draft pengerjaan yang sedang berjalan terisolasi per-UID
   useEffect(() => {
-    // 1. Prioritas utama: jika ada sesi kuis yang telah selesai disubmit
-    const sesiTersimpan = getQuizSubmission();
+    // 1. Prioritas utama: jika ada sesi kuis yang telah selesai disubmit untuk akun aktif ini
+    const sesiTersimpan = getQuizSubmission(activeUid);
     if (sesiTersimpan && sesiTersimpan.sudahDiserahkan && Array.isArray(sesiTersimpan.soalAcak) && sesiTersimpan.soalAcak.length > 0) {
       setSoalAcak(sesiTersimpan.soalAcak);
       setJawabanSiswa(sesiTersimpan.jawabanSiswa || {});
@@ -85,20 +86,20 @@ export default function KuisSection({ currentUser, onNavigate }) {
     }
 
     // 2. Jika belum disubmit, periksa apakah ada draft pengerjaan tersimpan saat refresh
-    const draft = getQuizDraft();
+    const draft = getQuizDraft(activeUid);
     if (draft && Array.isArray(draft.soalAcak) && draft.soalAcak.length > 0) {
       setSoalAcak(draft.soalAcak);
       setJawabanSiswa(draft.jawabanSiswa || {});
       setSudahDiserahkan(false);
-      setRiwayatSkor(getQuizProgress());
+      setRiwayatSkor(getQuizProgress(activeUid));
       return;
     }
 
     // 3. Jika belum ada draft maupun sesi, buat kuis baru
     inisialisasiKuisBaru();
-  }, []);
+  }, [activeUid]);
 
-  // Saat siswa memilih atau mengganti pilihan opsi (disimpan seketika ke draft localStorage)
+  // Saat siswa memilih atau mengganti pilihan opsi (disimpan seketika ke draft localStorage terisolasi per-UID)
   const handlePilihOpsi = (soalId, pilihanId) => {
     if (sudahDiserahkan) return; // Kunci pilihan jika kuis sudah diserahkan
 
@@ -113,7 +114,7 @@ export default function KuisSection({ currentUser, onNavigate }) {
     saveQuizDraft({
       soalAcak,
       jawabanSiswa: updatedJawaban
-    });
+    }, activeUid);
   };
 
   // Menyerahkan dan memeriksa jawaban seluruh soal
@@ -159,7 +160,7 @@ export default function KuisSection({ currentUser, onNavigate }) {
     const skor = Math.round((hitungBenar / soalAcak.length) * 100);
 
     // 4. Catat penambahan jumlah percobaan kuis
-    const currentAttempt = incrementQuizAttemptCount();
+    const currentAttempt = incrementQuizAttemptCount(activeUid);
 
     // 5. Siapkan rincian jawaban per butir soal untuk analisis Panel Guru
     const rincianSoal = soalAcak.map(soal => {
@@ -216,7 +217,7 @@ export default function KuisSection({ currentUser, onNavigate }) {
       return;
     }
 
-    // 8. Berhasil tersimpan di Cloud Firestore: simpan juga ke riwayat lokal
+    // 8. Berhasil tersimpan di Cloud Firestore: simpan juga ke riwayat lokal terisolasi per-UID
     saveQuizSubmission({
       soalAcak,
       jawabanSiswa,
@@ -228,12 +229,12 @@ export default function KuisSection({ currentUser, onNavigate }) {
       rincianSoal,
       studentName,
       studentEmail
-    });
+    }, activeUid);
 
-    saveQuizProgress(skor, hitungBenar, soalAcak.length);
+    saveQuizProgress(skor, hitungBenar, soalAcak.length, activeUid);
     setRiwayatSkor({ skor, benar: hitungBenar, total: soalAcak.length });
     setSudahDiserahkan(true);
-    clearQuizDraft(); // Bersihkan draft karena kuis telah resmi diserahkan
+    clearQuizDraft(activeUid); // Bersihkan draft karena kuis telah resmi diserahkan
     setFirestoreSaveStatus({
       success: true,
       message: `Hasil kuis berhasil terkirim dan tercatat di database nilai Guru Resmi atas nama ${studentName}.`

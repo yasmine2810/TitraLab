@@ -10,7 +10,8 @@ import {
   glosariumModul01,
   referensiModul01 
 } from '../data/modul01Data';
-import { markModuleCompleted } from '../utils/storage';
+import { saveLocalModuleActivities, getLocalModuleActivities } from '../utils/storage';
+import { saveModuleActivitiesToFirestore, getModuleActivitiesFromFirestore } from '../firebase';
 
 /**
  * Halaman Materi Lengkap Modul 01: Konsep Asam Basa dan Indikator
@@ -30,9 +31,12 @@ export default function Modul01({
   onNavigate, 
   completedModules = [], 
   onModuleCompleted,
+  currentUser,
   sequentialProgress,
   onCompleteStage 
 }) {
+  const activeUid = currentUser?.uid || 'guest';
+
   // State Navigasi Section & Progress
   const [activeSection, setActiveSection] = useState('materi-1');
   const [completedSections, setCompletedSections] = useState({
@@ -59,6 +63,7 @@ export default function Modul01({
   // State Aktivitas 3: Color Chemistry Lab (Materi 03)
   const [selectedIndikatorLab, setSelectedIndikatorLab] = useState('telang');
   const [selectedKondisiLab, setSelectedKondisiLab] = useState('netral');
+  const [colorLabCompleted, setColorLabCompleted] = useState(false);
 
   // State Aktivitas 4: pH Explorer & Latihan Mandiri (Materi 04)
   const [phExplorerVal, setPhExplorerVal] = useState(7.0);
@@ -74,6 +79,132 @@ export default function Modul01({
   // State Pencarian Glosarium
   const [searchGlosarium, setSearchGlosarium] = useState('');
 
+  // 1. Pulihkan seluruh data aktivitas terisolasi per-UID siswa saat komponen dimuat atau user berganti
+  useEffect(() => {
+    // Fungsi untuk menerapkan data aktivitas ke state
+    const applyActivities = (d) => {
+      if (!d) return;
+      if (d.challengeAnswers && typeof d.challengeAnswers === 'object') setChallengeAnswers(d.challengeAnswers);
+      if (typeof d.challengeSubmitted === 'boolean') setChallengeSubmitted(d.challengeSubmitted);
+      if (typeof d.challengeScore === 'number') setChallengeScore(d.challengeScore);
+      if (d.teoriQuizAnswer !== undefined) setTeoriQuizAnswer(d.teoriQuizAnswer);
+      if (d.teoriQuizFeedback !== undefined) setTeoriQuizFeedback(d.teoriQuizFeedback);
+      if (d.selectedIndikatorLab) setSelectedIndikatorLab(d.selectedIndikatorLab);
+      if (d.selectedKondisiLab) setSelectedKondisiLab(d.selectedKondisiLab);
+      if (typeof d.colorLabCompleted === 'boolean') setColorLabCompleted(d.colorLabCompleted);
+      if (typeof d.latihanPh1 === 'string') setLatihanPh1(d.latihanPh1);
+      if (d.feedbackLatihanPh1 !== undefined) setFeedbackLatihanPh1(d.feedbackLatihanPh1);
+      if (typeof d.latihanPh2 === 'string') setLatihanPh2(d.latihanPh2);
+      if (d.feedbackLatihanPh2 !== undefined) setFeedbackLatihanPh2(d.feedbackLatihanPh2);
+      if (typeof d.refleksiText === 'string') setRefleksiText(d.refleksiText);
+      if (typeof d.refleksiSaved === 'boolean') setRefleksiSaved(d.refleksiSaved);
+    };
+
+    // Bersihkan state terlebih dahulu agar tidak mewarisi aktivitas akun sebelumnya
+    setChallengeAnswers({});
+    setChallengeSubmitted(false);
+    setChallengeScore(0);
+    setTeoriTab('arrhenius');
+    setTeoriQuizAnswer(null);
+    setTeoriQuizFeedback(null);
+    setSelectedIndikatorLab('telang');
+    setSelectedKondisiLab('netral');
+    setColorLabCompleted(false);
+    setPhExplorerVal(7.0);
+    setLatihanPh1('');
+    setFeedbackLatihanPh1(null);
+    setLatihanPh2('');
+    setFeedbackLatihanPh2(null);
+    setRefleksiText('');
+    setRefleksiSaved(false);
+
+    // Cek cache lokal per-UID
+    const localData = getLocalModuleActivities(activeUid, 1);
+    if (localData) {
+      applyActivities(localData);
+    }
+
+    // Sinkronisasi data remote dari Cloud Firestore jika tersedia
+    if (activeUid && activeUid !== 'guest') {
+      getModuleActivitiesFromFirestore(activeUid, 1).then((remoteData) => {
+        if (remoteData) {
+          applyActivities(remoteData);
+          saveLocalModuleActivities(activeUid, 1, remoteData);
+        }
+      });
+    }
+  }, [activeUid]);
+
+  // Helper simpan aktivitas ke localStorage terisolasi per-UID & Firestore
+  const simpanAktivitasKeStorage = (overrides = {}) => {
+    try {
+      const payload = {
+        challengeAnswers,
+        challengeSubmitted,
+        challengeScore,
+        teoriQuizAnswer,
+        teoriQuizFeedback,
+        selectedIndikatorLab,
+        selectedKondisiLab,
+        colorLabCompleted,
+        latihanPh1,
+        feedbackLatihanPh1,
+        latihanPh2,
+        feedbackLatihanPh2,
+        refleksiText,
+        refleksiSaved,
+        ...overrides
+      };
+      saveLocalModuleActivities(activeUid, 1, payload);
+      if (activeUid && activeUid !== 'guest') {
+        saveModuleActivitiesToFirestore(activeUid, 1, payload);
+      }
+    } catch (e) {
+      console.warn('Gagal menyimpan aktivitas Modul 01:', e);
+    }
+  };
+
+  // Status evaluasi kelengkapan 5 Aktivitas Wajib Modul 01
+  const isAct1Done = challengeSubmitted && Object.keys(challengeAnswers).length === acidBaseChallengeItems.length;
+  const isAct1InProgress = !isAct1Done && Object.keys(challengeAnswers).length > 0;
+
+  const isAct2Done = teoriQuizFeedback !== null;
+  const isAct2InProgress = !isAct2Done && teoriQuizAnswer !== null;
+
+  const isAct3Done = colorLabCompleted === true;
+  const isAct3InProgress = !isAct3Done && (selectedIndikatorLab !== 'telang' || selectedKondisiLab !== 'netral');
+
+  const isAct4Done = feedbackLatihanPh1 !== null && feedbackLatihanPh2 !== null;
+  const isAct4InProgress = !isAct4Done && (latihanPh1 !== '' || latihanPh2 !== '' || feedbackLatihanPh1 !== null || feedbackLatihanPh2 !== null);
+
+  const isAct5Done = refleksiSaved === true;
+  const isAct5InProgress = !isAct5Done && refleksiText.trim().length > 0;
+
+  const totalActivities = 5;
+  const completedActivitiesCount = [isAct1Done, isAct2Done, isAct3Done, isAct4Done, isAct5Done].filter(Boolean).length;
+  const activitiesProgressPct = Math.round((completedActivitiesCount / totalActivities) * 100);
+  const isAllActivitiesDone = completedActivitiesCount === totalActivities;
+
+  // Gerbang Simulasi: Terbuka HANYA jika seluruh aktivitas telah selesai diperiksa
+  const isSimulasiUnlocked = isAllActivitiesDone || Boolean(sequentialProgress?.stages?.[1]?.materi);
+
+  // Sinkronkan penyelesaian materi ke sistem sekuensial saat seluruh aktivitas tuntas
+  useEffect(() => {
+    if (isAllActivitiesDone && onCompleteStage) {
+      onCompleteStage(1, 'materi');
+    }
+  }, [isAllActivitiesDone]);
+
+  // Daftar aktivitas untuk pelacakan alur
+  const activitiesList = [
+    { id: 'act-1', num: 'Aktivitas 01', name: 'Identifikasi Sifat Larutan', isDone: isAct1Done, isInProgress: isAct1InProgress },
+    { id: 'act-2', num: 'Aktivitas 02', name: 'Uji Teori Asam Basa', isDone: isAct2Done, isInProgress: isAct2InProgress },
+    { id: 'act-3', num: 'Aktivitas 03', name: 'Uji Indikator Warna', isDone: isAct3Done, isInProgress: isAct3InProgress },
+    { id: 'act-4', num: 'Aktivitas 04', name: 'Latihan Hitung pH', isDone: isAct4Done, isInProgress: isAct4InProgress },
+    { id: 'act-5', num: 'Aktivitas 05', name: 'Refleksi Penerapan pH', isDone: isAct5Done, isInProgress: isAct5InProgress }
+  ];
+  const firstIncompleteAct = activitiesList.find(a => !a.isDone);
+
   // Hitung persentase progres membaca materi
   const sectionKeys = [
     'materi-1',
@@ -88,33 +219,9 @@ export default function Modul01({
   const completedCount = Object.values(completedSections).filter(Boolean).length;
   const progressPercentage = Math.round((completedCount / sectionKeys.length) * 100);
 
-  // State penyelesaian materi bertahap (Sequential Learning)
-  const [isMateriMarkedDone, setIsMateriMarkedDone] = useState(
-    () => Boolean(sequentialProgress?.stages?.[1]?.materi)
-  );
-  
-  const isMateriTuntas = isMateriMarkedDone || progressPercentage >= 75 || Boolean(sequentialProgress?.stages?.[1]?.materi);
-
-  const handleTandaiSelesai = () => {
-    setIsMateriMarkedDone(true);
-    setCompletedSections({
-      'materi-1': true,
-      'materi-2': true,
-      'materi-3': true,
-      'materi-4': true,
-      'materi-5': true,
-      'rangkuman': true,
-      'lab-portal': true,
-      'glosarium': true
-    });
-    if (onCompleteStage) {
-      onCompleteStage(1, 'materi');
-    }
-  };
-
   const handleLanjutKeSimulasi = () => {
-    if (!isMateriTuntas) {
-      alert('Selesaikan membaca seluruh bagian materi modul terlebih dahulu atau tekan tombol "Tandai Materi Selesai Dibaca".');
+    if (!isSimulasiUnlocked) {
+      alert(`Tahap Simulasi PhET masih terkunci! Anda wajib menyelesaikan seluruh 5 aktivitas pembelajaran pada Modul 01 dan memastikan jawabannya telah diperiksa (${completedActivitiesCount}/${totalActivities} Selesai).`);
       return;
     }
     if (onCompleteStage) {
@@ -124,6 +231,13 @@ export default function Modul01({
       onNavigate('virtual-lab-1');
     } else {
       window.location.hash = '#virtual-lab-1';
+    }
+  };
+
+  const scrollToActivity = (actId) => {
+    const el = document.getElementById(actId);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
   };
 
@@ -162,13 +276,15 @@ export default function Modul01({
     }
   };
 
-  // Handler Tantangan Acid/Base (Materi 01)
+  // Handler Tantangan Acid/Base (Aktivitas 01)
   const handleSelectChallenge = (itemId, kategori) => {
     if (challengeSubmitted) return;
-    setChallengeAnswers((prev) => ({
-      ...prev,
+    const updated = {
+      ...challengeAnswers,
       [itemId]: kategori
-    }));
+    };
+    setChallengeAnswers(updated);
+    simpanAktivitasKeStorage({ challengeAnswers: updated });
   };
 
   const handleCheckChallenge = () => {
@@ -181,44 +297,89 @@ export default function Modul01({
     setChallengeScore(score);
     setChallengeSubmitted(true);
     setCompletedSections((prev) => ({ ...prev, 'materi-1': true }));
+    simpanAktivitasKeStorage({
+      challengeSubmitted: true,
+      challengeScore: score
+    });
   };
 
   const handleResetChallenge = () => {
     setChallengeAnswers({});
     setChallengeSubmitted(false);
     setChallengeScore(0);
+    simpanAktivitasKeStorage({
+      challengeAnswers: {},
+      challengeSubmitted: false,
+      challengeScore: 0
+    });
   };
 
-  // Handler Latihan Perhitungan pH (Materi 04)
+  // Handler Teori Asam Basa Mini Quiz (Aktivitas 02)
+  const handleSelectTeoriQuiz = (opt) => {
+    setTeoriQuizAnswer(opt.id);
+    setTeoriQuizFeedback(opt);
+    setCompletedSections((prev) => ({ ...prev, 'materi-2': true }));
+    simpanAktivitasKeStorage({
+      teoriQuizAnswer: opt.id,
+      teoriQuizFeedback: opt
+    });
+  };
+
+  // Handler Color Chemistry Lab (Aktivitas 03)
+  const handleSelectIndikatorLab = (indId) => {
+    setSelectedIndikatorLab(indId);
+    simpanAktivitasKeStorage({ selectedIndikatorLab: indId });
+  };
+
+  const handleSelectKondisiLab = (kId) => {
+    setSelectedKondisiLab(kId);
+    simpanAktivitasKeStorage({ selectedKondisiLab: kId });
+  };
+
+  const handleCompleteColorLab = () => {
+    setColorLabCompleted(true);
+    setCompletedSections((prev) => ({ ...prev, 'materi-3': true }));
+    simpanAktivitasKeStorage({ colorLabCompleted: true });
+  };
+
+  // Handler Latihan Perhitungan pH (Aktivitas 04)
   const handleCheckLatihan1 = (e) => {
     e.preventDefault();
     const clean = latihanPh1.trim().replace(',', '.');
-    if (clean === '3' || clean === '3.0' || clean === '3,0') {
-      setFeedbackLatihanPh1({
-        benar: true,
-        pesan: 'Benar! [H⁺] = 10⁻³ M → pH = −log(10⁻³) = 3,0 (Asam).'
-      });
-    } else {
-      setFeedbackLatihanPh1({
-        benar: false,
-        pesan: 'Kurang tepat. Gunakan rumus pH = −log [H⁺] = −log(10⁻³). Jawabannya adalah 3.'
-      });
-    }
+    const fb = (clean === '3' || clean === '3.0' || clean === '3,0')
+      ? { benar: true, pesan: 'Benar! [H⁺] = 10⁻³ M → pH = −log(10⁻³) = 3,0 (Asam).' }
+      : { benar: false, pesan: 'Kurang tepat. Gunakan rumus pH = −log [H⁺] = −log(10⁻³). Jawabannya adalah 3,0.' };
+    setFeedbackLatihanPh1(fb);
+    simpanAktivitasKeStorage({
+      latihanPh1,
+      feedbackLatihanPh1: fb
+    });
   };
 
   const handleCheckLatihan2 = (e) => {
     e.preventDefault();
     const clean = latihanPh2.trim().replace(',', '.');
-    if (clean === '2' || clean === '2.0' || clean === '2,0') {
-      setFeedbackLatihanPh2({
-        benar: true,
-        pesan: 'Tepat sekali! [H⁺] = 0,01 M = 10⁻² M → pH = −log(10⁻²) = 2,0.'
+    const fb = (clean === '2' || clean === '2.0' || clean === '2,0')
+      ? { benar: true, pesan: 'Tepat sekali! [H⁺] = 0,01 M = 10⁻² M → pH = −log(10⁻²) = 2,0.' }
+      : { benar: false, pesan: 'Kurang tepat. Ubah 0,01 M menjadi 10⁻² M, sehingga pH = −log(10⁻²) = 2,0.' };
+    setFeedbackLatihanPh2(fb);
+    simpanAktivitasKeStorage({
+      latihanPh2,
+      feedbackLatihanPh2: fb
+    });
+  };
+
+  // Handler Refleksi Penerapan Asam Basa (Aktivitas 05)
+  const handleSaveRefleksi = () => {
+    if (refleksiText.trim().length >= 10) {
+      setRefleksiSaved(true);
+      setCompletedSections((prev) => ({ ...prev, 'materi-5': true }));
+      simpanAktivitasKeStorage({
+        refleksiText,
+        refleksiSaved: true
       });
     } else {
-      setFeedbackLatihanPh2({
-        benar: false,
-        pesan: 'Kurang tepat. Ubah 0,01 M menjadi 10⁻² M, sehingga pH = −log(10⁻²) = 2.'
-      });
+      alert('Tuliskan analisis refleksi Anda minimal 1 kalimat lengkap (minimal 10 karakter).');
     }
   };
 
@@ -393,17 +554,17 @@ export default function Modul01({
                 gap: '0.75rem',
                 padding: '0.75rem 1rem',
                 borderRadius: '12px',
-                background: isMateriTuntas ? 'rgba(34, 197, 94, 0.15)' : 'rgba(56, 189, 248, 0.15)',
-                border: isMateriTuntas ? '1px solid #22c55e' : '1px solid var(--color-primary, #38bdf8)'
+                background: isAllActivitiesDone ? 'rgba(34, 197, 94, 0.15)' : 'rgba(56, 189, 248, 0.15)',
+                border: isAllActivitiesDone ? '1px solid #22c55e' : '1px solid var(--color-primary, #38bdf8)'
               }}
             >
-              <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: isMateriTuntas ? '#22c55e' : 'var(--color-primary, #38bdf8)', color: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold', fontSize: '0.85rem' }}>
-                {isMateriTuntas ? '✓' : '1'}
+              <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: isAllActivitiesDone ? '#22c55e' : 'var(--color-primary, #38bdf8)', color: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold', fontSize: '0.85rem' }}>
+                {isAllActivitiesDone ? '✓' : '1'}
               </div>
               <div>
                 <strong style={{ display: 'block', fontSize: '0.875rem', color: 'var(--color-text-primary, #f8fafc)' }}>Tahap 1: Membaca Materi</strong>
-                <small style={{ color: isMateriTuntas ? '#22c55e' : 'var(--color-primary, #38bdf8)', fontSize: '0.75rem' }}>
-                  {isMateriTuntas ? 'Selesai Dibaca ✓' : `Sedang Dibaca (${progressPercentage}%)`}
+                <small style={{ color: isAllActivitiesDone ? '#22c55e' : 'var(--color-primary, #38bdf8)', fontSize: '0.75rem' }}>
+                  {isAllActivitiesDone ? 'Seluruh Aktivitas Selesai ✓' : `Aktivitas Selesai (${completedActivitiesCount}/${totalActivities})`}
                 </small>
               </div>
             </div>
@@ -416,21 +577,21 @@ export default function Modul01({
                 gap: '0.75rem',
                 padding: '0.75rem 1rem',
                 borderRadius: '12px',
-                background: isMateriTuntas ? 'rgba(56, 189, 248, 0.1)' : 'rgba(255, 255, 255, 0.03)',
-                border: isMateriTuntas ? '1px solid rgba(56, 189, 248, 0.3)' : '1px solid var(--color-border, #334155)',
-                cursor: isMateriTuntas ? 'pointer' : 'not-allowed',
-                opacity: isMateriTuntas ? 1 : 0.65
+                background: isSimulasiUnlocked ? 'rgba(56, 189, 248, 0.1)' : 'rgba(255, 255, 255, 0.03)',
+                border: isSimulasiUnlocked ? '1px solid rgba(56, 189, 248, 0.3)' : '1px solid var(--color-border, #334155)',
+                cursor: isSimulasiUnlocked ? 'pointer' : 'not-allowed',
+                opacity: isSimulasiUnlocked ? 1 : 0.65
               }}
-              onClick={() => isMateriTuntas && handleLanjutKeSimulasi()}
-              title={isMateriTuntas ? 'Klik untuk menuju simulasi PhET' : 'Selesaikan membaca materi terlebih dahulu'}
+              onClick={() => isSimulasiUnlocked && handleLanjutKeSimulasi()}
+              title={isSimulasiUnlocked ? 'Klik untuk menuju simulasi PhET' : 'Selesaikan seluruh 5 aktivitas pembelajaran wajib terlebih dahulu'}
             >
-              <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: isMateriTuntas ? 'rgba(56, 189, 248, 0.2)' : 'rgba(255, 255, 255, 0.1)', color: isMateriTuntas ? 'var(--color-primary, #38bdf8)' : 'var(--color-text-muted, #94a3b8)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold', fontSize: '0.85rem' }}>
-                {isMateriTuntas ? '▶' : '🔒'}
+              <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: isSimulasiUnlocked ? 'rgba(56, 189, 248, 0.2)' : 'rgba(255, 255, 255, 0.1)', color: isSimulasiUnlocked ? 'var(--color-primary, #38bdf8)' : 'var(--color-text-muted, #94a3b8)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold', fontSize: '0.85rem' }}>
+                {isSimulasiUnlocked ? '▶' : '🔒'}
               </div>
               <div>
                 <strong style={{ display: 'block', fontSize: '0.875rem', color: 'var(--color-text-primary, #f8fafc)' }}>Tahap 2: Simulasi PhET</strong>
-                <small style={{ color: isMateriTuntas ? 'var(--color-primary, #38bdf8)' : 'var(--color-text-muted, #94a3b8)', fontSize: '0.75rem' }}>
-                  {isMateriTuntas ? 'Siap Dikerjakan →' : 'Terkunci (Selesaikan Materi)'}
+                <small style={{ color: isSimulasiUnlocked ? 'var(--color-primary, #38bdf8)' : 'var(--color-text-muted, #94a3b8)', fontSize: '0.75rem' }}>
+                  {isSimulasiUnlocked ? 'Siap Dikerjakan →' : 'Terkunci (Selesaikan Aktivitas)'}
                 </small>
               </div>
             </div>
@@ -536,13 +697,19 @@ export default function Modul01({
 
             <div className="toc-shortcut-box">
               <span className="toc-shortcut-title">Lab Virtual Modul 01</span>
-              <p className="toc-shortcut-desc">Eksplorasi simulasi PhET pH Scale: Basics di ruang lab virtual.</p>
+              <p className="toc-shortcut-desc">
+                {isSimulasiUnlocked 
+                  ? 'Seluruh aktivitas tuntas! Lab virtual PhET siap dijalankan.' 
+                  : `Terkunci: Selesaikan seluruh aktivitas (${completedActivitiesCount}/${totalActivities} Selesai).`}
+              </p>
               <button
                 type="button"
                 className="btn-toc-jump-lab"
-                onClick={() => onNavigate && onNavigate('virtual-lab-1')}
+                disabled={!isSimulasiUnlocked}
+                style={{ opacity: isSimulasiUnlocked ? 1 : 0.5, cursor: isSimulasiUnlocked ? 'pointer' : 'not-allowed' }}
+                onClick={() => isSimulasiUnlocked && handleLanjutKeSimulasi()}
               >
-                🔬 Jalankan Lab Virtual →
+                {isSimulasiUnlocked ? '🔬 Jalankan Lab Virtual →' : '🔒 Simulasi Terkunci'}
               </button>
             </div>
           </div>
@@ -550,6 +717,79 @@ export default function Modul01({
 
         {/* Kolom Kanan: Single-Page Scrolling Konten Materi Lengkap */}
         <main className="modul-content-flow">
+          {/* ====================================================================
+              BANNER ALUR & PROGRES AKTIVITAS PEMBELAJARAN WAJIB
+              ==================================================================== */}
+          <div className="module-activity-tracker-banner" id="aktivitas-tracker">
+            <div className="tracker-header-row">
+              <div className="tracker-title-wrap">
+                <div className="tracker-icon-badge" aria-hidden="true">📋</div>
+                <div>
+                  <h3>Tahapan Aktivitas Pembelajaran Wajib Modul 01</h3>
+                  <p>Selesaikan dan periksa seluruh aktivitas berikut untuk membuka akses ke Simulasi PhET</p>
+                </div>
+              </div>
+              <div className={`tracker-stat-pill ${isAllActivitiesDone ? 'is-complete' : ''}`}>
+                <span>{isAllActivitiesDone ? '✓ Seluruh Aktivitas Selesai' : `${completedActivitiesCount} dari ${totalActivities} Selesai`}</span>
+                <strong>({activitiesProgressPct}%)</strong>
+              </div>
+            </div>
+
+            <div className="tracker-progress-track" role="progressbar" aria-valuenow={activitiesProgressPct} aria-valuemin="0" aria-valuemax="100">
+              <div className="tracker-progress-fill" style={{ width: `${activitiesProgressPct}%` }}></div>
+            </div>
+
+            <div className="tracker-steps-grid">
+              {activitiesList.map((act) => (
+                <div 
+                  key={act.id}
+                  className={`tracker-step-item ${act.isDone ? 'is-completed' : (act.isInProgress ? 'is-in-progress' : '')}`}
+                  onClick={() => scrollToActivity(act.id)}
+                >
+                  <div className="tracker-step-left">
+                    <span className="tracker-step-num">{act.num}</span>
+                    <span className="tracker-step-name">{act.name}</span>
+                  </div>
+                  <span className={`activity-status-badge ${act.isDone ? 'badge-completed' : (act.isInProgress ? 'badge-in-progress' : 'badge-not-started')}`}>
+                    <span className="status-dot"></span>
+                    {act.isDone ? 'Selesai' : (act.isInProgress ? 'Dikerjakan' : 'Belum')}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            {/* Baris Informasi Status */}
+            {!isAllActivitiesDone ? (
+              <div className="tracker-alert-notice notice-locked">
+                <div>
+                  <strong>🔒 Tahap Simulasi PhET Terkunci:</strong> Anda masih memiliki {totalActivities - completedActivitiesCount} aktivitas yang belum diselesaikan dan diperiksa.
+                </div>
+                {firstIncompleteAct && (
+                  <button 
+                    type="button" 
+                    className="btn-tracker-jump"
+                    onClick={() => scrollToActivity(firstIncompleteAct.id)}
+                  >
+                    Lompat ke {firstIncompleteAct.num} ↓
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="tracker-alert-notice notice-unlocked">
+                <div>
+                  <strong>🎉 Seluruh Aktivitas Selesai Diperiksa!</strong> Anda sekarang dapat mengakses Tahap 2: Simulasi PhET di laboratorium virtual.
+                </div>
+                <button 
+                  type="button" 
+                  className="btn-tracker-jump"
+                  style={{ background: '#10B981', color: '#fff' }}
+                  onClick={handleLanjutKeSimulasi}
+                >
+                  Buka Simulasi PhET Sekarang →
+                </button>
+              </div>
+            )}
+          </div>
           {/* ==================================================================
               BAGIAN 01: MENGENAL ASAM DAN BASA
               ================================================================== */}
@@ -674,13 +914,21 @@ export default function Modul01({
               </div>
             </div>
 
-            {/* 1.4 Aktivitas Pembelajaran: Acid or Base Challenge */}
-            <div className="interactive-activity-box">
-              <div className="activity-header">
-                <span className="activity-icon" aria-hidden="true">🎮</span>
-                <div>
-                  <h4 className="activity-title">Aktivitas 01: Acid or Base Challenge</h4>
-                  <p className="activity-subtitle">Klasifikasikan 6 bahan sehari-hari berikut ke dalam kategori Asam, Netral, atau Basa!</p>
+            {/* 1.4 Aktivitas Pembelajaran Wajib: Acid or Base Challenge */}
+            <div id="act-1" className={`activity-stage-card ${isAct1Done ? 'status-completed' : (isAct1InProgress ? 'status-in-progress' : 'status-not-started')}`}>
+              <div className="activity-stage-header">
+                <div className="activity-stage-top-row">
+                  <span className="activity-num-badge">Aktivitas 01</span>
+                  <span className={`activity-status-badge ${isAct1Done ? 'badge-completed' : (isAct1InProgress ? 'badge-in-progress' : 'badge-not-started')}`}>
+                    <span className="status-dot"></span>
+                    {isAct1Done ? '✓ Selesai Diperiksa' : (isAct1InProgress ? `🟡 Sedang Dikerjakan (${Object.keys(challengeAnswers).length}/${acidBaseChallengeItems.length})` : '⚪ Belum Dimulai')}
+                  </span>
+                </div>
+                <h4 className="activity-stage-title">
+                  <span>🎮</span> Tantangan Identifikasi Sifat Larutan Sehari-hari (Acid or Base Challenge)
+                </h4>
+                <div className="activity-instruction-box">
+                  <strong>📌 Instruksi Pengerjaan:</strong> Klasifikasikan seluruh bahan makanan dan produk rumah tangga berikut ke dalam kategori Asam, Netral, atau Basa. Setelah seluruh bahan terisi, klik tombol <strong>"Periksa Jawaban"</strong> untuk mengevaluasi jawaban Anda. Status aktivitas baru akan menjadi <em>Selesai</em> setelah diperiksa.
                 </div>
               </div>
 
@@ -701,17 +949,32 @@ export default function Modul01({
                       </div>
 
                       <div className="challenge-options-row">
-                        {['asam', 'netral', 'basa'].map((cat) => (
-                          <button
-                            key={cat}
-                            type="button"
-                            className={`btn-challenge-opt ${userChoice === cat ? 'opt-selected' : ''}`}
-                            onClick={() => handleSelectChallenge(item.id, cat)}
-                            disabled={challengeSubmitted}
-                          >
-                            {cat === 'asam' ? '🍋 Asam' : cat === 'netral' ? '💧 Netral' : '🧼 Basa'}
-                          </button>
-                        ))}
+                        {[
+                          { key: 'asam', label: '🍋 Asam', activeColor: '#ef4444' },
+                          { key: 'netral', label: '💧 Netral', activeColor: '#38bdf8' },
+                          { key: 'basa', label: '🧼 Basa', activeColor: '#a855f7' }
+                        ].map((catObj) => {
+                          const isSelected = userChoice === catObj.key;
+                          return (
+                            <button
+                              key={catObj.key}
+                              type="button"
+                              className={`btn-challenge-opt ${isSelected ? 'opt-selected' : ''}`}
+                              onClick={() => handleSelectChallenge(item.id, catObj.key)}
+                              disabled={challengeSubmitted}
+                              style={{
+                                color: '#ffffff',
+                                ...(isSelected ? {
+                                  background: catObj.key === 'asam' ? 'rgba(239, 68, 68, 0.3)' : catObj.key === 'netral' ? 'rgba(56, 189, 248, 0.3)' : 'rgba(168, 85, 247, 0.3)',
+                                  borderColor: catObj.activeColor,
+                                  boxShadow: `0 0 10px ${catObj.activeColor}55`
+                                } : {})
+                              }}
+                            >
+                              <span>{catObj.label}</span>
+                            </button>
+                          );
+                        })}
                       </div>
 
                       {challengeSubmitted && (
@@ -724,7 +987,7 @@ export default function Modul01({
                 })}
               </div>
 
-              <div className="activity-footer-row">
+              <div className="activity-stage-footer">
                 {!challengeSubmitted ? (
                   <button
                     type="button"
@@ -735,17 +998,19 @@ export default function Modul01({
                     Periksa Jawaban ({Object.keys(challengeAnswers).length}/{acidBaseChallengeItems.length})
                   </button>
                 ) : (
-                  <div className="challenge-score-summary">
-                    <span className="score-text">
-                      Skor Anda: <strong>{challengeScore} / {acidBaseChallengeItems.length}</strong> Benar
-                    </span>
-                    <button
-                      type="button"
-                      className="btn btn-hero-secondary"
-                      onClick={handleResetChallenge}
-                    >
-                      Coba Ulang Tantangan
-                    </button>
+                  <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                    <div className="activity-feedback-alert fb-success">
+                      <strong>✓ Aktivitas 01 Tuntas Diperiksa!</strong> Skor Anda: <strong>{challengeScore} / {acidBaseChallengeItems.length}</strong> Benar. Anda telah berhasil mengklasifikasikan bahan makanan dan produk harian.
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                      <button
+                        type="button"
+                        className="btn btn-hero-secondary btn-sm"
+                        onClick={handleResetChallenge}
+                      >
+                        🔄 Coba Ulang Tantangan
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>
@@ -963,42 +1228,57 @@ export default function Modul01({
               </div>
             </div>
 
-            {/* 2.5 Aktivitas Interaktif: Mini Kuis Teori */}
-            <div className="interactive-activity-box">
-              <div className="activity-header">
-                <span className="activity-icon" aria-hidden="true">💡</span>
-                <div>
-                  <h4 className="activity-title">Aktivitas 02: Uji Cepat Pemahaman Teori Asam Basa</h4>
-                  <p className="activity-subtitle">Manakah pernyataan yang tepat mengenai reaksi: HSO₄⁻ + H₂O ⇌ SO₄²⁻ + H₃O⁺?</p>
+            {/* 2.5 Aktivitas Pembelajaran Wajib: Mini Kuis Teori */}
+            <div id="act-2" className={`activity-stage-card ${isAct2Done ? 'status-completed' : (isAct2InProgress ? 'status-in-progress' : 'status-not-started')}`}>
+              <div className="activity-stage-header">
+                <div className="activity-stage-top-row">
+                  <span className="activity-num-badge">Aktivitas 02</span>
+                  <span className={`activity-status-badge ${isAct2Done ? 'badge-completed' : (isAct2InProgress ? 'badge-in-progress' : 'badge-not-started')}`}>
+                    <span className="status-dot"></span>
+                    {isAct2Done ? '✓ Selesai Diperiksa' : (isAct2InProgress ? '🟡 Sedang Dikerjakan' : '⚪ Belum Dimulai')}
+                  </span>
+                </div>
+                <h4 className="activity-stage-title">
+                  <span>💡</span> Uji Cepat Pemahaman Teori Asam Basa
+                </h4>
+                <div className="activity-instruction-box">
+                  <strong>📌 Instruksi Pengerjaan:</strong> Tinjau reaksi kesetimbangan: <code>HSO₄⁻ + H₂O ⇌ SO₄²⁻ + H₃O⁺</code>. Pilih satu pernyataan yang paling tepat berdasarkan teori asam basa Brønsted-Lowry, lalu periksa hasil analisis Anda.
                 </div>
               </div>
 
               <div className="teori-mini-quiz-options">
                 {[
-                  { id: 'opt1', text: 'HSO₄⁻ bertindak sebagai basa konjugasi dari SO₄²⁻', benar: false, pembahasan: 'Salah. HSO₄⁻ adalah asam yang mendonorkan H⁺, sedangkan SO₄²⁻ adalah basa konjugasinya.' },
-                  { id: 'opt2', text: 'SO₄²⁻ adalah basa konjugasi dari asam HSO₄⁻', benar: true, pembahasan: 'Tepat sekali! Ketika HSO₄⁻ mendonorkan satu H⁺, spesi sisa yang terbentuk adalah SO₄²⁻ (basa konjugasi).' },
-                  { id: 'opt3', text: 'H₂O bertindak sebagai asam Brønsted-Lowry', benar: false, pembahasan: 'Kurang tepat. Pada reaksi ini H₂O menerima proton H⁺ menjadi H₃O⁺, sehingga bertindak sebagai basa.' }
+                  { id: 'opt1', letter: 'A', text: 'HSO₄⁻ bertindak sebagai basa konjugasi dari SO₄²⁻', benar: false, pembahasan: 'Salah. HSO₄⁻ adalah asam yang mendonorkan H⁺, sedangkan SO₄²⁻ adalah basa konjugasinya.' },
+                  { id: 'opt2', letter: 'B', text: 'SO₄²⁻ adalah basa konjugasi dari asam HSO₄⁻', benar: true, pembahasan: 'Tepat sekali! Ketika HSO₄⁻ mendonorkan satu H⁺, spesi sisa yang terbentuk adalah SO₄²⁻ (basa konjugasi).' },
+                  { id: 'opt3', letter: 'C', text: 'H₂O bertindak sebagai asam Brønsted-Lowry', benar: false, pembahasan: 'Kurang tepat. Pada reaksi ini H₂O menerima proton H⁺ menjadi H₃O⁺, sehingga bertindak sebagai basa.' }
                 ].map((opt) => (
                   <button
                     key={opt.id}
                     type="button"
                     className={`btn-teori-opt ${teoriQuizAnswer === opt.id ? (opt.benar ? 'opt-true' : 'opt-false') : ''}`}
-                    onClick={() => {
-                      setTeoriQuizAnswer(opt.id);
-                      setTeoriQuizFeedback(opt);
-                    }}
+                    onClick={() => handleSelectTeoriQuiz(opt)}
+                    style={{ color: '#f8fafc' }}
                   >
-                    <span>{opt.text}</span>
+                    <span className="opt-letter">
+                      {teoriQuizAnswer === opt.id ? (opt.benar ? '✓' : '✕') : opt.letter}
+                    </span>
+                    <span className="opt-text" style={{ color: '#f8fafc' }}>{opt.text}</span>
                   </button>
                 ))}
               </div>
 
-              {teoriQuizFeedback && (
-                <div className={`teori-feedback-alert ${teoriQuizFeedback.benar ? 'fb-alert-pass' : 'fb-alert-fail'}`}>
-                  <strong>{teoriQuizFeedback.benar ? '✓ Jawaban Anda Benar!' : '✗ Kurang Tepat!'}</strong>
-                  <p>{teoriQuizFeedback.pembahasan}</p>
-                </div>
-              )}
+              <div className="activity-stage-footer">
+                {teoriQuizFeedback ? (
+                  <div className={`activity-feedback-alert ${teoriQuizFeedback.benar ? 'fb-success' : 'fb-warning'}`}>
+                    <strong>{teoriQuizFeedback.benar ? '✓ Jawaban Anda Benar!' : '⚠️ Pembahasan Evaluasi:'}</strong>
+                    <p style={{ margin: '0.25rem 0 0 0' }}>{teoriQuizFeedback.pembahasan}</p>
+                  </div>
+                ) : (
+                  <p style={{ margin: 0, fontSize: '0.85rem', color: '#94A3B8' }}>
+                    Pilih salah satu opsi di atas untuk memeriksa pemahaman konsep teori asam basa Anda.
+                  </p>
+                )}
+              </div>
             </div>
           </section>
 
@@ -1131,13 +1411,21 @@ export default function Modul01({
               </div>
             </div>
 
-            {/* 3.5 Fitur Interaktif: Color Chemistry Lab */}
-            <div className="interactive-activity-box">
-              <div className="activity-header">
-                <span className="activity-icon" aria-hidden="true">🧪</span>
-                <div>
-                  <h4 className="activity-title">Aktivitas 03: Color Chemistry Lab</h4>
-                  <p className="activity-subtitle">Pilih jenis ekstrak indikator dan atur derajat keasaman larutan untuk melihat simulasi visual perubahan warna!</p>
+            {/* 3.5 Fitur Interaktif Wajib: Color Chemistry Lab */}
+            <div id="act-3" className={`activity-stage-card ${isAct3Done ? 'status-completed' : (isAct3InProgress ? 'status-in-progress' : 'status-not-started')}`}>
+              <div className="activity-stage-header">
+                <div className="activity-stage-top-row">
+                  <span className="activity-num-badge">Aktivitas 03</span>
+                  <span className={`activity-status-badge ${isAct3Done ? 'badge-completed' : (isAct3InProgress ? 'badge-in-progress' : 'badge-not-started')}`}>
+                    <span className="status-dot"></span>
+                    {isAct3Done ? '✓ Selesai Diperiksa' : (isAct3InProgress ? '🟡 Sedang Dikerjakan' : '⚪ Belum Dimulai')}
+                  </span>
+                </div>
+                <h4 className="activity-stage-title">
+                  <span>🧪</span> Eksplorasi Indikator &amp; Color Chemistry Lab
+                </h4>
+                <div className="activity-instruction-box">
+                  <strong>📌 Instruksi Pengerjaan:</strong> Pilih jenis ekstrak indikator alami atau sintetis dan atur kondisi larutan uji (sangat asam hingga basa kuat) untuk mengamati pergeseran kromofor visual. Setelah melakukan eksperimen, klik tombol <strong>"Selesaikan &amp; Konfirmasi Pengamatan Warna"</strong> untuk menyelesaikan aktivitas ini.
                 </div>
               </div>
 
@@ -1156,7 +1444,7 @@ export default function Modul01({
                           key={ind.id}
                           type="button"
                           className={`btn-ctrl-pill ${selectedIndikatorLab === ind.id ? 'active' : ''}`}
-                          onClick={() => setSelectedIndikatorLab(ind.id)}
+                          onClick={() => handleSelectIndikatorLab(ind.id)}
                         >
                           {ind.label}
                         </button>
@@ -1178,7 +1466,7 @@ export default function Modul01({
                           key={k.id}
                           type="button"
                           className={`btn-ctrl-pill ${selectedKondisiLab === k.id ? 'active' : ''}`}
-                          onClick={() => setSelectedKondisiLab(k.id)}
+                          onClick={() => handleSelectKondisiLab(k.id)}
                         >
                           {k.label}
                         </button>
@@ -1213,6 +1501,25 @@ export default function Modul01({
                     );
                   })()}
                 </div>
+              </div>
+
+              <div className="activity-stage-footer">
+                {!colorLabCompleted ? (
+                  <button
+                    type="button"
+                    className="btn btn-hero-primary"
+                    onClick={handleCompleteColorLab}
+                  >
+                    ✓ Selesaikan &amp; Konfirmasi Pengamatan Warna
+                  </button>
+                ) : (
+                  <div className="activity-feedback-alert fb-success">
+                    <strong>✓ Aktivitas 03 Tuntas Diperiksa!</strong>
+                    <p style={{ margin: '0.2rem 0 0 0' }}>
+                      Hasil pengamatan perubahan warna molekuler indikator alami dan sintetis telah berhasil dikonfirmasi dan dicatat ke sistem belajar Anda.
+                    </p>
+                  </div>
+                )}
               </div>
             </div>
           </section>
@@ -1316,50 +1623,81 @@ export default function Modul01({
                 </div>
               </div>
 
-              {/* Latihan Interaktif 1 */}
-              <div className="latihan-interactive-card mt-3">
-                <strong>Latihan 1:</strong>
-                <p>Berapakah pH larutan jika diketahui konsentrasi ion [H⁺] = 10⁻³ M?</p>
-                <form onSubmit={handleCheckLatihan1} className="latihan-form-row">
-                  <input
-                    type="text"
-                    className="latihan-input"
-                    placeholder="Masukkan angka pH (misal: 3)"
-                    value={latihanPh1}
-                    onChange={(e) => setLatihanPh1(e.target.value)}
-                  />
-                  <button type="submit" className="btn btn-hero-primary btn-sm">
-                    Periksa
-                  </button>
-                </form>
-                {feedbackLatihanPh1 && (
-                  <p className={`latihan-feedback ${feedbackLatihanPh1.benar ? 'fb-pass' : 'fb-fail'}`}>
-                    {feedbackLatihanPh1.pesan}
-                  </p>
-                )}
-              </div>
+              {/* Aktivitas Pembelajaran Wajib: Latihan Perhitungan pH */}
+              <div id="act-4" className={`activity-stage-card ${isAct4Done ? 'status-completed' : (isAct4InProgress ? 'status-in-progress' : 'status-not-started')}`} style={{ marginTop: '1.5rem' }}>
+                <div className="activity-stage-header">
+                  <div className="activity-stage-top-row">
+                    <span className="activity-num-badge">Aktivitas 04</span>
+                    <span className={`activity-status-badge ${isAct4Done ? 'badge-completed' : (isAct4InProgress ? 'badge-in-progress' : 'badge-not-started')}`}>
+                      <span className="status-dot"></span>
+                      {isAct4Done ? '✓ Selesai Diperiksa' : (isAct4InProgress ? '🟡 Sedang Dikerjakan' : '⚪ Belum Dimulai')}
+                    </span>
+                  </div>
+                  <h4 className="activity-stage-title">
+                    <span>🧮</span> Latihan Mandiri Perhitungan Derajat Keasaman (pH)
+                  </h4>
+                  <div className="activity-instruction-box">
+                    <strong>📌 Instruksi Pengerjaan:</strong> Hitung nilai pH pada Latihan 1 dan Latihan 2 berdasarkan rumus <code>pH = −log [H⁺]</code>. Masukkan hasil perhitungan Anda dan klik tombol <strong>"Periksa"</strong> pada masing-masing soal hingga kedua latihan terverifikasi selesai.
+                  </div>
+                </div>
 
-              {/* Latihan Interaktif 2 */}
-              <div className="latihan-interactive-card mt-3">
-                <strong>Latihan 2:</strong>
-                <p>Larutan HCl memiliki konsentrasi 0,01 M (terionisasi 100%). Berapakah nilai pH larutan tersebut?</p>
-                <form onSubmit={handleCheckLatihan2} className="latihan-form-row">
-                  <input
-                    type="text"
-                    className="latihan-input"
-                    placeholder="Masukkan angka pH (misal: 2)"
-                    value={latihanPh2}
-                    onChange={(e) => setLatihanPh2(e.target.value)}
-                  />
-                  <button type="submit" className="btn btn-hero-primary btn-sm">
-                    Periksa
-                  </button>
-                </form>
-                {feedbackLatihanPh2 && (
-                  <p className={`latihan-feedback ${feedbackLatihanPh2.benar ? 'fb-pass' : 'fb-fail'}`}>
-                    {feedbackLatihanPh2.pesan}
-                  </p>
-                )}
+                {/* Latihan Interaktif 1 */}
+                <div className="latihan-interactive-card">
+                  <strong>Latihan 1:</strong>
+                  <p>Berapakah pH larutan jika diketahui konsentrasi ion [H⁺] = 10⁻³ M?</p>
+                  <form onSubmit={handleCheckLatihan1} className="latihan-form-row">
+                    <input
+                      type="text"
+                      className="latihan-input"
+                      placeholder="Masukkan angka pH (misal: 3)"
+                      value={latihanPh1}
+                      onChange={(e) => setLatihanPh1(e.target.value)}
+                    />
+                    <button type="submit" className="btn btn-hero-primary btn-sm">
+                      Periksa Latihan 1
+                    </button>
+                  </form>
+                  {feedbackLatihanPh1 && (
+                    <p className={`latihan-feedback ${feedbackLatihanPh1.benar ? 'fb-pass' : 'fb-fail'}`}>
+                      {feedbackLatihanPh1.pesan}
+                    </p>
+                  )}
+                </div>
+
+                {/* Latihan Interaktif 2 */}
+                <div className="latihan-interactive-card mt-3">
+                  <strong>Latihan 2:</strong>
+                  <p>Larutan HCl memiliki konsentrasi 0,01 M (terionisasi 100%). Berapakah nilai pH larutan tersebut?</p>
+                  <form onSubmit={handleCheckLatihan2} className="latihan-form-row">
+                    <input
+                      type="text"
+                      className="latihan-input"
+                      placeholder="Masukkan angka pH (misal: 2)"
+                      value={latihanPh2}
+                      onChange={(e) => setLatihanPh2(e.target.value)}
+                    />
+                    <button type="submit" className="btn btn-hero-primary btn-sm">
+                      Periksa Latihan 2
+                    </button>
+                  </form>
+                  {feedbackLatihanPh2 && (
+                    <p className={`latihan-feedback ${feedbackLatihanPh2.benar ? 'fb-pass' : 'fb-fail'}`}>
+                      {feedbackLatihanPh2.pesan}
+                    </p>
+                  )}
+                </div>
+
+                <div className="activity-stage-footer">
+                  {isAct4Done ? (
+                    <div className="activity-feedback-alert fb-success">
+                      <strong>✓ Aktivitas 04 Tuntas Diperiksa!</strong> Kedua soal latihan perhitungan nilai pH dan logaritma konsentrasi telah berhasil Anda selesaikan secara tepat.
+                    </div>
+                  ) : (
+                    <p style={{ margin: 0, fontSize: '0.85rem', color: '#94A3B8' }}>
+                      Status aktivitas: {feedbackLatihanPh1 ? '✓ Latihan 1 Selesai' : '⏳ Latihan 1 Belum'} • {feedbackLatihanPh2 ? '✓ Latihan 2 Selesai' : '⏳ Latihan 2 Belum'}.
+                    </p>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -1368,7 +1706,7 @@ export default function Modul01({
               <div className="activity-header">
                 <span className="activity-icon" aria-hidden="true">🔢</span>
                 <div>
-                  <h4 className="activity-title">Aktivitas 04: Real-Time pH Explorer</h4>
+                  <h4 className="activity-title">Eksplorasi Mandiri: Real-Time pH Explorer</h4>
                   <p className="activity-subtitle">Geser slider pH dari 0 sampai 14 untuk melihat perubahan warna, sifat larutan, dan contoh zat secara langsung!</p>
                 </div>
               </div>
@@ -1472,49 +1810,59 @@ export default function Modul01({
               </div>
             </div>
 
-            {/* Pertanyaan Refleksi Pembelajaran */}
-            <div className="refleksi-box">
-              <div className="refleksi-head">
-                <span className="refleksi-icon" aria-hidden="true">✍️</span>
-                <h4>Pertanyaan Refleksi Peserta Didik:</h4>
-              </div>
-              <p className="refleksi-q">
-                "Mengapa pengukuran dan pengendalian pH sangat penting dalam kehidupan sehari-hari, industri pangan, dan kesehatan tubuh manusia?"
-              </p>
-
-              <textarea
-                className="refleksi-textarea"
-                rows="4"
-                placeholder="Tuliskan analisis dan pemikiran Anda di sini berdasarkan materi yang telah dipelajari..."
-                value={refleksiText}
-                onChange={(e) => setRefleksiText(e.target.value)}
-              />
-
-              <div className="refleksi-btn-row">
-                <button
-                  type="button"
-                  className="btn btn-hero-primary btn-sm"
-                  onClick={() => {
-                    if (refleksiText.trim().length > 10) {
-                      setRefleksiSaved(true);
-                      setCompletedSections((prev) => ({ ...prev, 'materi-5': true }));
-                    } else {
-                      alert('Tuliskan refleksi Anda minimal 1 kalimat lengkap.');
-                    }
-                  }}
-                >
-                  {refleksiSaved ? '✓ Refleksi Tersimpan' : 'Simpan Refleksi'}
-                </button>
-              </div>
-
-              {refleksiSaved && (
-                <div className="refleksi-feedback-point">
-                  <strong>Poin Kunci Refleksi Guru:</strong>
-                  <p>
-                    Pengendalian pH esensial karena sebagian besar proses biologis enzimatis hanya bekerja pada pH sempit, pH menentukan ketersediaan nutrisi tanaman, serta menjaga keamanan produk makanan dari mikroorganisme berbahaya.
-                  </p>
+            {/* 5.2 Aktivitas Pembelajaran Wajib: Refleksi Analisis Peran pH */}
+            <div id="act-5" className={`activity-stage-card ${isAct5Done ? 'status-completed' : (isAct5InProgress ? 'status-in-progress' : 'status-not-started')}`}>
+              <div className="activity-stage-header">
+                <div className="activity-stage-top-row">
+                  <span className="activity-num-badge">Aktivitas 05</span>
+                  <span className={`activity-status-badge ${isAct5Done ? 'badge-completed' : (isAct5InProgress ? 'badge-in-progress' : 'badge-not-started')}`}>
+                    <span className="status-dot"></span>
+                    {isAct5Done ? '✓ Selesai Diperiksa' : (isAct5InProgress ? '🟡 Sedang Dikerjakan' : '⚪ Belum Dimulai')}
+                  </span>
                 </div>
-              )}
+                <h4 className="activity-stage-title">
+                  <span>✍️</span> Refleksi Analisis Peran pH dalam Kehidupan &amp; Sains
+                </h4>
+                <div className="activity-instruction-box">
+                  <strong>📌 Instruksi Pengerjaan:</strong> Tuliskan pemikiran dan analisis Anda (minimal 1 kalimat lengkap, minimal 10 karakter) mengenai pentingnya pengukuran dan pengendalian pH dalam kehidupan sehari-hari, industri pangan, atau kesehatan tubuh. Kemudian klik tombol <strong>"Simpan &amp; Selesaikan Refleksi"</strong> untuk menyelesaikan seluruh tahapan modul.
+                </div>
+              </div>
+
+              <div className="refleksi-box" style={{ background: 'transparent', padding: 0, border: 'none' }}>
+                <p className="refleksi-q" style={{ marginTop: 0 }}>
+                  "Mengapa pengukuran dan pengendalian pH sangat penting dalam kehidupan sehari-hari, industri pangan, dan kesehatan tubuh manusia?"
+                </p>
+
+                <textarea
+                  className="refleksi-textarea"
+                  rows="4"
+                  placeholder="Tuliskan analisis dan pemikiran Anda di sini berdasarkan materi yang telah dipelajari..."
+                  value={refleksiText}
+                  onChange={(e) => {
+                    setRefleksiText(e.target.value);
+                    simpanAktivitasKeStorage({ refleksiText: e.target.value });
+                  }}
+                />
+
+                <div className="activity-stage-footer">
+                  <button
+                    type="button"
+                    className="btn btn-hero-primary"
+                    onClick={handleSaveRefleksi}
+                  >
+                    {refleksiSaved ? '✓ Simpan Ulang Refleksi' : 'Simpan & Selesaikan Refleksi'}
+                  </button>
+
+                  {refleksiSaved && (
+                    <div className="activity-feedback-alert fb-success" style={{ marginTop: '0.75rem' }}>
+                      <strong>✓ Aktivitas 05 Tuntas Diperiksa &amp; Tersimpan!</strong>
+                      <p style={{ margin: '0.25rem 0 0 0' }}>
+                        <strong>Poin Kunci Refleksi Guru:</strong> Pengendalian pH esensial karena sebagian besar proses biokimia enzimatik tubuh hanya aktif pada rentang pH sempit, pH menentukan ketersediaan nutrisi tanah pertanian, serta menjaga keamanan pangan dari pertumbuhan bakteri berbahaya.
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
           </section>
 
@@ -1562,63 +1910,85 @@ export default function Modul01({
           </section>
 
           {/* ==================================================================
-              PINTASAN & JEMBATAN SIMULASI LAB VIRTUAL MODUL 01
+              GERBANG AKSES SIMULASI LAB VIRTUAL MODUL 01
               ================================================================== */}
-          <section id="lab-portal" className="content-card-section lab-bridge-card" aria-labelledby="h-lab-portal">
+          <section id="lab-portal" className={`content-card-section simulation-gatekeeper-card ${isSimulasiUnlocked ? 'is-unlocked' : 'is-locked'}`} aria-labelledby="h-lab-portal">
             <div className="section-badge-row">
               <span className="sec-badge">PRAKTIKUM VIRTUAL</span>
               <span className="sec-subbadge">PhET pH Scale: Basics</span>
             </div>
 
-            <div className="lab-bridge-content">
-              <div className="lab-bridge-icon" aria-hidden="true">🔬</div>
-              <div className="lab-bridge-text">
-                <h2 id="h-lab-portal" className="lab-bridge-title">
-                  Simulasi Lab Virtual: Asam Basa dan Indikator
-                </h2>
-                <p className="lab-bridge-desc">
-                  Setelah mempelajari seluruh teori konsep dasar asam basa dan indikator di atas, silakan lanjutkan ke <strong>Simulasi Laboratorium Virtual (Halaman Selanjutnya)</strong>. Di laboratorium virtual tersebut, Anda akan membuktikan teori secara interaktif melalui simulasi PhET pH Scale: Basics, menguji pengaruh pengenceran air, dan menyelesaikan <strong>Uji Pemahaman (5 Soal)</strong> yang disediakan tepat setelah kegiatan simulasi virtual lab.
-                </p>
-
-                <div className="lab-bridge-actions" style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'center' }}>
-                  {isMateriTuntas ? (
-                    <button
-                      type="button"
-                      className="btn btn-hero-primary btn-launch-lab-blue"
-                      onClick={handleLanjutKeSimulasi}
-                    >
-                      <span aria-hidden="true">🚀</span> Lanjut ke Tahap 2: Mengerjakan Simulasi →
-                    </button>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        className="btn btn-outline"
-                        style={{ background: '#22c55e', color: '#fff', borderColor: '#22c55e', fontWeight: 600 }}
-                        onClick={handleTandaiSelesai}
-                      >
-                        <span aria-hidden="true">✓</span> Tandai Materi Selesai Dibaca
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-secondary"
-                        disabled
-                        style={{ opacity: 0.6, cursor: 'not-allowed' }}
-                        title="Selesaikan membaca materi untuk membuka tombol simulasi"
-                      >
-                        <span>🔒 Tahap 2 Simulasi Terkunci ({progressPercentage}% dibaca)</span>
-                      </button>
-                    </>
-                  )}
-                  <button
-                    type="button"
-                    className="btn btn-outline"
-                    onClick={() => scrollToSection('glosarium')}
-                  >
-                    <span aria-hidden="true">📚</span> Glosarium &amp; Referensi ↓
-                  </button>
-                </div>
+            <div className="gatekeeper-header-row">
+              <div className="gatekeeper-icon-box" aria-hidden="true">
+                {isSimulasiUnlocked ? '🔓' : '🔒'}
               </div>
+              <div className="gatekeeper-title-wrap">
+                <h3 id="h-lab-portal">
+                  {isSimulasiUnlocked ? 'Tahap 2: Simulasi Lab Virtual Siap Diakses' : 'Tahap 2: Simulasi PhET Masih Terkunci'}
+                </h3>
+                <p>
+                  {isSimulasiUnlocked
+                    ? 'Selamat! Seluruh 5 aktivitas pembelajaran wajib pada Modul 01 telah tuntas diselesaikan dan diperiksa. Anda sekarang memiliki izin penuh untuk memulai eksperimen virtual PhET pH Scale: Basics dan menyelesaikan Uji Pemahaman (5 Soal) di laboratorium virtual.'
+                    : 'Untuk memastikan pemahaman konsep sebelum memulai simulasi laboratorium virtual, Anda harus menyelesaikan seluruh aktivitas pembelajaran wajib pada modul ini dan memastikan jawabannya telah diperiksa.'}
+                </p>
+              </div>
+            </div>
+
+            {/* Checklist Aktivitas */}
+            <div className="gatekeeper-checklist-box">
+              <div className="checklist-title">
+                Status Kelengkapan Aktivitas Pembelajaran Wajib ({completedActivitiesCount} dari {totalActivities} Selesai):
+              </div>
+              <ul className="checklist-items-list">
+                {activitiesList.map((act) => (
+                  <li key={act.id} className={`checklist-item-row ${act.isDone ? 'is-done' : 'is-pending'}`}>
+                    <span>
+                      {act.isDone ? '✓' : '⏳'} <strong>{act.num}:</strong> {act.name}
+                    </span>
+                    {act.isDone ? (
+                      <span className="activity-status-badge badge-completed">
+                        <span className="status-dot"></span> Selesai Diperiksa
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        className="btn-tracker-jump"
+                        onClick={() => scrollToActivity(act.id)}
+                      >
+                        Buka &amp; Kerjakan →
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="gatekeeper-actions-row">
+              {isSimulasiUnlocked ? (
+                <button
+                  type="button"
+                  className="btn-launch-sim-unlocked"
+                  onClick={handleLanjutKeSimulasi}
+                >
+                  <span aria-hidden="true">🚀</span> Lanjut ke Tahap 2: Mengerjakan Simulasi PhET →
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="btn-launch-sim-locked"
+                  disabled
+                  title="Selesaikan seluruh 5 aktivitas wajib di atas untuk membuka simulasi"
+                >
+                  <span aria-hidden="true">🔒</span> Tahap 2 Simulasi Terkunci ({completedActivitiesCount}/{totalActivities} Aktivitas Selesai)
+                </button>
+              )}
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={() => scrollToSection('glosarium')}
+              >
+                <span aria-hidden="true">📚</span> Glosarium &amp; Referensi ↓
+              </button>
             </div>
           </section>
 

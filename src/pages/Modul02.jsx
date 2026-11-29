@@ -6,7 +6,8 @@ import {
   tabelKaKbData,
   referensiModul02
 } from '../data/modul02Data';
-import { markModuleCompleted } from '../utils/storage';
+import { saveLocalModuleActivities, getLocalModuleActivities } from '../utils/storage';
+import { saveModuleActivitiesToFirestore, getModuleActivitiesFromFirestore } from '../firebase';
 
 /**
  * Halaman Materi Lengkap Modul 02: Kekuatan Asam Basa dan Perhitungan pH
@@ -16,9 +17,12 @@ export default function Modul02({
   onNavigate, 
   completedModules = [], 
   onModuleCompleted,
+  currentUser,
   sequentialProgress,
   onCompleteStage 
 }) {
+  const activeUid = currentUser?.uid || 'guest';
+
   // State Navigasi Section & Progress
   const [activeSection, setActiveSection] = useState('materi-1');
   const [completedSections, setCompletedSections] = useState({
@@ -34,53 +38,151 @@ export default function Modul02({
     'referensi': false
   });
 
-  // State Visualisasi Molekuler (Materi 1)
+  // State Aktivitas 01: Visualisasi Molekuler (Materi 01/02)
   const [activeMoleculeTab, setActiveMoleculeTab] = useState('hcl'); // 'hcl' | 'ch3cooh' | 'naoh' | 'nh3'
+  const [act1Answer, setAct1Answer] = useState(null);
+  const [act1Feedback, setAct1Feedback] = useState(null);
 
-  // State Kalkulator Derajat Ionisasi (Materi 2)
+  // State Aktivitas 02: Kalkulator & Uji Derajat Ionisasi (Materi 02)
   const [calcMolAwal, setCalcMolAwal] = useState(0.2);
   const [calcMolTerion, setCalcMolTerion] = useState(0.02);
+  const [act2Answer, setAct2Answer] = useState(null);
+  const [act2Feedback, setAct2Feedback] = useState(null);
 
-  // State Visualisasi pH Slider (Materi 4)
+  // State Aktivitas 03: Visualisasi Skala pH & Latihan Kw (Materi 04)
   const [sliderPh, setSliderPh] = useState(3.0);
+  const [act3Answer, setAct3Answer] = useState(null);
+  const [act3Feedback, setAct3Feedback] = useState(null);
 
-  // State Simulasi Daya Hantar Listrik (Materi 7)
+  // State Aktivitas 04: Simulasi Daya Hantar Listrik (Materi 07)
   const [ujiElektrolitZat, setUjiElektrolitZat] = useState('hcl');
+  const [act4Answer, setAct4Answer] = useState(null);
+  const [act4Feedback, setAct4Feedback] = useState(null);
+
+  // 1. Pulihkan data aktivitas terisolasi per-UID siswa saat komponen dimount atau user berganti
+  useEffect(() => {
+    const applyActivities = (d) => {
+      if (!d) return;
+      if (d.activeMoleculeTab) setActiveMoleculeTab(d.activeMoleculeTab);
+      if (d.act1Answer !== undefined) setAct1Answer(d.act1Answer);
+      if (d.act1Feedback !== undefined) setAct1Feedback(d.act1Feedback);
+      if (typeof d.calcMolAwal === 'number') setCalcMolAwal(d.calcMolAwal);
+      if (typeof d.calcMolTerion === 'number') setCalcMolTerion(d.calcMolTerion);
+      if (d.act2Answer !== undefined) setAct2Answer(d.act2Answer);
+      if (d.act2Feedback !== undefined) setAct2Feedback(d.act2Feedback);
+      if (typeof d.sliderPh === 'number' || typeof d.sliderPh === 'string') setSliderPh(d.sliderPh);
+      if (d.act3Answer !== undefined) setAct3Answer(d.act3Answer);
+      if (d.act3Feedback !== undefined) setAct3Feedback(d.act3Feedback);
+      if (d.ujiElektrolitZat) setUjiElektrolitZat(d.ujiElektrolitZat);
+      if (d.act4Answer !== undefined) setAct4Answer(d.act4Answer);
+      if (d.act4Feedback !== undefined) setAct4Feedback(d.act4Feedback);
+    };
+
+    // Reset ke kondisi awal bersih
+    setActiveMoleculeTab('hcl');
+    setAct1Answer(null);
+    setAct1Feedback(null);
+    setCalcMolAwal(0.2);
+    setCalcMolTerion(0.02);
+    setAct2Answer(null);
+    setAct2Feedback(null);
+    setSliderPh(3.0);
+    setAct3Answer(null);
+    setAct3Feedback(null);
+    setUjiElektrolitZat('hcl');
+    setAct4Answer(null);
+    setAct4Feedback(null);
+
+    // Cek cache lokal per-UID
+    const localData = getLocalModuleActivities(activeUid, 2);
+    if (localData) {
+      applyActivities(localData);
+    }
+
+    // Sinkronkan data remote dari Firestore jika tersedia
+    if (activeUid && activeUid !== 'guest') {
+      getModuleActivitiesFromFirestore(activeUid, 2).then((remoteData) => {
+        if (remoteData) {
+          applyActivities(remoteData);
+          saveLocalModuleActivities(activeUid, 2, remoteData);
+        }
+      });
+    }
+  }, [activeUid]);
+
+  // Helper simpan aktivitas ke localStorage terisolasi per-UID & Firestore
+  const simpanAktivitasKeStorage = (overrides = {}) => {
+    try {
+      const payload = {
+        activeMoleculeTab,
+        act1Answer,
+        act1Feedback,
+        calcMolAwal,
+        calcMolTerion,
+        act2Answer,
+        act2Feedback,
+        sliderPh,
+        act3Answer,
+        act3Feedback,
+        ujiElektrolitZat,
+        act4Answer,
+        act4Feedback,
+        ...overrides
+      };
+      saveLocalModuleActivities(activeUid, 2, payload);
+      if (activeUid && activeUid !== 'guest') {
+        saveModuleActivitiesToFirestore(activeUid, 2, payload);
+      }
+    } catch (e) {
+      console.warn('Gagal menyimpan aktivitas Modul 02:', e);
+    }
+  };
+
+  // Status evaluasi kelengkapan 4 Aktivitas Wajib Modul 02
+  const isAct1Done = act1Feedback !== null;
+  const isAct1InProgress = !isAct1Done && (act1Answer !== null || activeMoleculeTab !== 'hcl');
+
+  const isAct2Done = act2Feedback !== null;
+  const isAct2InProgress = !isAct2Done && (act2Answer !== null || calcMolAwal !== 0.2 || calcMolTerion !== 0.02);
+
+  const isAct3Done = act3Feedback !== null;
+  const isAct3InProgress = !isAct3Done && (act3Answer !== null || sliderPh !== 3.0);
+
+  const isAct4Done = act4Feedback !== null;
+  const isAct4InProgress = !isAct4Done && (act4Answer !== null || ujiElektrolitZat !== 'hcl');
+
+  const totalActivities = 4;
+  const completedActivitiesCount = [isAct1Done, isAct2Done, isAct3Done, isAct4Done].filter(Boolean).length;
+  const activitiesProgressPct = Math.round((completedActivitiesCount / totalActivities) * 100);
+  const isAllActivitiesDone = completedActivitiesCount === totalActivities;
+
+  // Gerbang Simulasi: Terbuka HANYA jika seluruh aktivitas telah selesai diperiksa
+  const isSimulasiUnlocked = isAllActivitiesDone || Boolean(sequentialProgress?.stages?.[2]?.materi);
+
+  // Sinkronkan penyelesaian materi ke sistem sekuensial saat seluruh aktivitas tuntas
+  useEffect(() => {
+    if (isAllActivitiesDone && onCompleteStage) {
+      onCompleteStage(2, 'materi');
+    }
+  }, [isAllActivitiesDone]);
+
+  // Daftar aktivitas untuk pelacakan alur
+  const activitiesList = [
+    { id: 'act-1', num: 'Aktivitas 01', name: 'Analisis Partikel Molekuler', isDone: isAct1Done, isInProgress: isAct1InProgress },
+    { id: 'act-2', num: 'Aktivitas 02', name: 'Uji Derajat Ionisasi (α)', isDone: isAct2Done, isInProgress: isAct2InProgress },
+    { id: 'act-3', num: 'Aktivitas 03', name: 'Eksplorasi Skala pH & Kw', isDone: isAct3Done, isInProgress: isAct3InProgress },
+    { id: 'act-4', num: 'Aktivitas 04', name: 'Uji Daya Hantar Listrik', isDone: isAct4Done, isInProgress: isAct4InProgress }
+  ];
+  const firstIncompleteAct = activitiesList.find(a => !a.isDone);
 
   // Hitung persentase progres membaca
   const sectionKeys = ['materi-1', 'materi-2', 'materi-3', 'materi-4', 'materi-5', 'materi-6', 'materi-7', 'rangkuman', 'lab-portal', 'referensi'];
   const completedCount = Object.values(completedSections).filter(Boolean).length;
   const progressPercentage = Math.round((completedCount / sectionKeys.length) * 100);
 
-  // State penyelesaian materi bertahap (Sequential Learning)
-  const [isMateriMarkedDone, setIsMateriMarkedDone] = useState(
-    () => Boolean(sequentialProgress?.stages?.[2]?.materi)
-  );
-  
-  const isMateriTuntas = isMateriMarkedDone || progressPercentage >= 75 || Boolean(sequentialProgress?.stages?.[2]?.materi);
-
-  const handleTandaiSelesai = () => {
-    setIsMateriMarkedDone(true);
-    setCompletedSections({
-      'materi-1': true,
-      'materi-2': true,
-      'materi-3': true,
-      'materi-4': true,
-      'materi-5': true,
-      'materi-6': true,
-      'materi-7': true,
-      'rangkuman': true,
-      'lab-portal': true,
-      'referensi': true
-    });
-    if (onCompleteStage) {
-      onCompleteStage(2, 'materi');
-    }
-  };
-
   const handleLanjutKeSimulasi = () => {
-    if (!isMateriTuntas) {
-      alert('Selesaikan membaca materi modul terlebih dahulu atau tekan tombol "Tandai Materi Selesai Dibaca".');
+    if (!isSimulasiUnlocked) {
+      alert(`Tahap Simulasi PhET masih terkunci! Anda wajib menyelesaikan seluruh 4 aktivitas pembelajaran pada Modul 02 dan memastikan jawabannya telah diperiksa (${completedActivitiesCount}/${totalActivities} Selesai).`);
       return;
     }
     if (onCompleteStage) {
@@ -91,6 +193,42 @@ export default function Modul02({
     } else {
       window.location.hash = '#virtual-lab-2';
     }
+  };
+
+  const scrollToActivity = (actId) => {
+    const el = document.getElementById(actId);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  };
+
+  // Handlers evaluasi aktivitas
+  const handleSelectAct1 = (opt) => {
+    setAct1Answer(opt.id);
+    setAct1Feedback(opt);
+    setCompletedSections((prev) => ({ ...prev, 'materi-1': true }));
+    simpanAktivitasKeStorage({ act1Answer: opt.id, act1Feedback: opt });
+  };
+
+  const handleSelectAct2 = (opt) => {
+    setAct2Answer(opt.id);
+    setAct2Feedback(opt);
+    setCompletedSections((prev) => ({ ...prev, 'materi-2': true }));
+    simpanAktivitasKeStorage({ act2Answer: opt.id, act2Feedback: opt });
+  };
+
+  const handleSelectAct3 = (opt) => {
+    setAct3Answer(opt.id);
+    setAct3Feedback(opt);
+    setCompletedSections((prev) => ({ ...prev, 'materi-4': true }));
+    simpanAktivitasKeStorage({ act3Answer: opt.id, act3Feedback: opt });
+  };
+
+  const handleSelectAct4 = (opt) => {
+    setAct4Answer(opt.id);
+    setAct4Feedback(opt);
+    setCompletedSections((prev) => ({ ...prev, 'materi-7': true }));
+    simpanAktivitasKeStorage({ act4Answer: opt.id, act4Feedback: opt });
   };
 
   // Observer untuk scroll tracking
@@ -252,17 +390,17 @@ export default function Modul02({
                 gap: '0.75rem',
                 padding: '0.75rem 1rem',
                 borderRadius: '12px',
-                background: isMateriTuntas ? 'rgba(34, 197, 94, 0.15)' : 'rgba(56, 189, 248, 0.15)',
-                border: isMateriTuntas ? '1px solid #22c55e' : '1px solid var(--color-primary, #38bdf8)'
+                background: isAllActivitiesDone ? 'rgba(34, 197, 94, 0.15)' : 'rgba(56, 189, 248, 0.15)',
+                border: isAllActivitiesDone ? '1px solid #22c55e' : '1px solid var(--color-primary, #38bdf8)'
               }}
             >
-              <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: isMateriTuntas ? '#22c55e' : 'var(--color-primary, #38bdf8)', color: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold', fontSize: '0.85rem' }}>
-                {isMateriTuntas ? '✓' : '1'}
+              <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: isAllActivitiesDone ? '#22c55e' : 'var(--color-primary, #38bdf8)', color: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold', fontSize: '0.85rem' }}>
+                {isAllActivitiesDone ? '✓' : '1'}
               </div>
               <div>
                 <strong style={{ display: 'block', fontSize: '0.875rem', color: 'var(--color-text-primary, #f8fafc)' }}>Tahap 1: Membaca Materi</strong>
-                <small style={{ color: isMateriTuntas ? '#22c55e' : 'var(--color-primary, #38bdf8)', fontSize: '0.75rem' }}>
-                  {isMateriTuntas ? 'Selesai Dibaca ✓' : `Sedang Dibaca (${progressPercentage}%)`}
+                <small style={{ color: isAllActivitiesDone ? '#22c55e' : 'var(--color-primary, #38bdf8)', fontSize: '0.75rem' }}>
+                  {isAllActivitiesDone ? 'Seluruh Aktivitas Selesai ✓' : `Aktivitas Selesai (${completedActivitiesCount}/${totalActivities})`}
                 </small>
               </div>
             </div>
@@ -275,21 +413,21 @@ export default function Modul02({
                 gap: '0.75rem',
                 padding: '0.75rem 1rem',
                 borderRadius: '12px',
-                background: isMateriTuntas ? 'rgba(56, 189, 248, 0.1)' : 'rgba(255, 255, 255, 0.03)',
-                border: isMateriTuntas ? '1px solid rgba(56, 189, 248, 0.3)' : '1px solid var(--color-border, #334155)',
-                cursor: isMateriTuntas ? 'pointer' : 'not-allowed',
-                opacity: isMateriTuntas ? 1 : 0.65
+                background: isSimulasiUnlocked ? 'rgba(56, 189, 248, 0.1)' : 'rgba(255, 255, 255, 0.03)',
+                border: isSimulasiUnlocked ? '1px solid rgba(56, 189, 248, 0.3)' : '1px solid var(--color-border, #334155)',
+                cursor: isSimulasiUnlocked ? 'pointer' : 'not-allowed',
+                opacity: isSimulasiUnlocked ? 1 : 0.65
               }}
-              onClick={() => isMateriTuntas && handleLanjutKeSimulasi()}
-              title={isMateriTuntas ? 'Klik untuk menuju simulasi PhET' : 'Selesaikan membaca materi terlebih dahulu'}
+              onClick={() => isSimulasiUnlocked && handleLanjutKeSimulasi()}
+              title={isSimulasiUnlocked ? 'Klik untuk menuju simulasi PhET' : 'Selesaikan seluruh 4 aktivitas pembelajaran wajib terlebih dahulu'}
             >
-              <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: isMateriTuntas ? 'rgba(56, 189, 248, 0.2)' : 'rgba(255, 255, 255, 0.1)', color: isMateriTuntas ? 'var(--color-primary, #38bdf8)' : 'var(--color-text-muted, #94a3b8)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold', fontSize: '0.85rem' }}>
-                {isMateriTuntas ? '▶' : '🔒'}
+              <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: isSimulasiUnlocked ? 'rgba(56, 189, 248, 0.2)' : 'rgba(255, 255, 255, 0.1)', color: isSimulasiUnlocked ? 'var(--color-primary, #38bdf8)' : 'var(--color-text-muted, #94a3b8)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold', fontSize: '0.85rem' }}>
+                {isSimulasiUnlocked ? '▶' : '🔒'}
               </div>
               <div>
                 <strong style={{ display: 'block', fontSize: '0.875rem', color: 'var(--color-text-primary, #f8fafc)' }}>Tahap 2: Simulasi PhET</strong>
-                <small style={{ color: isMateriTuntas ? 'var(--color-primary, #38bdf8)' : 'var(--color-text-muted, #94a3b8)', fontSize: '0.75rem' }}>
-                  {isMateriTuntas ? 'Siap Dikerjakan →' : 'Terkunci (Selesaikan Materi)'}
+                <small style={{ color: isSimulasiUnlocked ? 'var(--color-primary, #38bdf8)' : 'var(--color-text-muted, #94a3b8)', fontSize: '0.75rem' }}>
+                  {isSimulasiUnlocked ? 'Siap Dikerjakan →' : 'Terkunci (Selesaikan Aktivitas)'}
                 </small>
               </div>
             </div>
@@ -401,9 +539,11 @@ export default function Modul02({
               <button
                 type="button"
                 className="btn-toc-jump-lab"
-                onClick={() => onNavigate && onNavigate('virtual-lab-2')}
+                disabled={!isSimulasiUnlocked}
+                style={{ opacity: isSimulasiUnlocked ? 1 : 0.5, cursor: isSimulasiUnlocked ? 'pointer' : 'not-allowed' }}
+                onClick={() => isSimulasiUnlocked && handleLanjutKeSimulasi()}
               >
-                🔬 Jalankan Lab Virtual →
+                {isSimulasiUnlocked ? '🔬 Jalankan Lab Virtual →' : '🔒 Simulasi Terkunci'}
               </button>
             </div>
           </div>
@@ -411,6 +551,79 @@ export default function Modul02({
 
         {/* Kolom Kanan: 7 Bagian Materi Lengkap */}
         <main className="modul-content-main">
+          {/* ====================================================================
+              BANNER ALUR & PROGRES AKTIVITAS PEMBELAJARAN WAJIB
+              ==================================================================== */}
+          <div className="module-activity-tracker-banner" id="aktivitas-tracker">
+            <div className="tracker-header-row">
+              <div className="tracker-title-wrap">
+                <div className="tracker-icon-badge" aria-hidden="true">📋</div>
+                <div>
+                  <h3>Tahapan Aktivitas Pembelajaran Wajib Modul 02</h3>
+                  <p>Selesaikan dan periksa seluruh 4 aktivitas berikut untuk membuka akses ke Simulasi PhET</p>
+                </div>
+              </div>
+              <div className={`tracker-stat-pill ${isAllActivitiesDone ? 'is-complete' : ''}`}>
+                <span>{isAllActivitiesDone ? '✓ Seluruh Aktivitas Selesai' : `${completedActivitiesCount} dari ${totalActivities} Selesai`}</span>
+                <strong>({activitiesProgressPct}%)</strong>
+              </div>
+            </div>
+
+            <div className="tracker-progress-track" role="progressbar" aria-valuenow={activitiesProgressPct} aria-valuemin="0" aria-valuemax="100">
+              <div className="tracker-progress-fill" style={{ width: `${activitiesProgressPct}%` }}></div>
+            </div>
+
+            <div className="tracker-steps-grid">
+              {activitiesList.map((act) => (
+                <div 
+                  key={act.id}
+                  className={`tracker-step-item ${act.isDone ? 'is-completed' : (act.isInProgress ? 'is-in-progress' : '')}`}
+                  onClick={() => scrollToActivity(act.id)}
+                >
+                  <div className="tracker-step-left">
+                    <span className="tracker-step-num">{act.num}</span>
+                    <span className="tracker-step-name">{act.name}</span>
+                  </div>
+                  <span className={`activity-status-badge ${act.isDone ? 'badge-completed' : (act.isInProgress ? 'badge-in-progress' : 'badge-not-started')}`}>
+                    <span className="status-dot"></span>
+                    {act.isDone ? 'Selesai' : (act.isInProgress ? 'Dikerjakan' : 'Belum')}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            {/* Baris Informasi Status */}
+            {!isAllActivitiesDone ? (
+              <div className="tracker-alert-notice notice-locked">
+                <div>
+                  <strong>🔒 Tahap Simulasi PhET Terkunci:</strong> Anda masih memiliki {totalActivities - completedActivitiesCount} aktivitas yang belum diselesaikan dan diperiksa.
+                </div>
+                {firstIncompleteAct && (
+                  <button 
+                    type="button" 
+                    className="btn-tracker-jump"
+                    onClick={() => scrollToActivity(firstIncompleteAct.id)}
+                  >
+                    Lompat ke {firstIncompleteAct.num} ↓
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="tracker-alert-notice notice-unlocked">
+                <div>
+                  <strong>🎉 Seluruh Aktivitas Selesai Diperiksa!</strong> Anda sekarang dapat mengakses Tahap 2: Simulasi PhET di laboratorium virtual.
+                </div>
+                <button 
+                  type="button" 
+                  className="btn-tracker-jump"
+                  style={{ background: '#10B981', color: '#fff' }}
+                  onClick={handleLanjutKeSimulasi}
+                >
+                  Buka Simulasi PhET Sekarang →
+                </button>
+              </div>
+            )}
+          </div>
           {/* ==================================================================
               MATERI 1: KONSEP DASAR KEKUATAN ASAM DAN BASA
               ================================================================== */}
@@ -450,42 +663,67 @@ export default function Modul02({
                 </div>
               </div>
 
-              {/* Visualisasi Molekuler Interaktif Partikel */}
-              <div className="interactive-widget-box mt-4">
-                <div className="widget-header">
-                  <span className="widget-icon" aria-hidden="true">🔬</span>
-                  <div>
-                    <h4>Visualisasi Molekuler Partikel dalam Air</h4>
-                    <p>Bandingkan jumlah molekul utuh dan ion bebas yang dihasilkan asam/basa kuat vs lemah:</p>
+              {/* AKTIVITAS 01: VISUALISASI MOLEKULER PARTIKEL (AKTIVITAS PEMBELAJARAN WAJIB) */}
+              <div 
+                className={`activity-stage-card mt-4 ${isAct1Done ? 'status-completed' : (isAct1InProgress ? 'status-in-progress' : 'status-not-started')}`}
+                id="act-1"
+              >
+                <div className="activity-stage-header">
+                  <div className="activity-stage-left">
+                    <span className="activity-stage-pill">AKTIVITAS 01</span>
+                    <h3 className="activity-stage-title">Analisis Visualisasi Molekuler Partikel dalam Air</h3>
                   </div>
+                  <span className={`activity-status-badge ${isAct1Done ? 'badge-completed' : (isAct1InProgress ? 'badge-in-progress' : 'badge-not-started')}`}>
+                    <span className="status-dot"></span>
+                    {isAct1Done ? 'Selesai Diperiksa ✓' : (isAct1InProgress ? 'Sedang Dikerjakan' : 'Belum Dimulai')}
+                  </span>
+                </div>
+
+                <div className="activity-instruction-box">
+                  <strong>🎯 Instruksi Pembelajaran:</strong>
+                  <p>
+                    Klik tab molekul di bawah untuk membandingkan jumlah partikel ion bebas dan molekul utuh pada asam/basa kuat vs lemah. Setelah mengamati, jawab pertanyaan analisis di bagian bawah kartu untuk memvalidasi pemahaman Anda.
+                  </p>
                 </div>
 
                 <div className="molecule-tabs-row">
                   <button
                     type="button"
                     className={`btn-tab-molecule ${activeMoleculeTab === 'hcl' ? 'active' : ''}`}
-                    onClick={() => setActiveMoleculeTab('hcl')}
+                    onClick={() => {
+                      setActiveMoleculeTab('hcl');
+                      simpanAktivitasKeStorage({ activeMoleculeTab: 'hcl' });
+                    }}
                   >
                     HCl (Asam Kuat)
                   </button>
                   <button
                     type="button"
                     className={`btn-tab-molecule ${activeMoleculeTab === 'ch3cooh' ? 'active' : ''}`}
-                    onClick={() => setActiveMoleculeTab('ch3cooh')}
+                    onClick={() => {
+                      setActiveMoleculeTab('ch3cooh');
+                      simpanAktivitasKeStorage({ activeMoleculeTab: 'ch3cooh' });
+                    }}
                   >
                     CH₃COOH (Asam Lemah)
                   </button>
                   <button
                     type="button"
                     className={`btn-tab-molecule ${activeMoleculeTab === 'naoh' ? 'active' : ''}`}
-                    onClick={() => setActiveMoleculeTab('naoh')}
+                    onClick={() => {
+                      setActiveMoleculeTab('naoh');
+                      simpanAktivitasKeStorage({ activeMoleculeTab: 'naoh' });
+                    }}
                   >
                     NaOH (Basa Kuat)
                   </button>
                   <button
                     type="button"
                     className={`btn-tab-molecule ${activeMoleculeTab === 'nh3' ? 'active' : ''}`}
-                    onClick={() => setActiveMoleculeTab('nh3')}
+                    onClick={() => {
+                      setActiveMoleculeTab('nh3');
+                      simpanAktivitasKeStorage({ activeMoleculeTab: 'nh3' });
+                    }}
                   >
                     NH₃ (Basa Lemah)
                   </button>
@@ -563,6 +801,108 @@ export default function Modul02({
                     </div>
                   )}
                 </div>
+
+                {/* Bagian Soal Evaluasi Aktivitas 01 */}
+                <div className="activity-eval-section mt-4" style={{ background: 'rgba(255, 255, 255, 0.03)', padding: '1.25rem', borderRadius: '12px', border: '1px solid var(--color-border, #334155)' }}>
+                  <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--color-primary, #38bdf8)', textTransform: 'uppercase' }}>
+                    Pertanyaan Analisis Aktivitas 01
+                  </span>
+                  <p style={{ marginTop: '0.5rem', fontWeight: 600, color: 'var(--color-text-primary, #f8fafc)' }}>
+                    Berdasarkan visualisasi molekuler di atas, manakah kesimpulan yang paling tepat mengenai perbedaan keadaan partikel HCl (asam kuat) dan CH₃COOH (asam lemah) dalam air?
+                  </p>
+
+                  <div style={{ display: 'grid', gap: '0.6rem', marginTop: '0.8rem' }}>
+                    {[
+                      {
+                        id: 'a',
+                        text: 'HCl terionisasi sempurna (α ≈ 1) melepaskan ion H⁺ dan Cl⁻ bebas dalam jumlah maksimal, sedangkan CH₃COOH sebagian besar tetap berbentuk molekul netral utuh (α ≈ 0,013).',
+                        benar: true,
+                        alasan: 'Tepat sekali! HCl sebagai asam kuat terurai 100% menjadi ion bebas, sedangkan CH₃COOH sebagai asam lemah hanya terurai sebagian kecil sehingga larutannya didominasi molekul netral.'
+                      },
+                      {
+                        id: 'b',
+                        text: 'HCl dan CH₃COOH sama-sama terurai 100% menjadi ion, tetapi massa molekul HCl lebih berat sehingga lebih asam.',
+                        benar: false,
+                        alasan: 'Kurang tepat. Kekuatan asam ditentukan oleh derajat ionisasinya (α), bukan oleh massa molekul. CH₃COOH hanya terionisasi sebagian kecil (α ≈ 1,3%).'
+                      },
+                      {
+                        id: 'c',
+                        text: 'CH₃COOH tidak dapat larut dalam air sehingga sama sekali tidak ada ion yang terbentuk.',
+                        benar: false,
+                        alasan: 'Keliru. CH₃COOH larut sempurna dalam air membentuk larutan homogen, namun molekulnya hanya sedikit yang terionisasi menjadi ion H⁺ dan CH₃COO⁻.'
+                      }
+                    ].map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => handleSelectAct1(opt)}
+                        style={{
+                          textAlign: 'left',
+                          padding: '0.8rem 1rem',
+                          borderRadius: '10px',
+                          border: act1Answer === opt.id 
+                            ? (opt.benar ? '2px solid #22c55e' : '2px solid #ef4444')
+                            : '1px solid var(--color-border, #334155)',
+                          background: act1Answer === opt.id 
+                            ? (opt.benar ? 'rgba(34, 197, 94, 0.15)' : 'rgba(239, 68, 68, 0.15)')
+                            : 'rgba(255, 255, 255, 0.02)',
+                          color: 'var(--color-text-primary, #f8fafc)',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'flex-start',
+                          gap: '0.75rem',
+                          transition: 'all 0.2s ease'
+                        }}
+                      >
+                        <span style={{ 
+                          width: '24px', 
+                          height: '24px', 
+                          borderRadius: '50%', 
+                          background: act1Answer === opt.id ? (opt.benar ? '#22c55e' : '#ef4444') : 'rgba(255, 255, 255, 0.1)', 
+                          color: act1Answer === opt.id ? '#000' : 'var(--color-text-primary, #f8fafc)',
+                          display: 'flex', 
+                          alignItems: 'center', 
+                          justifyContent: 'center', 
+                          fontWeight: 'bold', 
+                          fontSize: '0.8rem',
+                          flexShrink: 0
+                        }}>
+                          {act1Answer === opt.id ? (opt.benar ? '✓' : '✕') : opt.id.toUpperCase()}
+                        </span>
+                        <span style={{ fontSize: '0.9rem', lineHeight: '1.4' }}>{opt.text}</span>
+                      </button>
+                    ))}
+                  </div>
+
+                  {act1Feedback && (
+                    <div style={{
+                      marginTop: '1rem',
+                      padding: '0.85rem 1rem',
+                      borderRadius: '10px',
+                      background: act1Feedback.benar ? 'rgba(34, 197, 94, 0.12)' : 'rgba(239, 68, 68, 0.12)',
+                      border: act1Feedback.benar ? '1px solid #22c55e' : '1px solid #ef4444',
+                      color: 'var(--color-text-primary, #f8fafc)',
+                      fontSize: '0.9rem'
+                    }}>
+                      <strong>{act1Feedback.benar ? '✅ Jawaban Benar!' : '❌ Evaluasi Jawaban:'}</strong> {act1Feedback.alasan}
+                    </div>
+                  )}
+                </div>
+
+                <div className="activity-stage-footer">
+                  <span className="footer-status-text">
+                    Status: {isAct1Done ? 'Telah diperiksa dan tersimpan di progres belajar' : 'Silakan amati visualisasi dan pilih jawaban'}
+                  </span>
+                  {firstIncompleteAct && firstIncompleteAct.id !== 'act-1' && (
+                    <button 
+                      type="button" 
+                      className="btn-next-stage"
+                      onClick={() => scrollToActivity(firstIncompleteAct.id)}
+                    >
+                      Lanjut ke {firstIncompleteAct.num} →
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           </section>
@@ -619,14 +959,27 @@ export default function Modul02({
                 </div>
               </div>
 
-              {/* Kalkulator Interaktif Derajat Ionisasi */}
-              <div className="interactive-widget-box mt-4">
-                <div className="widget-header">
-                  <span className="widget-icon" aria-hidden="true">🧮</span>
-                  <div>
-                    <h4>Kalkulator Interaktif Derajat Ionisasi (α)</h4>
-                    <p>Ubah nilai mol zat mula-mula dan mol yang terionisasi untuk melihat perubahan derajat ionisasi:</p>
+              {/* AKTIVITAS 02: KALKULATOR & UJI DERAJAT IONISASI (AKTIVITAS PEMBELAJARAN WAJIB) */}
+              <div 
+                className={`activity-stage-card mt-4 ${isAct2Done ? 'status-completed' : (isAct2InProgress ? 'status-in-progress' : 'status-not-started')}`}
+                id="act-2"
+              >
+                <div className="activity-stage-header">
+                  <div className="activity-stage-left">
+                    <span className="activity-stage-pill">AKTIVITAS 02</span>
+                    <h3 className="activity-stage-title">Kalkulator &amp; Uji Derajat Ionisasi (α)</h3>
                   </div>
+                  <span className={`activity-status-badge ${isAct2Done ? 'badge-completed' : (isAct2InProgress ? 'badge-in-progress' : 'badge-not-started')}`}>
+                    <span className="status-dot"></span>
+                    {isAct2Done ? 'Selesai Diperiksa ✓' : (isAct2InProgress ? 'Sedang Dikerjakan' : 'Belum Dimulai')}
+                  </span>
+                </div>
+
+                <div className="activity-instruction-box">
+                  <strong>🎯 Instruksi Pembelajaran:</strong>
+                  <p>
+                    Ubah nilai mol zat mula-mula dan mol yang terionisasi pada formulir di bawah untuk melihat kalkulasi nilai α dan %α secara langsung. Kemudian, selesaikan pertanyaan uji perhitungan untuk mengonfirmasi pemahaman rumus derajat ionisasi.
+                  </p>
                 </div>
 
                 <div className="calc-inputs-grid">
@@ -638,7 +991,11 @@ export default function Modul02({
                       step="0.05"
                       min="0.01"
                       value={calcMolAwal}
-                      onChange={(e) => setCalcMolAwal(e.target.value)}
+                      onChange={(e) => {
+                        const val = parseFloat(e.target.value) || 0;
+                        setCalcMolAwal(val);
+                        simpanAktivitasKeStorage({ calcMolAwal: val });
+                      }}
                       className="calc-input"
                     />
                   </div>
@@ -651,7 +1008,11 @@ export default function Modul02({
                       step="0.01"
                       min="0"
                       value={calcMolTerion}
-                      onChange={(e) => setCalcMolTerion(e.target.value)}
+                      onChange={(e) => {
+                        const val = parseFloat(e.target.value) || 0;
+                        setCalcMolTerion(val);
+                        simpanAktivitasKeStorage({ calcMolTerion: val });
+                      }}
                       className="calc-input"
                     />
                   </div>
@@ -667,6 +1028,108 @@ export default function Modul02({
                     </div>
                   );
                 })()}
+
+                {/* Bagian Soal Evaluasi Aktivitas 02 */}
+                <div className="activity-eval-section mt-4" style={{ background: 'rgba(255, 255, 255, 0.03)', padding: '1.25rem', borderRadius: '12px', border: '1px solid var(--color-border, #334155)' }}>
+                  <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--color-primary, #38bdf8)', textTransform: 'uppercase' }}>
+                    Pertanyaan Pemahaman Aktivitas 02
+                  </span>
+                  <p style={{ marginTop: '0.5rem', fontWeight: 600, color: 'var(--color-text-primary, #f8fafc)' }}>
+                    Jika sebanyak 0,2 mol suatu asam lemah dilarutkan ke dalam air dan menghasilkan 0,02 mol ion H⁺ pada keadaan setimbang, berapakah nilai derajat ionisasi (α) dan persentase ionisasinya?
+                  </p>
+
+                  <div style={{ display: 'grid', gap: '0.6rem', marginTop: '0.8rem' }}>
+                    {[
+                      {
+                        id: 'a',
+                        text: 'α = 0,10 dan %α = 10% (Perhitungan: α = 0,02 / 0,2 = 0,10 → %α = 0,10 × 100% = 10%)',
+                        benar: true,
+                        alasan: 'Tepat sekali! Derajat ionisasi adalah hasil bagi mol terionisasi terhadap mol mula-mula (0,02 / 0,2 = 0,10 atau 10%).'
+                      },
+                      {
+                        id: 'b',
+                        text: 'α = 0,01 dan %α = 1%',
+                        benar: false,
+                        alasan: 'Kurang tepat. Pembagian 0,02 dengan 0,2 menghasilkan 0,10, bukan 0,01.'
+                      },
+                      {
+                        id: 'c',
+                        text: 'α = 1,00 dan %α = 100%',
+                        benar: false,
+                        alasan: 'Keliru. Nilai α = 1 hanya berlaku untuk asam/basa kuat yang terionisasi sempurna 100%.'
+                      }
+                    ].map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => handleSelectAct2(opt)}
+                        style={{
+                          textAlign: 'left',
+                          padding: '0.8rem 1rem',
+                          borderRadius: '10px',
+                          border: act2Answer === opt.id 
+                            ? (opt.benar ? '2px solid #22c55e' : '2px solid #ef4444')
+                            : '1px solid var(--color-border, #334155)',
+                          background: act2Answer === opt.id 
+                            ? (opt.benar ? 'rgba(34, 197, 94, 0.15)' : 'rgba(239, 68, 68, 0.15)')
+                            : 'rgba(255, 255, 255, 0.02)',
+                          color: 'var(--color-text-primary, #f8fafc)',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'flex-start',
+                          gap: '0.75rem',
+                          transition: 'all 0.2s ease'
+                        }}
+                      >
+                        <span style={{ 
+                          width: '24px', 
+                          height: '24px', 
+                          borderRadius: '50%', 
+                          background: act2Answer === opt.id ? (opt.benar ? '#22c55e' : '#ef4444') : 'rgba(255, 255, 255, 0.1)', 
+                          color: act2Answer === opt.id ? '#000' : 'var(--color-text-primary, #f8fafc)',
+                          display: 'flex', 
+                          alignItems: 'center', 
+                          justifyContent: 'center', 
+                          fontWeight: 'bold', 
+                          fontSize: '0.8rem',
+                          flexShrink: 0
+                        }}>
+                          {act2Answer === opt.id ? (opt.benar ? '✓' : '✕') : opt.id.toUpperCase()}
+                        </span>
+                        <span style={{ fontSize: '0.9rem', lineHeight: '1.4' }}>{opt.text}</span>
+                      </button>
+                    ))}
+                  </div>
+
+                  {act2Feedback && (
+                    <div style={{
+                      marginTop: '1rem',
+                      padding: '0.85rem 1rem',
+                      borderRadius: '10px',
+                      background: act2Feedback.benar ? 'rgba(34, 197, 94, 0.12)' : 'rgba(239, 68, 68, 0.12)',
+                      border: act2Feedback.benar ? '1px solid #22c55e' : '1px solid #ef4444',
+                      color: 'var(--color-text-primary, #f8fafc)',
+                      fontSize: '0.9rem'
+                    }}>
+                      <strong>{act2Feedback.benar ? '✅ Jawaban Benar!' : '❌ Evaluasi Jawaban:'}</strong> {act2Feedback.alasan}
+                    </div>
+                  )}
+                </div>
+
+                <div className="activity-stage-footer">
+                  <span className="footer-status-text">
+                    Status: {isAct2Done ? 'Telah diperiksa dan tersimpan di progres belajar' : 'Silakan gunakan kalkulator dan pilih jawaban kuis'}
+                  </span>
+                  {firstIncompleteAct && firstIncompleteAct.id !== 'act-2' && (
+                    <button 
+                      type="button" 
+                      className="btn-next-stage"
+                      onClick={() => scrollToActivity(firstIncompleteAct.id)}
+                    >
+                      Lanjut ke {firstIncompleteAct.num} →
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           </section>
@@ -765,14 +1228,27 @@ export default function Modul02({
                 <div className="formula-display">pH + pOH = 14 &nbsp;⟹&nbsp; pH = 14 − pOH</div>
               </div>
 
-              {/* Slider Visualisasi Skala pH Interaktif */}
-              <div className="interactive-widget-box mt-4">
-                <div className="widget-header">
-                  <span className="widget-icon" aria-hidden="true">🌈</span>
-                  <div>
-                    <h4>Visualisasi Skala pH Interaktif (0 – 14)</h4>
-                    <p>Geser nilai pH untuk mengamati konsentrasi ion [H⁺], ion [OH⁻], dan klasifikasi sifat larutan:</p>
+              {/* AKTIVITAS 03: EKSPLORASI SKALA pH & Kw (AKTIVITAS PEMBELAJARAN WAJIB) */}
+              <div 
+                className={`activity-stage-card mt-4 ${isAct3Done ? 'status-completed' : (isAct3InProgress ? 'status-in-progress' : 'status-not-started')}`}
+                id="act-3"
+              >
+                <div className="activity-stage-header">
+                  <div className="activity-stage-left">
+                    <span className="activity-stage-pill">AKTIVITAS 03</span>
+                    <h3 className="activity-stage-title">Eksplorasi Skala pH &amp; Hubungan [H⁺] dengan [OH⁻]</h3>
                   </div>
+                  <span className={`activity-status-badge ${isAct3Done ? 'badge-completed' : (isAct3InProgress ? 'badge-in-progress' : 'badge-not-started')}`}>
+                    <span className="status-dot"></span>
+                    {isAct3Done ? 'Selesai Diperiksa ✓' : (isAct3InProgress ? 'Sedang Dikerjakan' : 'Belum Dimulai')}
+                  </span>
+                </div>
+
+                <div className="activity-instruction-box">
+                  <strong>🎯 Instruksi Pembelajaran:</strong>
+                  <p>
+                    Geser nilai pH pada slider interaktif di bawah untuk mengamati perubahan konsentrasi ion [H⁺], ion [OH⁻], dan nilai pOH. Kemudian selesaikan pertanyaan evaluasi konsep kesetimbangan air (Kw = 10⁻¹⁴) di bagian bawah.
+                  </p>
                 </div>
 
                 <div className="ph-slider-container">
@@ -790,7 +1266,11 @@ export default function Modul02({
                     max="14"
                     step="0.1"
                     value={sliderPh}
-                    onChange={(e) => setSliderPh(e.target.value)}
+                    onChange={(e) => {
+                      const val = parseFloat(e.target.value);
+                      setSliderPh(val);
+                      simpanAktivitasKeStorage({ sliderPh: val });
+                    }}
                     className="ph-interactive-range"
                   />
 
@@ -822,6 +1302,108 @@ export default function Modul02({
                       </div>
                     );
                   })()}
+                </div>
+
+                {/* Bagian Soal Evaluasi Aktivitas 03 */}
+                <div className="activity-eval-section mt-4" style={{ background: 'rgba(255, 255, 255, 0.03)', padding: '1.25rem', borderRadius: '12px', border: '1px solid var(--color-border, #334155)' }}>
+                  <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--color-primary, #38bdf8)', textTransform: 'uppercase' }}>
+                    Pertanyaan Pemahaman Aktivitas 03
+                  </span>
+                  <p style={{ marginTop: '0.5rem', fontWeight: 600, color: 'var(--color-text-primary, #f8fafc)' }}>
+                    Berdasarkan visualisasi skala pH di atas, jika suatu larutan pembersih lantai memiliki nilai pH = 11,0 pada suhu 25 °C (Kw = 1,0 × 10⁻¹⁴), berapakah konsentrasi ion [OH⁻] dan nilai pOH larutan tersebut?
+                  </p>
+
+                  <div style={{ display: 'grid', gap: '0.6rem', marginTop: '0.8rem' }}>
+                    {[
+                      {
+                        id: 'a',
+                        text: 'pOH = 3,0 dan [OH⁻] = 1,0 × 10⁻³ M (Karena pH + pOH = 14 → pOH = 14 − 11 = 3,0, sehingga [OH⁻] = 10⁻³ M)',
+                        benar: true,
+                        alasan: 'Tepat sekali! Mengingat pH + pOH = 14 pada 25 °C, maka pOH = 14 − 11 = 3,0 dan [OH⁻] = 10⁻pOH = 10⁻³ M.'
+                      },
+                      {
+                        id: 'b',
+                        text: 'pOH = 11,0 dan [OH⁻] = 1,0 × 10⁻¹¹ M',
+                        benar: false,
+                        alasan: 'Kurang tepat. Nilai 11,0 adalah pH larutan, sedangkan pOH dihitung dari 14 − pH = 3,0.'
+                      },
+                      {
+                        id: 'c',
+                        text: 'pOH = 7,0 dan [OH⁻] = 1,0 × 10⁻⁷ M',
+                        benar: false,
+                        alasan: 'Keliru. pH = 7,0 adalah kondisi larutan netral murni, bukan larutan dengan pH 11,0.'
+                      }
+                    ].map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => handleSelectAct3(opt)}
+                        style={{
+                          textAlign: 'left',
+                          padding: '0.8rem 1rem',
+                          borderRadius: '10px',
+                          border: act3Answer === opt.id 
+                            ? (opt.benar ? '2px solid #22c55e' : '2px solid #ef4444')
+                            : '1px solid var(--color-border, #334155)',
+                          background: act3Answer === opt.id 
+                            ? (opt.benar ? 'rgba(34, 197, 94, 0.15)' : 'rgba(239, 68, 68, 0.15)')
+                            : 'rgba(255, 255, 255, 0.02)',
+                          color: 'var(--color-text-primary, #f8fafc)',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'flex-start',
+                          gap: '0.75rem',
+                          transition: 'all 0.2s ease'
+                        }}
+                      >
+                        <span style={{ 
+                          width: '24px', 
+                          height: '24px', 
+                          borderRadius: '50%', 
+                          background: act3Answer === opt.id ? (opt.benar ? '#22c55e' : '#ef4444') : 'rgba(255, 255, 255, 0.1)', 
+                          color: act3Answer === opt.id ? '#000' : 'var(--color-text-primary, #f8fafc)',
+                          display: 'flex', 
+                          alignItems: 'center', 
+                          justifyContent: 'center', 
+                          fontWeight: 'bold', 
+                          fontSize: '0.8rem',
+                          flexShrink: 0
+                        }}>
+                          {act3Answer === opt.id ? (opt.benar ? '✓' : '✕') : opt.id.toUpperCase()}
+                        </span>
+                        <span style={{ fontSize: '0.9rem', lineHeight: '1.4' }}>{opt.text}</span>
+                      </button>
+                    ))}
+                  </div>
+
+                  {act3Feedback && (
+                    <div style={{
+                      marginTop: '1rem',
+                      padding: '0.85rem 1rem',
+                      borderRadius: '10px',
+                      background: act3Feedback.benar ? 'rgba(34, 197, 94, 0.12)' : 'rgba(239, 68, 68, 0.12)',
+                      border: act3Feedback.benar ? '1px solid #22c55e' : '1px solid #ef4444',
+                      color: 'var(--color-text-primary, #f8fafc)',
+                      fontSize: '0.9rem'
+                    }}>
+                      <strong>{act3Feedback.benar ? '✅ Jawaban Benar!' : '❌ Evaluasi Jawaban:'}</strong> {act3Feedback.alasan}
+                    </div>
+                  )}
+                </div>
+
+                <div className="activity-stage-footer">
+                  <span className="footer-status-text">
+                    Status: {isAct3Done ? 'Telah diperiksa dan tersimpan di progres belajar' : 'Silakan gunakan slider pH dan pilih jawaban kuis'}
+                  </span>
+                  {firstIncompleteAct && firstIncompleteAct.id !== 'act-3' && (
+                    <button 
+                      type="button" 
+                      className="btn-next-stage"
+                      onClick={() => scrollToActivity(firstIncompleteAct.id)}
+                    >
+                      Lanjut ke {firstIncompleteAct.num} →
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
@@ -985,35 +1567,57 @@ export default function Modul02({
                 </div>
               </div>
 
-              {/* Uji Virtual Daya Hantar Listrik */}
-              <div className="interactive-widget-box mt-4">
-                <div className="widget-header">
-                  <span className="widget-icon" aria-hidden="true">⚡</span>
-                  <div>
-                    <h4>Simulasi Uji Daya Hantar Listrik Larutan</h4>
-                    <p>Pilih sampel larutan untuk mengamati nyala lampu dan intensitas gelembung pada elektroda:</p>
+              {/* AKTIVITAS 04: UJI DAYA HANTAR LISTRIK (AKTIVITAS PEMBELAJARAN WAJIB) */}
+              <div 
+                className={`activity-stage-card mt-4 ${isAct4Done ? 'status-completed' : (isAct4InProgress ? 'status-in-progress' : 'status-not-started')}`}
+                id="act-4"
+              >
+                <div className="activity-stage-header">
+                  <div className="activity-stage-left">
+                    <span className="activity-stage-pill">AKTIVITAS 04</span>
+                    <h3 className="activity-stage-title">Uji Daya Hantar Listrik Larutan Asam Basa</h3>
                   </div>
+                  <span className={`activity-status-badge ${isAct4Done ? 'badge-completed' : (isAct4InProgress ? 'badge-in-progress' : 'badge-not-started')}`}>
+                    <span className="status-dot"></span>
+                    {isAct4Done ? 'Selesai Diperiksa ✓' : (isAct4InProgress ? 'Sedang Dikerjakan' : 'Belum Dimulai')}
+                  </span>
+                </div>
+
+                <div className="activity-instruction-box">
+                  <strong>🎯 Instruksi Pembelajaran:</strong>
+                  <p>
+                    Pilih sampel larutan (HCl 0,1 M, CH₃COOH 0,1 M, atau Akuades) untuk mengamati nyala lampu dan intensitas pembentukan gelembung gas pada elektroda. Kemudian selesaikan pertanyaan analisis konsep elektrolit di bawah.
+                  </p>
                 </div>
 
                 <div className="circuit-selector-row">
                   <button
                     type="button"
                     className={`btn-circuit-choice ${ujiElektrolitZat === 'hcl' ? 'active' : ''}`}
-                    onClick={() => setUjiElektrolitZat('hcl')}
+                    onClick={() => {
+                      setUjiElektrolitZat('hcl');
+                      simpanAktivitasKeStorage({ ujiElektrolitZat: 'hcl' });
+                    }}
                   >
                     Larutan HCl 0,1 M (Asam Kuat)
                   </button>
                   <button
                     type="button"
                     className={`btn-circuit-choice ${ujiElektrolitZat === 'ch3cooh' ? 'active' : ''}`}
-                    onClick={() => setUjiElektrolitZat('ch3cooh')}
+                    onClick={() => {
+                      setUjiElektrolitZat('ch3cooh');
+                      simpanAktivitasKeStorage({ ujiElektrolitZat: 'ch3cooh' });
+                    }}
                   >
                     Larutan CH₃COOH 0,1 M (Asam Lemah)
                   </button>
                   <button
                     type="button"
                     className={`btn-circuit-choice ${ujiElektrolitZat === 'air' ? 'active' : ''}`}
-                    onClick={() => setUjiElektrolitZat('air')}
+                    onClick={() => {
+                      setUjiElektrolitZat('air');
+                      simpanAktivitasKeStorage({ ujiElektrolitZat: 'air' });
+                    }}
                   >
                     Air Murni / Akuades
                   </button>
@@ -1055,6 +1659,117 @@ export default function Modul02({
                       </div>
                     )}
                   </div>
+                </div>
+
+                {/* Bagian Soal Evaluasi Aktivitas 04 */}
+                <div className="activity-eval-section mt-4" style={{ background: 'rgba(255, 255, 255, 0.03)', padding: '1.25rem', borderRadius: '12px', border: '1px solid var(--color-border, #334155)' }}>
+                  <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--color-primary, #38bdf8)', textTransform: 'uppercase' }}>
+                    Pertanyaan Pemahaman Aktivitas 04
+                  </span>
+                  <p style={{ marginTop: '0.5rem', fontWeight: 600, color: 'var(--color-text-primary, #f8fafc)' }}>
+                    Mengapa pada uji daya hantar listrik larutan HCl 0,1 M lampu menyala sangat terang dengan banyak gelembung gas, sedangkan pada larutan CH₃COOH 0,1 M lampu hanya menyala redup?
+                  </p>
+
+                  <div style={{ display: 'grid', gap: '0.6rem', marginTop: '0.8rem' }}>
+                    {[
+                      {
+                        id: 'a',
+                        text: 'Karena HCl adalah elektrolit kuat yang terionisasi sempurna sehingga kerapatan ion bebas pembawa muatan sangat tinggi, sedangkan CH₃COOH adalah elektrolit lemah yang hanya terionisasi sebagian kecil (α ≈ 1,3%).',
+                        benar: true,
+                        alasan: 'Tepat sekali! Daya hantar listrik ditentukan oleh konsentrasi ion bebas dalam larutan. Karena CH₃COOH adalah elektrolit lemah (hanya ~1,3% yang terionisasi), ion pembawa muatannya jauh lebih sedikit dibanding HCl yang terionisasi 100%.'
+                      },
+                      {
+                        id: 'b',
+                        text: 'Karena CH₃COOH adalah senyawa nonelektrolit murni yang sama sekali tidak dapat menghantarkan arus listrik.',
+                        benar: false,
+                        alasan: 'Kurang tepat. CH₃COOH adalah elektrolit lemah (masih terionisasi sebagian dan menyalakan lampu redup), bukan nonelektrolit seperti larutan gula.'
+                      },
+                      {
+                        id: 'c',
+                        text: 'Karena tegangan baterai pada rangkaian uji CH₃COOH sengaja diturunkan oleh alat.',
+                        benar: false,
+                        alasan: 'Keliru. Sumber tegangan pada kedua pengujian adalah sama; perbedaannya murni disebabkan oleh derajat ionisasi masing-masing zat.'
+                      }
+                    ].map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => handleSelectAct4(opt)}
+                        style={{
+                          textAlign: 'left',
+                          padding: '0.8rem 1rem',
+                          borderRadius: '10px',
+                          border: act4Answer === opt.id 
+                            ? (opt.benar ? '2px solid #22c55e' : '2px solid #ef4444')
+                            : '1px solid var(--color-border, #334155)',
+                          background: act4Answer === opt.id 
+                            ? (opt.benar ? 'rgba(34, 197, 94, 0.15)' : 'rgba(239, 68, 68, 0.15)')
+                            : 'rgba(255, 255, 255, 0.02)',
+                          color: 'var(--color-text-primary, #f8fafc)',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'flex-start',
+                          gap: '0.75rem',
+                          transition: 'all 0.2s ease'
+                        }}
+                      >
+                        <span style={{ 
+                          width: '24px', 
+                          height: '24px', 
+                          borderRadius: '50%', 
+                          background: act4Answer === opt.id ? (opt.benar ? '#22c55e' : '#ef4444') : 'rgba(255, 255, 255, 0.1)', 
+                          color: act4Answer === opt.id ? '#000' : 'var(--color-text-primary, #f8fafc)',
+                          display: 'flex', 
+                          alignItems: 'center', 
+                          justifyContent: 'center', 
+                          fontWeight: 'bold', 
+                          fontSize: '0.8rem',
+                          flexShrink: 0
+                        }}>
+                          {act4Answer === opt.id ? (opt.benar ? '✓' : '✕') : opt.id.toUpperCase()}
+                        </span>
+                        <span style={{ fontSize: '0.9rem', lineHeight: '1.4' }}>{opt.text}</span>
+                      </button>
+                    ))}
+                  </div>
+
+                  {act4Feedback && (
+                    <div style={{
+                      marginTop: '1rem',
+                      padding: '0.85rem 1rem',
+                      borderRadius: '10px',
+                      background: act4Feedback.benar ? 'rgba(34, 197, 94, 0.12)' : 'rgba(239, 68, 68, 0.12)',
+                      border: act4Feedback.benar ? '1px solid #22c55e' : '1px solid #ef4444',
+                      color: 'var(--color-text-primary, #f8fafc)',
+                      fontSize: '0.9rem'
+                    }}>
+                      <strong>{act4Feedback.benar ? '✅ Jawaban Benar!' : '❌ Evaluasi Jawaban:'}</strong> {act4Feedback.alasan}
+                    </div>
+                  )}
+                </div>
+
+                <div className="activity-stage-footer">
+                  <span className="footer-status-text">
+                    Status: {isAct4Done ? 'Telah diperiksa dan tersimpan di progres belajar' : 'Silakan lakukan uji elektrolit dan pilih jawaban evaluasi'}
+                  </span>
+                  {isAllActivitiesDone ? (
+                    <button 
+                      type="button" 
+                      className="btn-next-stage"
+                      style={{ background: '#10B981', color: '#fff', borderColor: '#10B981' }}
+                      onClick={handleLanjutKeSimulasi}
+                    >
+                      Buka Simulasi PhET Sekarang →
+                    </button>
+                  ) : firstIncompleteAct && (
+                    <button 
+                      type="button" 
+                      className="btn-next-stage"
+                      onClick={() => scrollToActivity(firstIncompleteAct.id)}
+                    >
+                      Lanjut ke {firstIncompleteAct.num} →
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
@@ -1098,63 +1813,85 @@ export default function Modul02({
           </section>
 
           {/* ==================================================================
-              PINTASAN & JEMBATAN SIMULASI LAB VIRTUAL MODUL 02 (Diktum D)
+              PINTASAN & GERBANG SIMULASI LAB VIRTUAL MODUL 02 (GATEKEEPER)
               ================================================================== */}
-          <section id="lab-portal" className="content-card-section lab-bridge-card" aria-labelledby="h-lab-portal">
-            <div className="section-badge-row">
-              <span className="sec-badge">PRAKTIKUM VIRTUAL</span>
-              <span className="sec-subbadge">PhET Acid-Base Solutions</span>
+          <section id="lab-portal" className={`content-card-section simulation-gatekeeper-card ${isSimulasiUnlocked ? 'is-unlocked' : 'is-locked'}`} aria-labelledby="h-lab-portal">
+            <div className="gatekeeper-header">
+              <div className="gatekeeper-icon-badge" aria-hidden="true">
+                {isSimulasiUnlocked ? '🔓' : '🔒'}
+              </div>
+              <div>
+                <span className="gatekeeper-kicker">
+                  {isSimulasiUnlocked ? 'Akses Terbuka • Siap Praktikum Virtual' : 'Akses Terkunci • Selesaikan 4 Aktivitas Wajib'}
+                </span>
+                <h2 id="h-lab-portal" className="gatekeeper-title">
+                  Gerbang Laboratorium Virtual: Kekuatan Asam Basa
+                </h2>
+              </div>
             </div>
 
-            <div className="lab-bridge-content">
-              <div className="lab-bridge-icon" aria-hidden="true">🔬</div>
-              <div className="lab-bridge-text">
-                <h2 id="h-lab-portal" className="lab-bridge-title">
-                  Simulasi Lab Virtual: Kekuatan Asam Basa
-                </h2>
-                <p className="lab-bridge-desc">
-                  Setelah mempelajari materi kekuatan asam basa di atas, silakan lanjutkan ke <strong>Simulasi Laboratorium Virtual (Halaman Selanjutnya)</strong>. Anda akan membandingkan jumlah partikel ion pada HCl vs CH₃COOH, menguji basa kuat vs lemah pada simulasi PhET Acid-Base Solutions, serta menyelesaikan <strong>Uji Pemahaman (5 Soal)</strong> yang disediakan tepat setelah kegiatan simulasi virtual lab.
-                </p>
+            <p className="gatekeeper-lead">
+              Laboratorium Virtual PhET Acid-Base Solutions dirancang untuk memverifikasi secara langsung pemahaman molekuler, derajat ionisasi, skala pH, dan daya hantar listrik yang telah Anda pelajari.
+            </p>
 
-                <div className="lab-bridge-actions" style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'center' }}>
-                  {isMateriTuntas ? (
-                    <button
-                      type="button"
-                      className="btn btn-hero-primary btn-launch-lab-blue"
-                      onClick={handleLanjutKeSimulasi}
-                    >
-                      <span aria-hidden="true">🚀</span> Lanjut ke Tahap 2: Mengerjakan Simulasi →
-                    </button>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        className="btn btn-outline"
-                        style={{ background: '#22c55e', color: '#fff', borderColor: '#22c55e', fontWeight: 600 }}
-                        onClick={handleTandaiSelesai}
-                      >
-                        <span aria-hidden="true">✓</span> Tandai Materi Selesai Dibaca
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-secondary"
-                        disabled
-                        style={{ opacity: 0.6, cursor: 'not-allowed' }}
-                        title="Selesaikan membaca materi untuk membuka tombol simulasi"
-                      >
-                        <span>🔒 Tahap 2 Simulasi Terkunci ({progressPercentage}% dibaca)</span>
-                      </button>
-                    </>
-                  )}
+            <div className="gatekeeper-checklist-box">
+              <span className="checklist-heading">
+                Status Penyelesaian 4 Aktivitas Pembelajaran Wajib:
+              </span>
+              <div className="checklist-items-grid">
+                {activitiesList.map((act) => (
+                  <div key={act.id} className={`checklist-item ${act.isDone ? 'done' : 'pending'}`}>
+                    <span className="check-icon">{act.isDone ? '✓' : '○'}</span>
+                    <span className="check-text">{act.num}: {act.name}</span>
+                    <span className="check-badge">{act.isDone ? 'Selesai' : 'Belum'}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="gatekeeper-action-area">
+              {isSimulasiUnlocked ? (
+                <div className="gatekeeper-unlocked-flow">
+                  <div className="unlocked-msg-box">
+                    <strong>🎉 Hebat! Seluruh 4 aktivitas pembelajaran telah selesai diperiksa.</strong>
+                    <p>Silakan masuk ke laboratorium virtual untuk memulai simulasi PhET dan mengerjakan Uji Pemahaman 5 Soal di halaman berikutnya.</p>
+                  </div>
                   <button
                     type="button"
-                    className="btn btn-outline"
-                    onClick={() => scrollToSection('referensi')}
+                    className="btn btn-hero-primary btn-launch-sim-unlocked"
+                    onClick={handleLanjutKeSimulasi}
                   >
-                    <span aria-hidden="true">📚</span> Daftar Pustaka ↓
+                    <span>🚀 Masuk ke Tahap 2: Simulasi Virtual Lab →</span>
                   </button>
                 </div>
-              </div>
+              ) : (
+                <div className="gatekeeper-locked-flow">
+                  <div className="locked-msg-box">
+                    <strong>⚠️ Tahap 2: Simulasi PhET masih terkunci.</strong>
+                    <p>
+                      Anda telah menyelesaikan <strong>{completedActivitiesCount} dari {totalActivities} aktivitas</strong>. Selesaikan dan periksa aktivitas yang belum tuntas di atas untuk membuka kunci akses.
+                    </p>
+                  </div>
+                  <div className="locked-buttons-row">
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-launch-sim-locked"
+                      disabled
+                    >
+                      <span>🔒 Simulasi Terkunci ({completedActivitiesCount}/{totalActivities} Selesai)</span>
+                    </button>
+                    {firstIncompleteAct && (
+                      <button
+                        type="button"
+                        className="btn btn-outline btn-jump-incomplete"
+                        onClick={() => scrollToActivity(firstIncompleteAct.id)}
+                      >
+                        Lompat ke {firstIncompleteAct.num} ↑
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
           </section>
 

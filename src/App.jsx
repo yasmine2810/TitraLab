@@ -178,6 +178,7 @@ export default function App() {
       } else {
         setSequentialProgress(DEFAULT_SEQUENTIAL_PROGRESS);
         sequentialProgressRef.current = DEFAULT_SEQUENTIAL_PROGRESS;
+        setCompletedModules([]);
       }
 
       // Sinkronkan halaman dengan hash URL saat status autentikasi berhasil diverifikasi
@@ -306,8 +307,13 @@ export default function App() {
 
   // Handler saat login / register / guest berhasil
   const handleLoginSuccess = (user) => {
+    // 1. Bersihkan state pengguna sebelumnya agar tidak ada ghost state
+    setSequentialProgress(DEFAULT_SEQUENTIAL_PROGRESS);
+    sequentialProgressRef.current = DEFAULT_SEQUENTIAL_PROGRESS;
+    setCompletedModules([]);
     currentUserRef.current = user;
     setCurrentUser(user);
+
     if (user) {
       const userId = user.uid || user.email;
       const localSeq = getSequentialProgress(userId);
@@ -334,6 +340,11 @@ export default function App() {
       await logoutUser();
       currentUserRef.current = null;
       setCurrentUser(null);
+      // Bersihkan seluruh state pengerjaan dan progres dari memori aktif
+      setSequentialProgress(DEFAULT_SEQUENTIAL_PROGRESS);
+      sequentialProgressRef.current = DEFAULT_SEQUENTIAL_PROGRESS;
+      setCompletedModules([]);
+      setCurrentPage('beranda');
       window.location.hash = '#login';
     }
   };
@@ -465,6 +476,7 @@ export default function App() {
               onNavigate={navigate}
               completedModules={completedModules}
               onModuleCompleted={(updated) => setCompletedModules(updated)}
+              currentUser={currentUser}
               sequentialProgress={sequentialProgress}
               onCompleteStage={handleCompleteStage}
             />
@@ -495,6 +507,7 @@ export default function App() {
               onNavigate={navigate}
               completedModules={completedModules}
               onModuleCompleted={(updated) => setCompletedModules(updated)}
+              currentUser={currentUser}
               sequentialProgress={sequentialProgress}
               onCompleteStage={handleCompleteStage}
             />
@@ -525,6 +538,7 @@ export default function App() {
               onNavigate={navigate}
               completedModules={completedModules}
               onModuleCompleted={(updated) => setCompletedModules(updated)}
+              currentUser={currentUser}
               sequentialProgress={sequentialProgress}
               onCompleteStage={handleCompleteStage}
             />

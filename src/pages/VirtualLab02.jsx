@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { markModuleCompleted, saveLocalObservation, getLocalObservation } from '../utils/storage';
+import { markModuleCompleted, saveLocalObservation, getLocalObservation, getUserStorageKey } from '../utils/storage';
 import { modul02Meta, latihanSoalModul02 } from '../data/modul02Data';
 import { saveQuizResultToFirestore, saveObservationToFirestore, getObservationFromFirestore, auth } from '../firebase';
 
@@ -33,6 +33,9 @@ export default function VirtualLab02({
   sequentialProgress,
   onCompleteStage 
 }) {
+  const activeUid = currentUser?.uid || 'guest';
+  const storageKeyVlab02 = getUserStorageKey('titralab_vlab02_state', activeUid);
+
   // State Aktivitas Eksperimen & Tab
   const [activeExpTab, setActiveExpTab] = useState('exp-1'); // 'exp-1' | 'exp-2' | 'exp-3' | 'exp-4'
 
@@ -69,10 +72,25 @@ export default function VirtualLab02({
   const panduanRef = useRef(null);
   const pengamatanRef = useRef(null);
 
-  // 1. Muat draft pengerjaan dan status pengamatan dari Firestore / localStorage
+  // 1. Muat draft pengerjaan dan status pengamatan terisolasi per-UID siswa dari Firestore / localStorage
   useEffect(() => {
+    // Reset state ke kondisi awal bersih saat user berganti
+    setActiveExpTab('exp-1');
+    setDataPengamatan(defaultPengamatanModul02);
+    setAnalisis1('');
+    setAnalisis2('');
+    setKesimpulanUser('');
+    setIsKesimpulanTersimpan(false);
+    setCurrentQuizIdx(0);
+    setJawabanQuiz({});
+    setIsQuizSelesai(false);
+    setSkorQuiz(0);
+    setIsSubmittedToTeacher(false);
+    setIsPengamatanDikumpulkan(Boolean(sequentialProgress?.stages?.[2]?.pengamatan));
+    setSubmittedAtTime(null);
+
     try {
-      const saved = localStorage.getItem(STORAGE_KEY_VLAB02);
+      const saved = localStorage.getItem(storageKeyVlab02);
       if (saved) {
         const parsed = JSON.parse(saved);
         if (parsed.jawabanQuiz && typeof parsed.jawabanQuiz === 'object') {
@@ -98,33 +116,30 @@ export default function VirtualLab02({
     }
 
     // Periksa status pengumpulan permanen dari akun pengguna
-    const activeUid = currentUser?.uid || currentUser?.email || 'anon';
-    if (sequentialProgress?.stages?.[2]?.pengamatan) {
-      setIsPengamatanDikumpulkan(true);
+    if (activeUid && activeUid !== 'guest') {
+      getObservationFromFirestore(activeUid, 2).then((obs) => {
+        if (obs) {
+          if (Array.isArray(obs.dataPengamatan) && obs.dataPengamatan.length > 0) {
+            setDataPengamatan(obs.dataPengamatan);
+          }
+          if (typeof obs.catatanPengamatan === 'string' && obs.catatanPengamatan.trim()) {
+            setKesimpulanUser(obs.catatanPengamatan);
+          }
+          if (obs.analisisData && typeof obs.analisisData === 'object') {
+            if (obs.analisisData.analisis1) setAnalisis1(obs.analisisData.analisis1);
+            if (obs.analisisData.analisis2) setAnalisis2(obs.analisisData.analisis2);
+            if (obs.analisisData.kesimpulan) setKesimpulanUser(obs.analisisData.kesimpulan);
+          }
+          if (obs.status === 'Sudah Dikumpulkan' || obs.submittedAt) {
+            setIsPengamatanDikumpulkan(true);
+            setSubmittedAtTime(obs.submittedAt || null);
+          }
+        }
+      });
     }
+  }, [activeUid, sequentialProgress?.stages?.[2]?.pengamatan, storageKeyVlab02]);
 
-    getObservationFromFirestore(activeUid, 2).then((obs) => {
-      if (obs) {
-        if (Array.isArray(obs.dataPengamatan) && obs.dataPengamatan.length > 0) {
-          setDataPengamatan(obs.dataPengamatan);
-        }
-        if (typeof obs.catatanPengamatan === 'string' && obs.catatanPengamatan.trim()) {
-          setKesimpulanUser(obs.catatanPengamatan);
-        }
-        if (obs.analisisData && typeof obs.analisisData === 'object') {
-          if (obs.analisisData.analisis1) setAnalisis1(obs.analisisData.analisis1);
-          if (obs.analisisData.analisis2) setAnalisis2(obs.analisisData.analisis2);
-          if (obs.analisisData.kesimpulan) setKesimpulanUser(obs.analisisData.kesimpulan);
-        }
-        if (obs.status === 'Sudah Dikumpulkan' || obs.submittedAt) {
-          setIsPengamatanDikumpulkan(true);
-          setSubmittedAtTime(obs.submittedAt || null);
-        }
-      }
-    });
-  }, [currentUser?.uid, currentUser?.email, sequentialProgress?.stages?.[2]?.pengamatan]);
-
-  // 2. Simpan draft secara kontinu ke localStorage
+  // 2. Simpan draft secara kontinu ke localStorage terisolasi per-UID
   const simpanDraft = (updatedJawaban, updatedIndex, updatedSelesai, updatedSkor, updatedPengamatan, updatedA1, updatedA2, updatedKesimpulan, updatedSubmitted) => {
     try {
       const draft = {
@@ -139,7 +154,7 @@ export default function VirtualLab02({
         isSubmittedToTeacher: updatedSubmitted !== undefined ? updatedSubmitted : isSubmittedToTeacher,
         waktuUpdate: new Date().toISOString()
       };
-      localStorage.setItem(STORAGE_KEY_VLAB02, JSON.stringify(draft));
+      localStorage.setItem(storageKeyVlab02, JSON.stringify(draft));
     } catch (e) {
       console.warn('Gagal menyimpan draft VLab 02 ke localStorage:', e);
     }

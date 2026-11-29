@@ -11,13 +11,14 @@ service cloud.firestore {
 
     // Aturan untuk Koleksi Hasil Kuis Siswa (quiz_results)
     match /quiz_results/{resultId} {
-      // Siswa yang terautentikasi (atau akun siswa) dapat mengirimkan hasil kuis
-      allow create: if request.auth != null || true;
+      // Siswa hanya dapat membuat dokumen kuis dengan identitas UID miliknya sendiri (atau Guru)
+      allow create: if request.auth != null && 
+                    (request.resource.data.studentId == request.auth.uid || isTeacher());
       
       // Guru Resmi dapat membaca seluruh hasil kuis siswa untuk analisis kelas.
-      // Siswa hanya dapat membaca hasil pengerjaannya sendiri.
+      // Siswa hanya dapat membaca hasil pengerjaannya sendiri berdasarkan UID atau Email.
       allow read: if isTeacher() || 
-                  (request.auth != null && resource.data.studentEmail == request.auth.token.email);
+                  (request.auth != null && (resource.data.studentId == request.auth.uid || resource.data.studentEmail == request.auth.token.email));
       
       // Hanya Guru Resmi yang berhak memperbarui atau membersihkan riwayat kuis
       allow update, delete: if isTeacher();
@@ -25,9 +26,10 @@ service cloud.firestore {
 
     // Aturan fallback untuk nama koleksi cadangan (hasil_kuis)
     match /hasil_kuis/{resultId} {
-      allow create: if request.auth != null || true;
+      allow create: if request.auth != null && 
+                    (request.resource.data.studentId == request.auth.uid || isTeacher());
       allow read: if isTeacher() || 
-                  (request.auth != null && resource.data.studentEmail == request.auth.token.email);
+                  (request.auth != null && (resource.data.studentId == request.auth.uid || resource.data.studentEmail == request.auth.token.email));
       allow update, delete: if isTeacher();
     }
 
