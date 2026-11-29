@@ -17,7 +17,8 @@ import TeacherPanel from './pages/TeacherPanel';
 import Pengaturan from './pages/Pengaturan';
 import Bantuan from './pages/Bantuan';
 import DashboardHeader from './components/DashboardHeader';
-import { auth } from './firebase';
+import OnboardingModal from './components/OnboardingModal';
+import { auth, getOnboardingStatus, setOnboardingCompleted } from './firebase';
 import { 
   getOrCreateAnonStudentId, 
   getCompletedModules, 
@@ -48,6 +49,7 @@ export default function App() {
   const [completedModules, setCompletedModules] = useState([]);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const [showOnboarding, setShowOnboarding] = useState(false);
 
   // Selalu perbarui ref ketika state currentUser berubah agar listener event hashchange tidak mengalami stale closure
   useEffect(() => {
@@ -185,6 +187,43 @@ export default function App() {
     }
   };
 
+  // Periksa status onboarding otomatis saat pengguna berhasil login
+  useEffect(() => {
+    if (!currentUser) {
+      setShowOnboarding(false);
+      return;
+    }
+
+    const userId = currentUser.uid || currentUser.email;
+    if (!userId) return;
+
+    let isMounted = true;
+    getOnboardingStatus(userId).then((alreadyCompleted) => {
+      if (isMounted && !alreadyCompleted) {
+        // Pengguna baru pertama kali login: tampilkan panduan onboarding otomatis
+        setShowOnboarding(true);
+      }
+    });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [currentUser?.uid, currentUser?.email]);
+
+  // Tutup dan simpan status onboarding selesai/dilewati secara permanen
+  const handleCloseOnboarding = async (wasCompletedOrSkipped = true) => {
+    setShowOnboarding(false);
+    if (wasCompletedOrSkipped && currentUser) {
+      const userId = currentUser.uid || currentUser.email;
+      await setOnboardingCompleted(userId, currentUser.email);
+    }
+  };
+
+  // Buka panduan onboarding secara manual dari menu / tombol petunjuk website
+  const handleOpenOnboarding = () => {
+    setShowOnboarding(true);
+  };
+
   // Tampilkan blank / loading halus saat memeriksa sesi
   if (isAuthChecking) {
     return null;
@@ -211,6 +250,7 @@ export default function App() {
         onHapusProgres={handleHapusProgres}
         currentUser={currentUser}
         onLogout={handleLogout}
+        onOpenOnboarding={handleOpenOnboarding}
         isCollapsed={isSidebarCollapsed}
         setIsCollapsed={setIsSidebarCollapsed}
         isMobileOpen={isMobileSidebarOpen}
@@ -224,6 +264,7 @@ export default function App() {
           currentUser={currentUser}
           onNavigate={navigate}
           onLogout={handleLogout}
+          onOpenOnboarding={handleOpenOnboarding}
           isSidebarCollapsed={isSidebarCollapsed}
           onToggleSidebar={() => setIsSidebarCollapsed(prev => !prev)}
           onOpenMobileSidebar={() => setIsMobileSidebarOpen(true)}
@@ -327,7 +368,7 @@ export default function App() {
           )}
 
           {currentPage === 'bantuan' && (
-            <Bantuan onNavigate={navigate} />
+            <Bantuan onNavigate={navigate} onOpenOnboarding={handleOpenOnboarding} />
           )}
 
           {currentPage === 'panel-guru' && (
@@ -339,8 +380,17 @@ export default function App() {
         <Footer 
           onNavigate={navigate}
           onHapusProgres={handleHapusProgres}
+          onOpenOnboarding={handleOpenOnboarding}
         />
       </div>
+
+      {/* 4. Pop-up Modal Onboarding (Panduan Penggunaan Website) */}
+      <OnboardingModal 
+        isOpen={showOnboarding}
+        onClose={handleCloseOnboarding}
+        currentUser={currentUser}
+        onNavigate={navigate}
+      />
     </div>
   );
 }

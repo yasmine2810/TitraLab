@@ -19,6 +19,7 @@ export default function Sidebar({
   onHapusProgres,
   currentUser,
   onLogout,
+  onOpenOnboarding,
   isCollapsed = false,
   setIsCollapsed,
   isMobileOpen = false,
@@ -63,6 +64,10 @@ export default function Sidebar({
     if (setIsMobileOpen) setIsMobileOpen(false);
     setIsUserMenuOpen(false);
     setIsSearchActive(false);
+    if (pageId === 'onboarding') {
+      if (onOpenOnboarding) onOpenOnboarding();
+      return;
+    }
     if (onNavigate) {
       onNavigate(pageId);
     }
@@ -84,6 +89,7 @@ export default function Sidebar({
     { label: 'Kuis Pemahaman Mandiri', page: 'kuis', icon: '📝', desc: 'Latihan 5 butir soal evaluasi interaktif' },
     { label: 'Pengaturan Aplikasi', page: 'pengaturan', icon: '⚙️', desc: 'Tema gelap/terang & reset progres' },
     { label: 'Bantuan & Panduan Belajar', page: 'bantuan', icon: '❓', desc: 'Panduan simulasi PhET, kalkulator, & FAQ' },
+    { label: 'Petunjuk Penggunaan Website', page: 'onboarding', icon: '💡', desc: 'Panduan interaktif langkah fitur TitraLab' },
     ...(userIsTeacher ? [{ label: 'Panel Guru Kimia', page: 'panel-guru', icon: '👨‍🏫', desc: 'Monitoring kelas, LKPD & analisis kuis' }] : []),
     { label: 'User Profile (Profil Siswa)', page: 'profile', icon: '👤', desc: 'Identitas, akun & progres' }
   ];
@@ -382,6 +388,26 @@ export default function Sidebar({
                   {isCollapsed && <span className="sidebar-hover-tooltip">Bantuan</span>}
                 </a>
               </li>
+
+              {/* 8. Petunjuk Penggunaan Website (Panduan Interaktif) */}
+              <li>
+                <button
+                  type="button"
+                  className="sidebar-nav-item btn-sidebar-onboarding"
+                  onClick={(e) => handleLinkClick('onboarding', e)}
+                  title="Petunjuk Penggunaan Website (Panduan Interaktif)"
+                  style={{ width: '100%', textAlign: 'left', background: 'none', border: 'none', cursor: 'pointer', font: 'inherit' }}
+                >
+                  <span className="nav-item-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M12 2a7 7 0 0 0-7 7c0 2.38 1.19 4.47 3 5.74V17a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2v-2.26c1.81-1.27 3-3.36 3-5.74a7 7 0 0 0-7-7z" />
+                      <line x1="10" y1="22" x2="14" y2="22" />
+                    </svg>
+                  </span>
+                  {!isCollapsed && <span className="nav-item-title">Petunjuk Website</span>}
+                  {isCollapsed && <span className="sidebar-hover-tooltip">Petunjuk Website</span>}
+                </button>
+              </li>
             </ul>
           </div>
         </div>
@@ -453,6 +479,25 @@ export default function Sidebar({
                   <div className="popup-item-meta">
                     <strong>Pengaturan</strong>
                     <small>Tema &amp; reset progres</small>
+                  </div>
+                  <span className="popup-item-arrow" aria-hidden="true">→</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="popup-menu-item"
+                  role="menuitem"
+                  onClick={(e) => handleLinkClick('onboarding', e)}
+                >
+                  <span className="popup-item-icon" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M12 2a7 7 0 0 0-7 7c0 2.38 1.19 4.47 3 5.74V17a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2v-2.26c1.81-1.27 3-3.36 3-5.74a7 7 0 0 0-7-7z" />
+                      <line x1="10" y1="22" x2="14" y2="22" />
+                    </svg>
+                  </span>
+                  <div className="popup-item-meta">
+                    <strong>Petunjuk Website</strong>
+                    <small>Tur panduan fitur TitraLab</small>
                   </div>
                   <span className="popup-item-arrow" aria-hidden="true">→</span>
                 </button>

@@ -251,6 +251,68 @@ export function getFriendlyFirebaseErrorMessage(errorCode) {
   }
 }
 
+/**
+ * Memeriksa status onboarding pengguna (berdasarkan UID akun atau email)
+ * Memeriksa cache lokal terlebih dahulu untuk responsivitas instan, kemudian Firestore
+ */
+export async function getOnboardingStatus(userId) {
+  if (!userId) return false;
+
+  // 1. Cek cache lokal per-akun untuk kecepatan instan tanpa jeda
+  try {
+    const cached = localStorage.getItem(`titralab_onboarding_${userId}`);
+    if (cached === 'true') return true;
+  } catch (e) { /* ignore */ }
+
+  // 2. Cek database Firestore jika database aktif
+  if (db) {
+    try {
+      const userDocRef = doc(db, 'users', userId);
+      const userSnap = await getDoc(userDocRef);
+      if (userSnap.exists()) {
+        const data = userSnap.data();
+        if (data && data.hasCompletedOnboarding) {
+          try {
+            localStorage.setItem(`titralab_onboarding_${userId}`, 'true');
+          } catch (e) { /* ignore */ }
+          return true;
+        }
+      }
+    } catch (err) {
+      console.warn('Gagal membaca status onboarding dari Firestore:', err.message);
+    }
+  }
+
+  return false;
+}
+
+/**
+ * Menyimpan status onboarding selesai secara permanen
+ * (di localStorage per-akun dan di dokumen Firestore users/{userId})
+ */
+export async function setOnboardingCompleted(userId, email = '') {
+  if (!userId) return;
+
+  // 1. Simpan di localStorage permanen per akun
+  try {
+    localStorage.setItem(`titralab_onboarding_${userId}`, 'true');
+  } catch (e) { /* ignore */ }
+
+  // 2. Simpan di Firestore users/{userId} jika db tersedia
+  if (db) {
+    try {
+      const userDocRef = doc(db, 'users', userId);
+      await setDoc(userDocRef, {
+        hasCompletedOnboarding: true,
+        onboardingCompletedAt: serverTimestamp(),
+        email: email || ''
+      }, { merge: true });
+    } catch (err) {
+      console.warn('Gagal menyimpan status onboarding ke Firestore:', err.message);
+    }
+  }
+}
+
 export { 
   app, 
   auth, 

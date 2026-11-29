@@ -14,6 +14,7 @@ export default function DashboardHeader({
   currentUser,
   onNavigate,
   onLogout,
+  onOpenOnboarding,
   isSidebarCollapsed,
   onToggleSidebar,
   onOpenMobileSidebar,
@@ -141,6 +142,14 @@ export default function DashboardHeader({
       category: 'Bantuan',
       icon: '❓',
       keywords: ['bantuan', 'panduan', 'help', 'faq', 'tanya jawab', 'cara pakai', 'tutorial', 'aturan kuis', 'rumus']
+    },
+    {
+      id: 'onboarding',
+      title: 'Petunjuk Penggunaan Website (Panduan Interaktif)',
+      desc: 'Panduan langkah interaktif fitur TitraLab PhET untuk pengguna baru maupun evaluasi fitur',
+      category: 'Bantuan',
+      icon: '💡',
+      keywords: ['petunjuk', 'panduan', 'onboarding', 'cara pakai', 'tutorial', 'fitur website', 'langkah', 'tur']
     }
   ];
 
@@ -209,6 +218,10 @@ export default function DashboardHeader({
     setIsSearchOpen(false);
     setIsProfileOpen(false);
     setSearchQuery('');
+    if (pageId === 'onboarding') {
+      if (onOpenOnboarding) onOpenOnboarding();
+      return;
+    }
     if (onNavigate) {
       onNavigate(pageId);
     }
@@ -322,6 +335,9 @@ export default function DashboardHeader({
                         </button>
                         <button type="button" onClick={() => handlePilihItem('kuis')}>
                           📝 Kuis Pemahaman
+                        </button>
+                        <button type="button" onClick={() => handlePilihItem('onboarding')}>
+                          💡 Petunjuk Website
                         </button>
                         {userIsTeacher && (
                           <button type="button" onClick={() => handlePilihItem('panel-guru')}>
@@ -470,6 +486,19 @@ export default function DashboardHeader({
                     <span>{theme === 'dark' ? 'Mode Terang' : 'Mode Gelap'}</span>
                   </button>
                 )}
+
+                {/* Opsi 3: Petunjuk Penggunaan Website */}
+                <button
+                  type="button"
+                  className="profile-dropdown-link"
+                  role="menuitem"
+                  onClick={() => handlePilihItem('onboarding')}
+                >
+                  <span className="link-icon" aria-hidden="true">
+                    💡
+                  </span>
+                  <span>Petunjuk Website</span>
+                </button>
 
                 <div className="dropdown-menu-separator" role="separator"></div>
 

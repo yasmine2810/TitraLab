@@ -10,7 +10,7 @@ import React, { useState } from 'react';
  * 4. Panduan Kuis Pemahaman & Evaluasi Mandiri
  * 5. Tanya Jawab yang Sering Ditanyakan (FAQ) & Atribusi PhET
  */
-export default function Bantuan({ onNavigate }) {
+export default function Bantuan({ onNavigate, onOpenOnboarding }) {
   const [activeTab, setActiveTab] = useState('alur');
 
   const faqList = [
@@ -76,6 +76,51 @@ export default function Bantuan({ onNavigate }) {
             </p>
           </div>
         </div>
+
+        {/* Banner Pintasan Panduan Interaktif Penggunaan Website */}
+        {onOpenOnboarding && (
+          <div className="bantuan-interactive-banner" style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            background: 'linear-gradient(135deg, rgba(2, 132, 199, 0.1) 0%, rgba(14, 165, 233, 0.05) 100%)',
+            border: '1px solid var(--border-medium, rgba(2, 132, 199, 0.25))',
+            borderRadius: '12px',
+            padding: '1rem 1.25rem',
+            marginBottom: '1.5rem',
+            gap: '1rem',
+            flexWrap: 'wrap'
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+              <span style={{ fontSize: '1.75rem' }}>💡</span>
+              <div>
+                <strong style={{ display: 'block', fontSize: '0.95rem', color: 'var(--text-main)' }}>
+                  Ingin melihat panduan langkah demi langkah fitur website?
+                </strong>
+                <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+                  Buka tur interaktif Petunjuk Penggunaan Website TitraLab PhET kapan saja.
+                </span>
+              </div>
+            </div>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={onOpenOnboarding}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.5rem',
+                fontSize: '0.875rem',
+                padding: '0.55rem 1.15rem',
+                cursor: 'pointer',
+                borderRadius: '8px',
+                fontWeight: 600
+              }}
+            >
+              🚀 Buka Petunjuk Interaktif Website
+            </button>
+          </div>
+        )}
 
         {/* Tab Navigasi Panduan */}
         <div className="bantuan-tabs" role="tablist">

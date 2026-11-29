@@ -5,7 +5,7 @@ import React from 'react';
  * Menampilkan identitas media, atribusi resmi PhET Interactive Simulations,
  * tautan navigasi antar halaman belajar, dan tombol reset progres belajar anonim.
  */
-export default function Footer({ onNavigate, onHapusProgres }) {
+export default function Footer({ onNavigate, onHapusProgres, onOpenOnboarding }) {
   const handleNav = (pageId, e) => {
     if (onNavigate) {
       if (e) e.preventDefault();
@@ -76,10 +76,21 @@ export default function Footer({ onNavigate, onHapusProgres }) {
           </div>
 
           <div className="footer-col">
-            <span className="footer-col-title">Privasi & Data</span>
+            <span className="footer-col-title">Privasi &amp; Bantuan</span>
             <ul>
-              <li><span>Penyimpanan Anonim</span></li>
-              <li><span>Tanpa Registrasi Data Pribadi</span></li>
+              <li><span>Penyimpanan Akun &amp; Progres</span></li>
+              {onOpenOnboarding && (
+                <li>
+                  <button 
+                    type="button" 
+                    className="btn-link-reset btn-link-onboarding" 
+                    onClick={onOpenOnboarding}
+                    title="Buka panduan interaktif penggunaan TitraLab PhET"
+                  >
+                    💡 Petunjuk Penggunaan Website
+                  </button>
+                </li>
+              )}
               {onHapusProgres && (
                 <li>
                   <button 
