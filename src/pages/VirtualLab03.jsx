@@ -1,14 +1,32 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { markModuleCompleted } from '../utils/storage';
 import { modul03Meta, alatBahanTitrasi, latihanSoalModul03 } from '../data/modul03Data';
+import { saveQuizResultToFirestore, auth } from '../firebase';
 
 /**
  * Halaman Virtual Laboratory Modul 03: Praktikum Virtual Titrasi Asam Basa
  * Skenario: Penentuan Konsentrasi Larutan HCl Menggunakan Larutan Standar NaOH 0,10 M
  * Fitur: Simulasi Native Titrasi Digital Presisi + Integrasi ChemCollective Virtual Lab
  * Sesuai Dokumen Spesifikasi Diktum F
+ * 
+ * Alur Kerja Terpadu Siswa:
+ * 1. Simulasi Titrasi Buret Digital Interaktif
+ * 2. Tempat Pengamatan Data Volumetri & Kurva Titrasi
+ * 3. Uji Pemahaman Konsep (5 Soal Pilihan Ganda - Tersimpan Otomatis saat Refresh)
+ * 4. Pengiriman Hasil Pengerjaan & Pengamatan Langsung ke Guru (Cloud Firestore)
  */
-export default function VirtualLab03({ onNavigate, completedModules = [], onModuleCompleted }) {
+
+const STORAGE_KEY_VLAB03 = 'titralab_vlab03_state';
+
+const defaultPengamatanModul03 = [
+  { id: 'va', label: 'Volume Larutan Analit HCl (Va)', nilai: '25,00 mL', status: 'Tepat' },
+  { id: 'mb', label: 'Konsentrasi Titran NaOH Standar (Mb)', nilai: '0,10 M', status: 'Tepat' },
+  { id: 'vb', label: 'Volume NaOH Saat Titik Akhir / Ekuivalen (Vb)', nilai: '20,00 mL', status: 'Tepat' },
+  { id: 'indikator', label: 'Perubahan Warna Indikator PP', nilai: 'Tidak Berwarna → Merah Muda Seulas', status: 'Tepat' },
+  { id: 'ph_ekiv', label: 'Nilai pH pada Titik Ekuivalen', nilai: '7,00 (Netral)', status: 'Tepat' }
+];
+
+export default function VirtualLab03({ onNavigate, completedModules = [], onModuleCompleted, currentUser }) {
   // State Tahapan Praktikum (Tahap 1 s/d 4)
   const [activeStage, setActiveStage] = useState(2); // Default di Tahap 2 (Proses Titrasi)
 
@@ -18,6 +36,9 @@ export default function VirtualLab03({ onNavigate, completedModules = [], onModu
   const [volumeTitran, setVolumeTitran] = useState(0.0); // mL ditambahkan
   const [isStirrerActive, setIsStirrerActive] = useState(true);
   const [isIndicatorAdded, setIsIndicatorAdded] = useState(true);
+
+  // State Lembar Pengamatan Siswa
+  const [dataPengamatan, setDataPengamatan] = useState(defaultPengamatanModul03);
 
   // State Input Perhitungan Siswa di Tahap 4
   const [inputMaUser, setInputMaUser] = useState('');
@@ -32,20 +53,158 @@ export default function VirtualLab03({ onNavigate, completedModules = [], onModu
   const [isQuizSelesai, setIsQuizSelesai] = useState(false);
   const [skorQuiz, setSkorQuiz] = useState(0);
 
-  const handlePilihJawabanQuiz = (idx, key) => {
-    if (isQuizSelesai) return;
-    setJawabanQuiz(prev => ({ ...prev, [idx]: key }));
+  // State Pengiriman ke Database Guru
+  const [isSubmittingToTeacher, setIsSubmittingToTeacher] = useState(false);
+  const [isSubmittedToTeacher, setIsSubmittedToTeacher] = useState(false);
+  const [teacherSubmissionStatus, setTeacherSubmissionStatus] = useState(null);
+
+  // 1. Muat draft pengerjaan dari localStorage saat dibuka / direfresh
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY_VLAB03);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed.jawabanQuiz && typeof parsed.jawabanQuiz === 'object') {
+          setJawabanQuiz(parsed.jawabanQuiz);
+        }
+        if (typeof parsed.currentQuizIdx === 'number') {
+          setCurrentQuizIdx(parsed.currentQuizIdx);
+        }
+        if (parsed.isQuizSelesai) {
+          setIsQuizSelesai(true);
+          setSkorQuiz(Number(parsed.skorQuiz) || 0);
+        }
+        if (typeof parsed.inputMaUser === 'string') setInputMaUser(parsed.inputMaUser);
+        if (typeof parsed.kesimpulanUser === 'string') setKesimpulanUser(parsed.kesimpulanUser);
+        if (Array.isArray(parsed.dataPengamatan) && parsed.dataPengamatan.length > 0) {
+          setDataPengamatan(parsed.dataPengamatan);
+        }
+        if (parsed.isSubmittedToTeacher) setIsSubmittedToTeacher(true);
+      }
+    } catch (e) {
+      console.warn('Gagal membaca draft evaluasi VLab 03 dari localStorage:', e);
+    }
+  }, []);
+
+  // 2. Simpan draft secara kontinu ke localStorage
+  const simpanDraft = (updatedJawaban, updatedIndex, updatedSelesai, updatedSkor, updatedMa, updatedKesimpulan, updatedSubmitted) => {
+    try {
+      const draft = {
+        jawabanQuiz: updatedJawaban !== undefined ? updatedJawaban : jawabanQuiz,
+        currentQuizIdx: updatedIndex !== undefined ? updatedIndex : currentQuizIdx,
+        isQuizSelesai: updatedSelesai !== undefined ? updatedSelesai : isQuizSelesai,
+        skorQuiz: updatedSkor !== undefined ? updatedSkor : skorQuiz,
+        inputMaUser: updatedMa !== undefined ? updatedMa : inputMaUser,
+        kesimpulanUser: updatedKesimpulan !== undefined ? updatedKesimpulan : kesimpulanUser,
+        dataPengamatan,
+        isSubmittedToTeacher: updatedSubmitted !== undefined ? updatedSubmitted : isSubmittedToTeacher,
+        waktuUpdate: new Date().toISOString()
+      };
+      localStorage.setItem(STORAGE_KEY_VLAB03, JSON.stringify(draft));
+    } catch (e) {
+      console.warn('Gagal menyimpan draft VLab 03 ke localStorage:', e);
+    }
   };
 
-  const handleSelesaikanQuiz = () => {
+  const handlePilihJawabanQuiz = (idx, key) => {
+    if (isQuizSelesai) return;
+    const updated = { ...jawabanQuiz, [idx]: key };
+    setJawabanQuiz(updated);
+    simpanDraft(updated, currentQuizIdx, isQuizSelesai, skorQuiz, inputMaUser, kesimpulanUser);
+  };
+
+  const handleGantiSoal = (idx) => {
+    setCurrentQuizIdx(idx);
+    simpanDraft(jawabanQuiz, idx, isQuizSelesai, skorQuiz, inputMaUser, kesimpulanUser);
+  };
+
+  // Handler pengiriman pengerjaan dan pengamatan ke database Guru (Firestore)
+  const kirimPengerjaanKeGuru = async (skorHitung, benarCount) => {
+    setIsSubmittingToTeacher(true);
+    setTeacherSubmissionStatus({
+      success: null,
+      message: 'Sedang menghubungkan ke Cloud Firestore Guru...'
+    });
+
+    const activeUser = auth?.currentUser || currentUser;
+    const studentName = activeUser?.displayName || (activeUser?.email ? activeUser.email.split('@')[0] : 'Siswa TitraLab');
+    const studentEmail = activeUser?.email || '';
+    const studentId = activeUser?.uid || '';
+
+    const rincianSoal = latihanSoalModul03.map((s, idx) => {
+      const userKey = jawabanQuiz[idx];
+      const optUser = s.pilihan.find(p => p.key === userKey);
+      const optKey = s.pilihan.find(p => p.key === s.kunci);
+      return {
+        id: s.id,
+        soalId: s.id,
+        topik: s.topik,
+        pertanyaan: s.pertanyaan,
+        jawabanTerpilihId: userKey || null,
+        jawabanSiswaKey: userKey || null,
+        jawabanSiswaText: optUser ? (optUser.text || optUser.label) : null,
+        kunciJawaban: s.kunci,
+        kunciJawabanText: optKey ? (optKey.text || optKey.label) : null,
+        isBenar: userKey === s.kunci,
+        pembahasan: s.pembahasan
+      };
+    });
+
+    try {
+      const res = await saveQuizResultToFirestore({
+        studentId,
+        studentName,
+        studentEmail,
+        quizType: 'Praktikum Virtual Modul 03: Titrasi Asam Basa',
+        skor: skorHitung !== undefined ? skorHitung : skorQuiz,
+        benar: benarCount !== undefined ? benarCount : 0,
+        total: latihanSoalModul03.length,
+        jawabanSiswa: jawabanQuiz,
+        rincianSoal,
+        dataPengamatan,
+        catatanSiswa: kesimpulanUser || `Perhitungan Ma: ${inputMaUser} M (Analit HCl 25 mL, Titran NaOH 0,10 M)`,
+        attemptCount: 1,
+        status: 'submitted',
+        submittedAt: new Date().toISOString()
+      });
+
+      setIsSubmittingToTeacher(false);
+      if (res && res.success) {
+        setIsSubmittedToTeacher(true);
+        setTeacherSubmissionStatus({
+          success: true,
+          message: `Seluruh hasil pengerjaan kuis dan lembar pengamatan berhasil terkirim ke database Guru atas nama ${res.payload?.studentName || studentName}.`
+        });
+        simpanDraft(jawabanQuiz, currentQuizIdx, true, skorHitung !== undefined ? skorHitung : skorQuiz, inputMaUser, kesimpulanUser, true);
+      } else {
+        setTeacherSubmissionStatus({
+          success: false,
+          message: res?.message || 'Data telah tersimpan aman di peramban lokal. Periksa koneksi internet untuk mengirimkan ke database Guru.'
+        });
+      }
+    } catch (err) {
+      setIsSubmittingToTeacher(false);
+      setTeacherSubmissionStatus({
+        success: false,
+        message: err.message || 'Koneksi database bermasalah. Hasil Anda tetap tersimpan di perangkat ini.'
+      });
+    }
+  };
+
+  const handleSelesaikanQuiz = async () => {
     let benar = 0;
     latihanSoalModul03.forEach((soal, idx) => {
       if (jawabanQuiz[idx] === soal.kunci) {
         benar += 1;
       }
     });
-    setSkorQuiz(benar * 20);
+    const skor = benar * 20;
+    setSkorQuiz(skor);
     setIsQuizSelesai(true);
+    simpanDraft(jawabanQuiz, currentQuizIdx, true, skor, inputMaUser, kesimpulanUser);
+
+    // Kirim otomatis ke database Guru
+    await kirimPengerjaanKeGuru(skor, benar);
   };
 
   const handleResetQuiz = () => {
@@ -53,6 +212,9 @@ export default function VirtualLab03({ onNavigate, completedModules = [], onModu
     setIsQuizSelesai(false);
     setCurrentQuizIdx(0);
     setSkorQuiz(0);
+    setIsSubmittedToTeacher(false);
+    setTeacherSubmissionStatus(null);
+    simpanDraft({}, 0, false, 0, inputMaUser, kesimpulanUser, false);
   };
 
   // Kalkulasi Kimiawi Real-Time (Stoikiometri Asam Kuat - Basa Kuat)
@@ -204,6 +366,46 @@ export default function VirtualLab03({ onNavigate, completedModules = [], onModu
 
       {/* Konten Utama Terstruktur */}
       <main className="container vlab-content-flow">
+        {/* ====================================================================
+            PANDUAN ALUR PENGERJAAN PRAKTIKUM SISWA
+            ==================================================================== */}
+        <section className="vlab-workflow-guide-card" aria-label="Alur Pengerjaan Siswa">
+          <div className="vlab-workflow-header">
+            <span className="workflow-badge">PETUNJUK PENGERJAAN SISWA</span>
+            <h2 className="workflow-title">Alur Pelaksanaan Praktikum Titrasi Asam Basa:</h2>
+          </div>
+          <div className="vlab-workflow-steps-grid">
+            <div className="workflow-step-item">
+              <span className="step-num">1</span>
+              <div className="step-content">
+                <strong>Simulasi Titrasi Digital</strong>
+                <p>Kran buret digital dibuka untuk meneteskan titran NaOH hingga mencapai titik akhir titrasi.</p>
+              </div>
+            </div>
+            <div className="workflow-step-item">
+              <span className="step-num">2</span>
+              <div className="step-content">
+                <strong>Lembar Pengamatan</strong>
+                <p>Amati kurva pH, catat volume NaOH terpakai, dan hitung konsentrasi analit HCl (Ma).</p>
+              </div>
+            </div>
+            <div className="workflow-step-item">
+              <span className="step-num">3</span>
+              <div className="step-content">
+                <strong>Uji Pemahaman (5 Soal)</strong>
+                <p>Jawab butir soal evaluasi titrasi (jawaban tersimpan otomatis saat direfresh).</p>
+              </div>
+            </div>
+            <div className="workflow-step-item">
+              <span className="step-num">4</span>
+              <div className="step-content">
+                <strong>Kirim ke Guru</strong>
+                <p>Kirim hasil pengerjaan kuis beserta data pengamatan langsung ke database penilaian Guru.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
         {/* ====================================================================
             2. INFORMASI & TUJUAN PRAKTIKUM (Diktum F)
             ==================================================================== */}
@@ -588,7 +790,13 @@ export default function VirtualLab03({ onNavigate, completedModules = [], onModu
 
               {/* Tabel Data Rekaman */}
               <div className="data-records-card">
-                <h4 className="data-title">Data Pengamatan Titrasi Volumetri:</h4>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
+                  <h4 className="data-title" style={{ margin: 0 }}>Data Pengamatan Titrasi Volumetri:</h4>
+                  <div className="auto-save-indicator-badge">
+                    <span>💾</span>
+                    <span>Tersimpan Otomatis di Peramban</span>
+                  </div>
+                </div>
                 <div className="data-table-simple">
                   <div className="data-row">
                     <span className="label">Volume Larutan Analit HCl (Va):</span>
@@ -710,16 +918,22 @@ export default function VirtualLab03({ onNavigate, completedModules = [], onModu
 
             {/* Uji Pemahaman Hasil Praktikum Titrasi (5 Soal Pilihan Ganda) */}
             <div className="vlab-eval-card-block mt-4">
-              <div className="vlab-card-head-row">
-                <div className="vlab-card-icon-pill" aria-hidden="true">📝</div>
-                <div>
-                  <span className="vlab-card-eyebrow">Evaluasi Praktikum</span>
-                  <h3 className="vlab-card-title">Uji Pemahaman Hasil Praktikum Titrasi</h3>
+              <div className="vlab-card-head-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <div className="vlab-card-icon-pill" aria-hidden="true">📝</div>
+                  <div>
+                    <span className="vlab-card-eyebrow">Langkah 3: Evaluasi Praktikum</span>
+                    <h3 className="vlab-card-title">Uji Pemahaman Hasil Praktikum Titrasi</h3>
+                  </div>
+                </div>
+                <div className="auto-save-indicator-badge">
+                  <span>💾</span>
+                  <span>Tersimpan Otomatis ({Object.keys(jawabanQuiz).length}/{latihanSoalModul03.length} Terjawab)</span>
                 </div>
               </div>
 
               <p className="vlab-card-desc">
-                Ujilah pemahaman Anda dari hasil eksperimen titrasi volumetri dan penetapan konsentrasi larutan dengan menjawab 5 pertanyaan pilihan ganda di bawah ini:
+                Ujilah pemahaman Anda dari hasil eksperimen titrasi volumetri dan penetapan konsentrasi larutan dengan menjawab 5 pertanyaan pilihan ganda di bawah ini (jawaban Anda tidak hilang saat halaman direfresh):
               </p>
 
               <div className="vlab-quiz-container">
@@ -747,7 +961,7 @@ export default function VirtualLab03({ onNavigate, completedModules = [], onModu
                           key={s.id}
                           type="button"
                           className={qnumClass}
-                          onClick={() => setCurrentQuizIdx(idx)}
+                          onClick={() => handleGantiSoal(idx)}
                           aria-label={`Pindah ke soal nomor ${idx + 1}`}
                         >
                           {idx + 1}
@@ -764,6 +978,13 @@ export default function VirtualLab03({ onNavigate, completedModules = [], onModu
 
                   return (
                     <div className="vlab-quiz-card-body">
+                      {soalAktif.topik && (
+                        <div style={{ marginBottom: '8px' }}>
+                          <span className="vlab-badge-topic" style={{ display: 'inline-block', fontSize: '0.78rem', padding: '3px 9px', borderRadius: '4px', background: 'rgba(56, 189, 248, 0.15)', color: '#38bdf8', fontWeight: 600 }}>
+                            {soalAktif.topik}
+                          </span>
+                        </div>
+                      )}
                       <h4 className="vlab-question-stem">
                         {currentQuizIdx + 1}. {soalAktif.pertanyaan}
                       </h4>
@@ -819,7 +1040,7 @@ export default function VirtualLab03({ onNavigate, completedModules = [], onModu
                         <button
                           type="button"
                           className="btn-quiz-step"
-                          onClick={() => setCurrentQuizIdx(prev => Math.max(0, prev - 1))}
+                          onClick={() => handleGantiSoal(Math.max(0, currentQuizIdx - 1))}
                           disabled={currentQuizIdx === 0}
                         >
                           ← Sebelumnya
@@ -830,7 +1051,7 @@ export default function VirtualLab03({ onNavigate, completedModules = [], onModu
                             <button
                               type="button"
                               className="btn-quiz-step"
-                              onClick={() => setCurrentQuizIdx(prev => Math.min(latihanSoalModul03.length - 1, prev + 1))}
+                              onClick={() => handleGantiSoal(Math.min(latihanSoalModul03.length - 1, currentQuizIdx + 1))}
                             >
                               Selanjutnya →
                             </button>
@@ -840,9 +1061,9 @@ export default function VirtualLab03({ onNavigate, completedModules = [], onModu
                                 type="button"
                                 className="btn-quiz-submit"
                                 onClick={handleSelesaikanQuiz}
-                                disabled={Object.keys(jawabanQuiz).length < latihanSoalModul03.length}
+                                disabled={Object.keys(jawabanQuiz).length < latihanSoalModul03.length || isSubmittingToTeacher}
                               >
-                                Kirim Jawaban &amp; Cek Nilai ✓
+                                {isSubmittingToTeacher ? 'Menyimpan & Mengirim ke Guru...' : 'Periksa Jawaban & Kirim ke Guru ✓'}
                               </button>
                             )
                           )}
@@ -854,25 +1075,55 @@ export default function VirtualLab03({ onNavigate, completedModules = [], onModu
 
                 {/* Ringkasan Skor Evaluasi jika Selesai */}
                 {isQuizSelesai && (
-                  <div className="vlab-eval-summary-banner mt-3">
-                    <div className="summary-score-group">
-                      <span className="summary-label">Skor Uji Pemahaman:</span>
-                      <div className="summary-score-value">{skorQuiz} <span className="score-max">/ 100</span></div>
-                      <p className="summary-note">
-                        {skorQuiz >= 80 
-                          ? '🎉 Luar Biasa! Pemahaman konsep titrasi volumetri dan stoikiometri larutan Anda sangat baik.' 
-                          : '💡 Bagus! Anda dapat meninjau kembali pembahasan di atas atau mengulang evaluasi.'}
-                      </p>
+                  <div className="vlab-eval-summary-banner mt-3" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
+                      <div className="summary-score-group">
+                        <span className="summary-label">Skor Uji Pemahaman:</span>
+                        <div className="summary-score-value">{skorQuiz} <span className="score-max">/ 100</span></div>
+                        <p className="summary-note">
+                          {skorQuiz >= 80 
+                            ? '🎉 Luar Biasa! Pemahaman konsep titrasi volumetri dan stoikiometri larutan Anda sangat baik.' 
+                            : '💡 Bagus! Anda dapat meninjau kembali pembahasan di atas atau mengulang evaluasi.'}
+                        </p>
+                      </div>
+                      <div className="summary-actions" style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                        <button
+                          type="button"
+                          className="btn-repeat-quiz"
+                          onClick={() => kirimPengerjaanKeGuru()}
+                          disabled={isSubmittingToTeacher}
+                        >
+                          {isSubmittingToTeacher ? 'Sedang Mengirim...' : '📤 Kirim Ulang ke Guru'}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-repeat-quiz"
+                          onClick={handleResetQuiz}
+                        >
+                          🔄 Ulangi Uji Pemahaman
+                        </button>
+                      </div>
                     </div>
-                    <div className="summary-actions">
-                      <button
-                        type="button"
-                        className="btn-repeat-quiz"
-                        onClick={handleResetQuiz}
-                      >
-                        🔄 Ulangi Uji Pemahaman
-                      </button>
-                    </div>
+
+                    {/* Status Pengiriman ke Database Guru */}
+                    {isSubmittingToTeacher && (
+                      <div className="submission-status-feedback-box status-pending">
+                        <span aria-hidden="true">⏳</span>
+                        <span>Sedang mengirim pengerjaan kuis dan lembar pengamatan ke database Guru...</span>
+                      </div>
+                    )}
+                    {teacherSubmissionStatus && teacherSubmissionStatus.success && (
+                      <div className="submission-status-feedback-box status-success">
+                        <span aria-hidden="true">✓</span>
+                        <span>{teacherSubmissionStatus.message}</span>
+                      </div>
+                    )}
+                    {teacherSubmissionStatus && !teacherSubmissionStatus.success && (
+                      <div className="submission-status-feedback-box status-fail">
+                        <span aria-hidden="true">⚠️</span>
+                        <span>{teacherSubmissionStatus.message}</span>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>

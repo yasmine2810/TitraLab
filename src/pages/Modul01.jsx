@@ -7,7 +7,6 @@ import {
   acidBaseChallengeItems,
   daftarIndikatorBuatan,
   daftarIndikatorAlami,
-  latihanSoalModul01,
   glosariumModul01,
   referensiModul01 
 } from '../data/modul01Data';
@@ -38,7 +37,6 @@ export default function Modul01({ onNavigate, completedModules = [], onModuleCom
     'materi-5': false,
     'rangkuman': false,
     'lab-portal': false,
-    'latihan': false,
     'glosarium': false
   });
 
@@ -67,14 +65,6 @@ export default function Modul01({ onNavigate, completedModules = [], onModuleCom
   const [refleksiText, setRefleksiText] = useState('');
   const [refleksiSaved, setRefleksiSaved] = useState(false);
 
-  // State Evaluasi Pembelajaran (10 Butir Soal Interaktif)
-  const [currentQuizIdx, setCurrentQuizIdx] = useState(0);
-  const [selectedAnswers, setSelectedAnswers] = useState({});
-  const [isAnswerChecked, setIsAnswerChecked] = useState(false);
-  const [isQuizFinished, setIsQuizFinished] = useState(false);
-  const [finalScore, setFinalScore] = useState(0);
-  const [showAllDiscussion, setShowAllDiscussion] = useState(false);
-
   // State Pencarian Glosarium
   const [searchGlosarium, setSearchGlosarium] = useState('');
 
@@ -87,7 +77,6 @@ export default function Modul01({ onNavigate, completedModules = [], onModuleCom
     'materi-5',
     'rangkuman',
     'lab-portal',
-    'latihan',
     'glosarium'
   ];
   const completedCount = Object.values(completedSections).filter(Boolean).length;
@@ -268,61 +257,6 @@ export default function Modul01({ onNavigate, completedModules = [], onModuleCom
     };
   };
 
-  // Handler Uji Pemahaman Mandiri (5 Soal Pilihan Ganda)
-  const currentQuestion = latihanSoalModul01[currentQuizIdx];
-  const correctKey = currentQuestion ? currentQuestion.kunci : '';
-
-  const handleSelectOption = (key) => {
-    if (isAnswerChecked) return;
-    setSelectedAnswers((prev) => ({
-      ...prev,
-      [currentQuizIdx]: key
-    }));
-  };
-
-  const handleCheckAnswer = () => {
-    if (!selectedAnswers[currentQuizIdx]) return;
-    setIsAnswerChecked(true);
-  };
-
-  const handleNextQuestion = () => {
-    if (currentQuizIdx < latihanSoalModul01.length - 1) {
-      setCurrentQuizIdx((prev) => prev + 1);
-      setIsAnswerChecked(false);
-    } else {
-      // Hitung skor akhir otomatis (5 soal × 20 poin = 100)
-      let benar = 0;
-      latihanSoalModul01.forEach((soal, idx) => {
-        const userChoice = selectedAnswers[idx];
-        if (userChoice === soal.kunci) {
-          benar += 1;
-        }
-      });
-      const score = benar * 20;
-      setFinalScore(score);
-      setIsQuizFinished(true);
-      setCompletedSections((prev) => ({ ...prev, latihan: true }));
-
-      // Simpan progres ke storage
-      const updated = markModuleCompleted(1);
-      if (onModuleCompleted) onModuleCompleted(updated);
-    }
-  };
-
-  const handleJumpToQuestion = (idx) => {
-    setCurrentQuizIdx(idx);
-    setIsAnswerChecked(false);
-  };
-
-  const handleRestartQuiz = () => {
-    setCurrentQuizIdx(0);
-    setSelectedAnswers({});
-    setIsAnswerChecked(false);
-    setIsQuizFinished(false);
-    setFinalScore(0);
-    setShowAllDiscussion(false);
-  };
-
   // Filter Glosarium
   const filteredGlosarium = glosariumModul01.filter(
     (g) =>
@@ -436,7 +370,6 @@ export default function Modul01({ onNavigate, completedModules = [], onModuleCom
                 { id: 'materi-5', num: '05', title: 'Penerapan Kehidupan' },
                 { id: 'rangkuman', num: '📌', title: 'Rangkuman Materi' },
                 { id: 'lab-portal', num: '🔬', title: 'Simulasi Lab Virtual' },
-                { id: 'latihan', num: '📝', title: 'Uji Pemahaman (5 Soal)' },
                 { id: 'glosarium', num: '📚', title: 'Glosarium & Referensi' }
               ].map((item) => {
                 const isCurrent = activeSection === item.id;
@@ -1500,7 +1433,7 @@ export default function Modul01({ onNavigate, completedModules = [], onModuleCom
                   Simulasi Lab Virtual: Asam Basa dan Indikator
                 </h2>
                 <p className="lab-bridge-desc">
-                  Setelah mempelajari konsep dasar materi di atas, sekarang saatnya membuktikan dan menguji langsung teori kimia melalui <strong>Simulasi Interaktif PhET pH Scale: Basics</strong> di laboratorium virtual. Uji pH berbagai larutan riil (air aki, kopi, susu, pembersih), amati pengaruh pengenceran air secara dinamis, serta analisis hubungan konsentrasi ion [H⁺] dan [OH⁻]. Setelah menyelesaikan simulasi, uji pemahaman Anda pada evaluasi 5 soal di bawah ini!
+                  Setelah mempelajari seluruh teori konsep dasar asam basa dan indikator di atas, silakan lanjutkan ke <strong>Simulasi Laboratorium Virtual (Halaman Selanjutnya)</strong>. Di laboratorium virtual tersebut, Anda akan membuktikan teori secara interaktif melalui simulasi PhET pH Scale: Basics, menguji pengaruh pengenceran air, dan menyelesaikan <strong>Uji Pemahaman (5 Soal)</strong> yang disediakan tepat setelah kegiatan simulasi virtual lab.
                 </p>
 
                 <div className="lab-bridge-actions">
@@ -1509,205 +1442,17 @@ export default function Modul01({ onNavigate, completedModules = [], onModuleCom
                     className="btn btn-hero-primary btn-launch-lab-blue"
                     onClick={() => onNavigate && onNavigate('virtual-lab-1')}
                   >
-                    <span aria-hidden="true">🚀</span> Jalankan Simulasi Lab Virtual
+                    <span aria-hidden="true">🚀</span> Lanjut ke Simulasi Lab Virtual (Halaman Selanjutnya) →
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-outline"
+                    onClick={() => scrollToSection('glosarium')}
+                  >
+                    <span aria-hidden="true">📚</span> Glosarium &amp; Referensi ↓
                   </button>
                 </div>
               </div>
-            </div>
-          </section>
-
-          {/* ==================================================================
-              LATIHAN SOAL INTERAKTIF: UJI PEMAHAMAN MODUL 01 (5 BUTIR SOAL)
-              ================================================================== */}
-          <section id="latihan" className="content-card-section quiz-evaluation-card" aria-labelledby="h-latihan">
-            <div className="section-badge-row">
-              <span className="sec-badge">UJI PEMAHAMAN</span>
-              <span className="sec-subbadge">Uji Pemahaman – Modul 01 (5 Soal)</span>
-            </div>
-
-            <h2 id="h-latihan" className="section-heading">
-              Uji Pemahaman – Modul 01
-            </h2>
-
-            <p className="quiz-intro-desc">
-              Ujilah pemahaman Anda setelah mempelajari materi dan mengeksplorasi laboratorium virtual. Jawablah 5 pertanyaan pilihan ganda berikut. Setiap jawaban benar bernilai 20 poin (skor maksimal 100).
-            </p>
-
-            <div className="quiz-card-modern">
-              {!isQuizFinished ? (
-                <div className="quiz-interactive-body">
-                  {/* Navigasi Pil Nomor Soal */}
-                  <div className="quiz-question-pills-row">
-                    {latihanSoalModul01.map((s, idx) => {
-                      const isAnswered = selectedAnswers[idx] !== undefined;
-                      const isCurrent = idx === currentQuizIdx;
-                      return (
-                        <button
-                          key={s.id}
-                          type="button"
-                          className={`quiz-pill-btn ${isCurrent ? 'active' : ''} ${isAnswered ? 'done' : ''}`}
-                          onClick={() => handleJumpToQuestion(idx)}
-                          aria-label={`Pindah ke soal nomor ${idx + 1}`}
-                        >
-                          {idx + 1}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div className="quiz-top-meta">
-                    <span className="quiz-num-badge">
-                      Soal {currentQuizIdx + 1} dari {latihanSoalModul01.length}
-                    </span>
-                    <span className="quiz-topic-pill">
-                      {currentQuestion.topik}
-                    </span>
-                  </div>
-
-                  <h3 className="quiz-question-text">
-                    {currentQuestion.pertanyaan}
-                  </h3>
-
-                  <div className="quiz-options-list" role="radiogroup">
-                    {currentQuestion.pilihan.map((opt) => {
-                      const isSelected = selectedAnswers[currentQuizIdx] === opt.key;
-                      const isRight = opt.key === correctKey;
-                      let optionClass = 'btn-quiz-option';
-
-                      if (isSelected) optionClass += ' selected';
-                      if (isAnswerChecked) {
-                        if (isRight) optionClass += ' correct';
-                        else if (isSelected) optionClass += ' wrong';
-                      }
-
-                      return (
-                        <button
-                          key={opt.key}
-                          type="button"
-                          className={optionClass}
-                          onClick={() => handleSelectOption(opt.key)}
-                          role="radio"
-                          aria-checked={isSelected}
-                        >
-                          <span className="opt-key-circle">{opt.key}</span>
-                          <span className="opt-text">{opt.text}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {/* Feedback dan Pembahasan saat Jawaban Diperiksa */}
-                  {isAnswerChecked && (
-                    <div className={`quiz-feedback-banner ${selectedAnswers[currentQuizIdx] === correctKey ? 'correct' : 'wrong'}`}>
-                      <div className="feedback-title">
-                        {selectedAnswers[currentQuizIdx] === correctKey ? (
-                          <><span>✓</span> Jawaban Anda Benar!</>
-                        ) : (
-                          <><span>✕</span> Jawaban Kurang Tepat. Kunci Jawaban: {correctKey}</>
-                        )}
-                      </div>
-                      <p className="feedback-discussion">
-                        <strong>Pembahasan Ilmiah:</strong> {currentQuestion.pembahasan}
-                      </p>
-                    </div>
-                  )}
-
-                  <div className="quiz-controls-footer">
-                    {!isAnswerChecked ? (
-                      <button
-                        type="button"
-                        className="btn-quiz-primary"
-                        onClick={handleCheckAnswer}
-                        disabled={!selectedAnswers[currentQuizIdx]}
-                      >
-                        Periksa Jawaban
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        className="btn-quiz-primary"
-                        onClick={handleNextQuestion}
-                      >
-                        {currentQuizIdx < latihanSoalModul01.length - 1 ? 'Soal Berikutnya →' : 'Lihat Hasil Evaluasi →'}
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ) : (
-                <div className="quiz-result-score-card">
-                  <div className="score-hero-badge">
-                    <span className="score-number">{finalScore}</span>
-                    <span className="score-denom">/ 100</span>
-                  </div>
-                  <h3 className="score-status-title">
-                    {finalScore >= 80
-                      ? 'Luar Biasa! Pemahaman Konsep Sangat Baik'
-                      : 'Bagus! Pelajari Kembali Pembahasan untuk Hasil Maksimal'}
-                  </h3>
-                  <p className="score-detail-note">
-                    Setiap jawaban benar bernilai 20 poin. Anda berhasil menjawab benar {finalScore / 20} dari {latihanSoalModul01.length} butir soal.
-                  </p>
-
-                  <div className="result-actions-row">
-                    <button
-                      type="button"
-                      className="btn-quiz-secondary"
-                      onClick={handleRestartQuiz}
-                    >
-                      🔄 Ulangi Latihan
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-quiz-secondary"
-                      onClick={() => setShowAllDiscussion((prev) => !prev)}
-                    >
-                      {showAllDiscussion ? 'Sembunyikan Pembahasan' : '📖 Lihat Semua Pembahasan'}
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-quiz-primary"
-                      onClick={() => scrollToSection('glosarium')}
-                    >
-                      Lihat Glosarium &amp; Referensi ↓
-                    </button>
-                  </div>
-
-                  {/* Accordion Rincian Seluruh Pembahasan */}
-                  {showAllDiscussion && (
-                    <div className="pembahasan-accordion-list mt-4">
-                      <h4 className="pembahasan-list-title">Rincian Pembahasan 5 Soal Uji Pemahaman:</h4>
-                      {latihanSoalModul01.map((s, idx) => {
-                        const userAns = selectedAnswers[idx];
-                        const chosen = s.pilihan.find((p) => p.key === userAns);
-                        const right = s.pilihan.find((p) => p.key === s.kunci);
-                        const isCorrect = userAns === s.kunci;
-
-                        return (
-                          <div key={s.id} className={`pembahasan-item-card ${isCorrect ? 'pass' : 'fail'}`}>
-                            <div className="pembahasan-head">
-                              <span className="p-num">Soal #{idx + 1}: {s.topik}</span>
-                              <span className={`p-badge ${isCorrect ? 'badge-pass' : 'badge-fail'}`}>
-                                {isCorrect ? '✓ Benar' : '✗ Kurang Tepat'}
-                              </span>
-                            </div>
-                            <p className="p-question">{s.pertanyaan}</p>
-                            <div className="p-answers-compare">
-                              <p>Jawaban Anda: <strong className={isCorrect ? 'text-green' : 'text-red'}>{chosen ? `${chosen.key}. ${chosen.text}` : 'Tidak dijawab'}</strong></p>
-                              {!isCorrect && (
-                                <p>Kunci Jawaban Benar: <strong className="text-green">{right ? `${right.key}. ${right.text}` : s.kunci}</strong></p>
-                              )}
-                            </div>
-                            <div className="p-explanation-box">
-                              <strong>Pembahasan Ilmiah:</strong>
-                              <p>{s.pembahasan}</p>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              )}
             </div>
           </section>
 

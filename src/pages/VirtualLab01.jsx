@@ -1,93 +1,45 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { markModuleCompleted } from '../utils/storage';
+import { latihanSoalModul01 } from '../data/modul01Data';
+import { saveQuizResultToFirestore, auth } from '../firebase';
 
 /**
  * Halaman Virtual Laboratory Modul 01: Konsep Asam Basa dan Indikator
  * 
  * Standar Kurikulum Kimia SMA/MA Kelas XI (Fase F)
- * Sesuai Dokumen Spesifikasi:
- * - D. Header Virtual Laboratory
- * - E. Informasi Praktikum (3 Kartu Info)
- * - F. Tujuan Praktikum (Tujuan Eksperimen)
- * - G. Panduan Penggunaan Laboratorium (5 Langkah)
- * - H. Area Utama Simulasi PhET (pH Scale: Basics)
- * - I. Panduan Eksplorasi Simulasi (3 Aktivitas)
- * - J. Uji Pemahaman Hasil Eksperimen (5 Soal Pilihan Ganda + Kunci & Pembahasan)
- * - K. Hasil dan Refleksi Praktikum
- * 
- * Bebas dari LKPD digital, form identitas, tabel pengamatan, maupun form pengumpulan laporan.
+ * Alur Kerja Terpadu Siswa:
+ * 1. Eksplorasi Simulasi PhET (pH Scale: Basics)
+ * 2. Tempat Pengamatan Hasil Eksperimen (Lembar Kerja Interaktif)
+ * 3. Uji Pemahaman Konsep (5 Soal Pilihan Ganda - Tersimpan Otomatis saat Refresh)
+ * 4. Pengiriman Hasil Pengerjaan & Pengamatan Langsung ke Guru (Cloud Firestore)
  */
 
-// 5 Butir Soal Uji Pemahaman Hasil Eksperimen
-const evaluasiLabSoal = [
-  {
-    id: 1,
-    pertanyaan: 'Larutan dengan pH 3 termasuk kategori apa?',
-    pilihan: [
-      { key: 'A', label: 'Asam' },
-      { key: 'B', label: 'Basa' },
-      { key: 'C', label: 'Netral' },
-      { key: 'D', label: 'Tidak dapat ditentukan' }
-    ],
-    kunci: 'A',
-    pembahasan: 'Pada suhu 25 °C, larutan dengan nilai pH < 7 dikategorikan sebagai larutan asam karena konsentrasi ion hidrogen [H⁺] lebih besar dibandingkan ion hidroksida [OH⁻].'
-  },
-  {
-    id: 2,
-    pertanyaan: 'Larutan dengan pH 7 pada suhu 25°C memiliki sifat apa?',
-    pilihan: [
-      { key: 'A', label: 'Asam' },
-      { key: 'B', label: 'Basa' },
-      { key: 'C', label: 'Netral' },
-      { key: 'D', label: 'Sangat asam' }
-    ],
-    kunci: 'C',
-    pembahasan: 'Pada suhu 25 °C, nilai pH tepat 7 menunjukkan kondisi netral di mana konsentrasi ion [H⁺] sama persis dengan ion [OH⁻], yaitu sebesar 1,0 × 10⁻⁷ M (seperti pada air murni / akuades).'
-  },
-  {
-    id: 3,
-    pertanyaan: 'Bagaimana hubungan konsentrasi ion H+ dengan nilai pH?',
-    pilihan: [
-      { key: 'A', label: 'Berbanding terbalik' },
-      { key: 'B', label: 'Berbanding lurus' },
-      { key: 'C', label: 'Tidak berhubungan' },
-      { key: 'D', label: 'Selalu tetap' }
-    ],
-    kunci: 'A',
-    pembahasan: 'Berdasarkan persamaan matematis pH = −log [H⁺], hubungan antara konsentrasi ion hidrogen [H⁺] dengan nilai pH adalah berbanding terbalik secara logaritmik. Semakin tinggi konsentrasi [H⁺], maka nilai pH akan semakin rendah.'
-  },
-  {
-    id: 4,
-    pertanyaan: 'Jika konsentrasi ion H+ meningkat, bagaimana perubahan nilai pH?',
-    pilihan: [
-      { key: 'A', label: 'Meningkat' },
-      { key: 'B', label: 'Menurun' },
-      { key: 'C', label: 'Tetap' },
-      { key: 'D', label: 'Menjadi netral' }
-    ],
-    kunci: 'B',
-    pembahasan: 'Ketika konsentrasi ion H⁺ dalam larutan bertambah, larutan menjadi semakin asam, sehingga nilai logaritma negatif (−log [H⁺]) akan mengecil yang berarti nilai pH menurun.'
-  },
-  {
-    id: 5,
-    pertanyaan: 'Apa fungsi skala pH?',
-    pilihan: [
-      { key: 'A', label: 'Menentukan massa larutan' },
-      { key: 'B', label: 'Mengidentifikasi tingkat keasaman atau kebasaan larutan' },
-      { key: 'C', label: 'Menentukan volume larutan' },
-      { key: 'D', label: 'Mengukur suhu larutan' }
-    ],
-    kunci: 'B',
-    pembahasan: 'Skala pH (potential of Hydrogen) diciptakan oleh Søren Sørensen untuk mengidentifikasi dan mengukur tingkat keasaman atau kebasaan suatu larutan secara kuantitatif dalam rentang standar 0 hingga 14.'
-  }
+const STORAGE_KEY_VLAB01 = 'titralab_vlab01_state';
+
+const defaultPengamatanModul01 = [
+  { id: 'aki', nama: 'Air Aki (Battery Acid)', phTerukur: '1,0', sifat: 'Asam Kuat', efekAir: 'pH Naik mendekati 7' },
+  { id: 'kopi', nama: 'Kopi Hitam (Coffee)', phTerukur: '5,0', sifat: 'Asam Lemah', efekAir: 'pH Naik mendekati 7' },
+  { id: 'air', nama: 'Air Murni / Akuades (Water)', phTerukur: '7,0', sifat: 'Netral', efekAir: 'pH Tetap 7' },
+  { id: 'sabun', nama: 'Sabun Tangan (Hand Soap)', phTerukur: '10,0', sifat: 'Basa Lemah', efekAir: 'pH Turun mendekati 7' },
+  { id: 'pembersih', nama: 'Pembersih Saluran (Drain Cleaner)', phTerukur: '13,0', sifat: 'Basa Kuat', efekAir: 'pH Turun mendekati 7' },
+  { id: 'lemon', nama: 'Jus Jeruk / Lemon (Orange Juice)', phTerukur: '3,5', sifat: 'Asam Kuat', efekAir: 'pH Naik mendekati 7' }
 ];
 
-export default function VirtualLab01({ onNavigate, completedModules = [], onModuleCompleted }) {
+export default function VirtualLab01({ onNavigate, completedModules = [], onModuleCompleted, currentUser }) {
   // State Evaluasi 5 Soal
   const [currentSoalIndex, setCurrentSoalIndex] = useState(0);
   const [jawabanUser, setJawabanUser] = useState({});
   const [isEvaluasiSelesai, setIsEvaluasiSelesai] = useState(false);
   const [skorEvaluasi, setSkorEvaluasi] = useState(0);
+
+  // State Tempat Pengamatan Siswa
+  const [dataPengamatan, setDataPengamatan] = useState(defaultPengamatanModul01);
+  const [catatanPengamatan, setCatatanPengamatan] = useState('');
+
+  // State Pengiriman ke Database Guru
+  const [isSubmittingToTeacher, setIsSubmittingToTeacher] = useState(false);
+  const [isSubmittedToTeacher, setIsSubmittedToTeacher] = useState(false);
+  const [teacherSubmissionStatus, setTeacherSubmissionStatus] = useState(null);
 
   // State Simulasi
   const [simulasiDimuat, setSimulasiDimuat] = useState(true);
@@ -96,6 +48,57 @@ export default function VirtualLab01({ onNavigate, completedModules = [], onModu
 
   const simRef = useRef(null);
   const panduanRef = useRef(null);
+  const pengamatanRef = useRef(null);
+
+  // 1. Muat draft pengerjaan dari localStorage saat dibuka / direfresh
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY_VLAB01);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed.jawabanUser && typeof parsed.jawabanUser === 'object') {
+          setJawabanUser(parsed.jawabanUser);
+        }
+        if (typeof parsed.currentSoalIndex === 'number') {
+          setCurrentSoalIndex(parsed.currentSoalIndex);
+        }
+        if (parsed.isEvaluasiSelesai) {
+          setIsEvaluasiSelesai(true);
+          setSkorEvaluasi(Number(parsed.skorEvaluasi) || 0);
+        }
+        if (Array.isArray(parsed.dataPengamatan) && parsed.dataPengamatan.length > 0) {
+          setDataPengamatan(parsed.dataPengamatan);
+        }
+        if (typeof parsed.catatanPengamatan === 'string') {
+          setCatatanPengamatan(parsed.catatanPengamatan);
+        }
+        if (parsed.isSubmittedToTeacher) {
+          setIsSubmittedToTeacher(true);
+        }
+      }
+    } catch (e) {
+      console.warn('Gagal membaca draft evaluasi VLab 01 dari localStorage:', e);
+    }
+  }, []);
+
+  // 2. Fungsi simpan draft pengerjaan secara kontinu (aman saat direfresh)
+  const simpanDraft = (updatedJawaban, updatedIndex, updatedSelesai, updatedSkor, updatedPengamatan, updatedCatatan, updatedSubmitted) => {
+    try {
+      const draft = {
+        jawabanUser: updatedJawaban !== undefined ? updatedJawaban : jawabanUser,
+        currentSoalIndex: updatedIndex !== undefined ? updatedIndex : currentSoalIndex,
+        isEvaluasiSelesai: updatedSelesai !== undefined ? updatedSelesai : isEvaluasiSelesai,
+        skorEvaluasi: updatedSkor !== undefined ? updatedSkor : skorEvaluasi,
+        dataPengamatan: updatedPengamatan !== undefined ? updatedPengamatan : dataPengamatan,
+        catatanPengamatan: updatedCatatan !== undefined ? updatedCatatan : catatanPengamatan,
+        isSubmittedToTeacher: updatedSubmitted !== undefined ? updatedSubmitted : isSubmittedToTeacher,
+        waktuUpdate: new Date().toISOString()
+      };
+      localStorage.setItem(STORAGE_KEY_VLAB01, JSON.stringify(draft));
+    } catch (e) {
+      console.warn('Gagal menyimpan draft VLab 01 ke localStorage:', e);
+    }
+  };
 
   // Navigasi scroll halus ke area simulasi
   const handleScrollToSim = () => {
@@ -111,26 +114,137 @@ export default function VirtualLab01({ onNavigate, completedModules = [], onModu
     }
   };
 
-  // Handler memilih jawaban soal
-  const handlePilihJawaban = (soalIdx, key) => {
-    if (isEvaluasiSelesai) return;
-    setJawabanUser(prev => ({
-      ...prev,
-      [soalIdx]: key
-    }));
+  // Navigasi scroll halus ke lembar pengamatan
+  const handleScrollToPengamatan = () => {
+    if (pengamatanRef.current) {
+      pengamatanRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   };
 
-  // Handler periksa jawaban dan hitung skor
-  const handlePeriksaEvaluasi = () => {
+  // Handler memilih jawaban soal (disimpan seketika ke localStorage)
+  const handlePilihJawaban = (soalIdx, key) => {
+    if (isEvaluasiSelesai) return;
+    const updated = {
+      ...jawabanUser,
+      [soalIdx]: key
+    };
+    setJawabanUser(updated);
+    simpanDraft(updated, currentSoalIndex, isEvaluasiSelesai, skorEvaluasi, dataPengamatan, catatanPengamatan);
+  };
+
+  // Handler berpindah butir soal
+  const handleGantiSoal = (soalIdx) => {
+    setCurrentSoalIndex(soalIdx);
+    simpanDraft(jawabanUser, soalIdx, isEvaluasiSelesai, skorEvaluasi, dataPengamatan, catatanPengamatan);
+  };
+
+  // Handler perubahan nilai pada tabel pengamatan (disimpan seketika ke localStorage)
+  const handleUbahPengamatan = (idx, field, val) => {
+    const updated = [...dataPengamatan];
+    updated[idx] = {
+      ...updated[idx],
+      [field]: val
+    };
+    setDataPengamatan(updated);
+    simpanDraft(jawabanUser, currentSoalIndex, isEvaluasiSelesai, skorEvaluasi, updated, catatanPengamatan);
+  };
+
+  // Handler perubahan catatan pengamatan
+  const handleUbahCatatan = (val) => {
+    setCatatanPengamatan(val);
+    simpanDraft(jawabanUser, currentSoalIndex, isEvaluasiSelesai, skorEvaluasi, dataPengamatan, val);
+  };
+
+  // Handler pengiriman pengerjaan dan pengamatan ke database Guru (Firestore)
+  const kirimPengerjaanKeGuru = async (skorHitung, benarCount) => {
+    setIsSubmittingToTeacher(true);
+    setTeacherSubmissionStatus({
+      success: null,
+      message: 'Sedang menghubungkan ke Cloud Firestore Guru...'
+    });
+
+    const activeUser = auth?.currentUser || currentUser;
+    const studentName = activeUser?.displayName || (activeUser?.email ? activeUser.email.split('@')[0] : 'Siswa TitraLab');
+    const studentEmail = activeUser?.email || '';
+    const studentId = activeUser?.uid || '';
+
+    const rincianSoal = latihanSoalModul01.map((s, idx) => {
+      const userKey = jawabanUser[idx];
+      const optUser = s.pilihan.find(p => p.key === userKey);
+      const optKey = s.pilihan.find(p => p.key === s.kunci);
+      return {
+        id: s.id,
+        soalId: s.id,
+        topik: s.topik,
+        pertanyaan: s.pertanyaan,
+        jawabanTerpilihId: userKey || null,
+        jawabanSiswaKey: userKey || null,
+        jawabanSiswaText: optUser ? (optUser.text || optUser.label) : null,
+        kunciJawaban: s.kunci,
+        kunciJawabanText: optKey ? (optKey.text || optKey.label) : null,
+        isBenar: userKey === s.kunci,
+        pembahasan: s.pembahasan
+      };
+    });
+
+    try {
+      const res = await saveQuizResultToFirestore({
+        studentId,
+        studentName,
+        studentEmail,
+        quizType: 'Praktikum Virtual Modul 01: Konsep Asam Basa',
+        skor: skorHitung !== undefined ? skorHitung : skorEvaluasi,
+        benar: benarCount !== undefined ? benarCount : 0,
+        total: latihanSoalModul01.length,
+        jawabanSiswa: jawabanUser,
+        rincianSoal,
+        dataPengamatan,
+        catatanSiswa: catatanPengamatan,
+        attemptCount: 1,
+        status: 'submitted',
+        submittedAt: new Date().toISOString()
+      });
+
+      setIsSubmittingToTeacher(false);
+      if (res && res.success) {
+        setIsSubmittedToTeacher(true);
+        setTeacherSubmissionStatus({
+          success: true,
+          message: `Seluruh hasil pengerjaan kuis dan lembar pengamatan berhasil terkirim ke database Guru atas nama ${res.payload?.studentName || studentName}.`
+        });
+        simpanDraft(jawabanUser, currentSoalIndex, true, skorHitung !== undefined ? skorHitung : skorEvaluasi, dataPengamatan, catatanPengamatan, true);
+      } else {
+        setTeacherSubmissionStatus({
+          success: false,
+          message: res?.message || 'Data telah tersimpan aman di peramban lokal. Periksa koneksi internet untuk mengirimkan ke database Guru.'
+        });
+      }
+    } catch (err) {
+      setIsSubmittingToTeacher(false);
+      setTeacherSubmissionStatus({
+        success: false,
+        message: err.message || 'Koneksi database bermasalah. Hasil Anda tetap tersimpan di perangkat ini.'
+      });
+    }
+  };
+
+  // Handler periksa jawaban, hitung skor, dan kirim ke Guru
+  const handlePeriksaEvaluasi = async () => {
     let benar = 0;
-    evaluasiLabSoal.forEach((soal, idx) => {
+    latihanSoalModul01.forEach((soal, idx) => {
       if (jawabanUser[idx] === soal.kunci) {
         benar += 1;
       }
     });
-    const hasilSkor = Math.round((benar / evaluasiLabSoal.length) * 100);
+    const hasilSkor = Math.round((benar / latihanSoalModul01.length) * 100);
     setSkorEvaluasi(hasilSkor);
     setIsEvaluasiSelesai(true);
+
+    // Simpan status selesai ke localStorage
+    simpanDraft(jawabanUser, currentSoalIndex, true, hasilSkor, dataPengamatan, catatanPengamatan);
+
+    // Kirim otomatis ke database Firestore Guru
+    await kirimPengerjaanKeGuru(hasilSkor, benar);
   };
 
   // Handler ulangi evaluasi
@@ -139,6 +253,9 @@ export default function VirtualLab01({ onNavigate, completedModules = [], onModu
     setIsEvaluasiSelesai(false);
     setSkorEvaluasi(0);
     setCurrentSoalIndex(0);
+    setIsSubmittedToTeacher(false);
+    setTeacherSubmissionStatus(null);
+    simpanDraft({}, 0, false, 0, dataPengamatan, catatanPengamatan, false);
   };
 
   // Handler menyelesaikan praktikum
@@ -155,6 +272,7 @@ export default function VirtualLab01({ onNavigate, completedModules = [], onModu
   };
 
   const isModulCompleted = completedModules.includes(1) || completedModules.includes('modul-1') || praktikumTuntas;
+  const jumlahSoalTerjawab = Object.keys(jawabanUser).length;
 
   return (
     <div className="vlab-page-container">
@@ -212,6 +330,46 @@ export default function VirtualLab01({ onNavigate, completedModules = [], onModu
 
       {/* Konten Utama Terstruktur */}
       <main className="container vlab-content-flow">
+        {/* ====================================================================
+            PANDUAN ALUR PENGERJAAN PRAKTIKUM SISWA
+            ==================================================================== */}
+        <section className="vlab-workflow-guide-card" aria-label="Alur Pengerjaan Siswa">
+          <div className="vlab-workflow-header">
+            <span className="workflow-badge">PETUNJUK PENGERJAAN SISWA</span>
+            <h2 className="workflow-title">Alur Pelaksanaan Praktikum Laboratorium Virtual:</h2>
+          </div>
+          <div className="vlab-workflow-steps-grid">
+            <div className="workflow-step-item">
+              <span className="step-num">1</span>
+              <div className="step-content">
+                <strong>Simulasi PhET</strong>
+                <p>Eksplorasi sensor pH, teteskan berbagai sampel larutan, dan amati pengaruh pengenceran air.</p>
+              </div>
+            </div>
+            <div className="workflow-step-item">
+              <span className="step-num">2</span>
+              <div className="step-content">
+                <strong>Lembar Pengamatan</strong>
+                <p>Catat nilai pH terukur, tentukan sifat asam/basa, dan amati pergeseran pH saat ditambah air.</p>
+              </div>
+            </div>
+            <div className="workflow-step-item">
+              <span className="step-num">3</span>
+              <div className="step-content">
+                <strong>Uji Pemahaman (5 Soal)</strong>
+                <p>Jawab butir soal evaluasi pemahaman (jawaban tersimpan aman di peramban saat direfresh).</p>
+              </div>
+            </div>
+            <div className="workflow-step-item">
+              <span className="step-num">4</span>
+              <div className="step-content">
+                <strong>Kirim ke Guru</strong>
+                <p>Kirim hasil pengerjaan kuis beserta data pengamatan langsung ke database penilaian Guru.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
         {/* ====================================================================
             2. INFORMASI PRAKTIKUM (Diktum E - 3 Kartu Info)
             ==================================================================== */}
@@ -562,30 +720,139 @@ export default function VirtualLab01({ onNavigate, completedModules = [], onModu
         </section>
 
         {/* ====================================================================
-            7. UJI PEMAHAMAN HASIL EKSPERIMEN (Diktum J - 5 Soal Pilihan Ganda)
+            TEMPAT PENGAMATAN: LEMBAR PENGAMATAN HASIL SIMULASI PhET
             ==================================================================== */}
-        <section className="vlab-card-block" aria-labelledby="uji-pemahaman-title">
-          <div className="vlab-card-head-row">
-            <div className="vlab-card-icon-pill" aria-hidden="true">📝</div>
-            <div>
-              <span className="vlab-card-eyebrow">Evaluasi Praktikum</span>
-              <h2 id="uji-pemahaman-title" className="vlab-card-title">Uji Pemahaman Hasil Eksperimen</h2>
+        <section ref={pengamatanRef} className="vlab-card-block" id="tempat-pengamatan" aria-labelledby="pengamatan-title">
+          <div className="vlab-card-head-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <div className="vlab-card-icon-pill" aria-hidden="true">📋</div>
+              <div>
+                <span className="vlab-card-eyebrow">Langkah 2: Tempat Pengamatan Siswa</span>
+                <h2 id="pengamatan-title" className="vlab-card-title">Lembar Pengamatan Laboratorium Virtual (pH Scale)</h2>
+              </div>
+            </div>
+            <div className="auto-save-indicator-badge">
+              <span>💾</span>
+              <span>Tersimpan Otomatis di Peramban</span>
             </div>
           </div>
 
           <p className="vlab-card-desc">
-            Ujilah pemahaman Anda dari hasil eksperimen PhET dengan menjawab 5 pertanyaan pilihan ganda di bawah ini:
+            Setelah menguji sampel larutan pada simulasi PhET di atas, catat nilai pH terukur, pilih klasifikasi sifat larutan, dan amati pergeseran nilai pH saat larutan diencerkan dengan air:
+          </p>
+
+          <div className="table-responsive">
+            <table className="vlab-pengamatan-table">
+              <thead>
+                <tr>
+                  <th style={{ width: '40px' }}>No</th>
+                  <th>Sampel Larutan Uji</th>
+                  <th style={{ width: '130px' }}>Nilai pH Terukur</th>
+                  <th>Klasifikasi Sifat Larutan</th>
+                  <th>Efek Pengenceran (Ditambah Air)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {dataPengamatan.map((row, idx) => (
+                  <tr key={row.id}>
+                    <td>{idx + 1}</td>
+                    <td>
+                      <strong style={{ color: '#f1f5f9' }}>{row.nama}</strong>
+                    </td>
+                    <td>
+                      <input
+                        type="text"
+                        className="pengamatan-input-ph"
+                        value={row.phTerukur}
+                        onChange={(e) => handleUbahPengamatan(idx, 'phTerukur', e.target.value)}
+                        placeholder="Misal: 7,0"
+                        aria-label={`Nilai pH untuk ${row.nama}`}
+                      />
+                    </td>
+                    <td>
+                      <select
+                        className="pengamatan-select"
+                        value={row.sifat}
+                        onChange={(e) => handleUbahPengamatan(idx, 'sifat', e.target.value)}
+                        aria-label={`Sifat larutan untuk ${row.nama}`}
+                      >
+                        <option value="">-- Pilih Sifat --</option>
+                        <option value="Asam Kuat">Asam Kuat (pH &lt; 3)</option>
+                        <option value="Asam Lemah">Asam Lemah (3 ≤ pH &lt; 7)</option>
+                        <option value="Netral">Netral (pH = 7)</option>
+                        <option value="Basa Lemah">Basa Lemah (7 &lt; pH ≤ 11)</option>
+                        <option value="Basa Kuat">Basa Kuat (pH &gt; 11)</option>
+                      </select>
+                    </td>
+                    <td>
+                      <select
+                        className="pengamatan-select"
+                        value={row.efekAir}
+                        onChange={(e) => handleUbahPengamatan(idx, 'efekAir', e.target.value)}
+                        aria-label={`Efek pengenceran untuk ${row.nama}`}
+                      >
+                        <option value="">-- Pilih Efek Air --</option>
+                        <option value="pH Naik mendekati 7">pH Naik mendekati 7 (Asam diencerkan)</option>
+                        <option value="pH Turun mendekati 7">pH Turun mendekati 7 (Basa diencerkan)</option>
+                        <option value="pH Tetap 7">pH Tetap 7 (Air murni tetap netral)</option>
+                      </select>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Kolom Catatan & Analisis Singkat Siswa */}
+          <div className="pengamatan-notes-box mt-3">
+            <label htmlFor="catatan-lab-1" className="notes-label">
+              <strong style={{ color: '#f1f5f9' }}>Catatan &amp; Analisis Hasil Pengamatan:</strong>
+              <small style={{ display: 'block', color: 'var(--text-secondary, #94a3b8)', marginTop: '2px', marginBottom: '8px' }}>
+                Tuliskan analisis hubungan antara konsentrasi ion hidrogen [H⁺] dengan nilai pH dan apa yang terjadi saat larutan asam atau basa diencerkan dengan air:
+              </small>
+            </label>
+            <textarea
+              id="catatan-lab-1"
+              rows="3"
+              className="vlab-textarea"
+              placeholder="Contoh: Larutan asam kuat memiliki konsentrasi ion H⁺ tinggi sehingga pH rendah (<3). Ketika ditambah air, konsentrasi ion berkurang sehingga pH naik mendekati netral 7..."
+              value={catatanPengamatan}
+              onChange={(e) => handleUbahCatatan(e.target.value)}
+            />
+          </div>
+        </section>
+
+        {/* ====================================================================
+            7. UJI PEMAHAMAN HASIL EKSPERIMEN (Diktum J - 5 Soal Pilihan Ganda)
+            ==================================================================== */}
+        <section className="vlab-card-block" aria-labelledby="uji-pemahaman-title">
+          <div className="vlab-card-head-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <div className="vlab-card-icon-pill" aria-hidden="true">📝</div>
+              <div>
+                <span className="vlab-card-eyebrow">Langkah 3: Evaluasi Praktikum</span>
+                <h2 id="uji-pemahaman-title" className="vlab-card-title">Uji Pemahaman Hasil Eksperimen</h2>
+              </div>
+            </div>
+            <div className="auto-save-indicator-badge">
+              <span>💾</span>
+              <span>Tersimpan Otomatis ({jumlahSoalTerjawab}/{latihanSoalModul01.length} Terjawab)</span>
+            </div>
+          </div>
+
+          <p className="vlab-card-desc">
+            Ujilah pemahaman Anda dari hasil mempelajari materi dan eksperimen simulasi PhET dengan menjawab 5 pertanyaan pilihan ganda di bawah ini (jawaban Anda tidak hilang saat halaman direfresh):
           </p>
 
           <div className="vlab-quiz-container">
             {/* Baris Meta Soal & Grid Nomor Soal */}
             <div className="vlab-quiz-meta-bar">
               <span className="vlab-quiz-status-pill">
-                Soal <strong>{currentSoalIndex + 1}</strong> dari {evaluasiLabSoal.length}
+                Soal <strong>{currentSoalIndex + 1}</strong> dari {latihanSoalModul01.length}
               </span>
 
               <div className="vlab-qnum-nav-grid" role="group" aria-label="Nomor Soal Evaluasi">
-                {evaluasiLabSoal.map((s, idx) => {
+                {latihanSoalModul01.map((s, idx) => {
                   const isCurrent = currentSoalIndex === idx;
                   const isAnswered = jawabanUser[idx] !== undefined;
                   const isCorrect = isEvaluasiSelesai && jawabanUser[idx] === s.kunci;
@@ -602,7 +869,7 @@ export default function VirtualLab01({ onNavigate, completedModules = [], onModu
                       key={s.id}
                       type="button"
                       className={qnumClass}
-                      onClick={() => setCurrentSoalIndex(idx)}
+                      onClick={() => handleGantiSoal(idx)}
                       aria-label={`Pindah ke soal nomor ${idx + 1}`}
                     >
                       {idx + 1}
@@ -614,16 +881,23 @@ export default function VirtualLab01({ onNavigate, completedModules = [], onModu
 
             {/* Kotak Pertanyaan Aktif */}
             {(() => {
-              const soalAktif = evaluasiLabSoal[currentSoalIndex];
+              const soalAktif = latihanSoalModul01[currentSoalIndex];
               const jawabanTerpilih = jawabanUser[currentSoalIndex];
 
               return (
                 <div className="vlab-quiz-card-body">
+                  {soalAktif.topik && (
+                    <div style={{ marginBottom: '8px' }}>
+                      <span className="vlab-badge-topic" style={{ display: 'inline-block', fontSize: '0.78rem', padding: '3px 9px', borderRadius: '4px', background: 'rgba(56, 189, 248, 0.15)', color: '#38bdf8', fontWeight: 600 }}>
+                        {soalAktif.topik}
+                      </span>
+                    </div>
+                  )}
                   <h3 className="vlab-question-stem">
                     {currentSoalIndex + 1}. {soalAktif.pertanyaan}
                   </h3>
 
-                  {/* Daftar Pilihan A, B, C, D */}
+                  {/* Daftar Pilihan A, B, C, D, E */}
                   <div className="vlab-options-list" role="radiogroup" aria-labelledby={`soal-${soalAktif.id}`}>
                     {soalAktif.pilihan.map((opt) => {
                       const isSelected = jawabanTerpilih === opt.key;
@@ -641,7 +915,7 @@ export default function VirtualLab01({ onNavigate, completedModules = [], onModu
                           aria-checked={isSelected}
                         >
                           <span className="option-marker">{opt.key}</span>
-                          <span className="option-text">{opt.label}</span>
+                          <span className="option-text">{opt.text || opt.label}</span>
                         </button>
                       );
                     })}
@@ -674,18 +948,18 @@ export default function VirtualLab01({ onNavigate, completedModules = [], onModu
                     <button
                       type="button"
                       className="btn-quiz-step"
-                      onClick={() => setCurrentSoalIndex(prev => Math.max(0, prev - 1))}
+                      onClick={() => handleGantiSoal(Math.max(0, currentSoalIndex - 1))}
                       disabled={currentSoalIndex === 0}
                     >
                       ← Sebelumnya
                     </button>
 
                     <div className="footer-action-right">
-                      {currentSoalIndex < evaluasiLabSoal.length - 1 ? (
+                      {currentSoalIndex < latihanSoalModul01.length - 1 ? (
                         <button
                           type="button"
                           className="btn-quiz-step"
-                          onClick={() => setCurrentSoalIndex(prev => Math.min(evaluasiLabSoal.length - 1, prev + 1))}
+                          onClick={() => handleGantiSoal(Math.min(latihanSoalModul01.length - 1, currentSoalIndex + 1))}
                         >
                           Selanjutnya →
                         </button>
@@ -695,9 +969,9 @@ export default function VirtualLab01({ onNavigate, completedModules = [], onModu
                             type="button"
                             className="btn-quiz-submit"
                             onClick={handlePeriksaEvaluasi}
-                            disabled={Object.keys(jawabanUser).length < evaluasiLabSoal.length}
+                            disabled={jumlahSoalTerjawab < latihanSoalModul01.length || isSubmittingToTeacher}
                           >
-                            Periksa Jawaban &amp; Tampilkan Skor
+                            {isSubmittingToTeacher ? 'Menyimpan & Mengirim ke Guru...' : 'Periksa Jawaban & Kirim ke Guru ✓'}
                           </button>
                         )
                       )}
@@ -707,27 +981,57 @@ export default function VirtualLab01({ onNavigate, completedModules = [], onModu
               );
             })()}
 
-            {/* Banner Skor Hasil Evaluasi Saat Selesai */}
+            {/* Banner Skor Hasil Evaluasi & Status Pengiriman ke Guru Saat Selesai */}
             {isEvaluasiSelesai && (
-              <div className="vlab-quiz-summary-banner">
-                <div className="summary-left">
-                  <span className="summary-label">Skor Uji Pemahaman:</span>
-                  <div className="summary-score-value">{skorEvaluasi} <span className="score-max">/ 100</span></div>
-                  <p className="summary-note">
-                    {skorEvaluasi >= 80 
-                      ? 'Luar biasa! Kamu telah menguasai konsep dasar skala pH dan ionisasi melalui simulasi PhET.'
-                      : 'Bagus! Pelajari pembahasan di atas atau ulangi simulasi untuk memperdalam pemahaman.'}
-                  </p>
+              <div className="vlab-quiz-summary-banner" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
+                  <div className="summary-left">
+                    <span className="summary-label">Skor Uji Pemahaman:</span>
+                    <div className="summary-score-value">{skorEvaluasi} <span className="score-max">/ 100</span></div>
+                    <p className="summary-note">
+                      {skorEvaluasi >= 80 
+                        ? 'Luar biasa! Kamu telah menguasai konsep dasar skala pH dan ionisasi melalui simulasi PhET.'
+                        : 'Bagus! Pelajari pembahasan di atas atau ulangi simulasi untuk memperdalam pemahaman.'}
+                    </p>
+                  </div>
+                  <div className="summary-right" style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      className="btn-repeat-quiz"
+                      onClick={() => kirimPengerjaanKeGuru()}
+                      disabled={isSubmittingToTeacher}
+                    >
+                      {isSubmittingToTeacher ? 'Sedang Mengirim...' : '📤 Kirim Ulang ke Guru'}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-repeat-quiz"
+                      onClick={handleResetEvaluasi}
+                    >
+                      🔄 Ulangi Uji Pemahaman
+                    </button>
+                  </div>
                 </div>
-                <div className="summary-right">
-                  <button
-                    type="button"
-                    className="btn-repeat-quiz"
-                    onClick={handleResetEvaluasi}
-                  >
-                    🔄 Ulangi Uji Pemahaman
-                  </button>
-                </div>
+
+                {/* Status Pengiriman ke Database Guru */}
+                {isSubmittingToTeacher && (
+                  <div className="submission-status-feedback-box status-pending">
+                    <span aria-hidden="true">⏳</span>
+                    <span>Sedang mengirim pengerjaan kuis dan lembar pengamatan ke database Guru...</span>
+                  </div>
+                )}
+                {teacherSubmissionStatus && teacherSubmissionStatus.success && (
+                  <div className="submission-status-feedback-box status-success">
+                    <span aria-hidden="true">✓</span>
+                    <span>{teacherSubmissionStatus.message}</span>
+                  </div>
+                )}
+                {teacherSubmissionStatus && !teacherSubmissionStatus.success && (
+                  <div className="submission-status-feedback-box status-fail">
+                    <span aria-hidden="true">⚠️</span>
+                    <span>{teacherSubmissionStatus.message}</span>
+                  </div>
+                )}
               </div>
             )}
           </div>

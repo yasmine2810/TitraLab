@@ -148,6 +148,8 @@ export async function saveQuizResultToFirestore(resultData) {
       total: typeof resultData.total === 'number' ? resultData.total : 5,
       jawabanSiswa: resultData.jawabanSiswa || {},
       rincianSoal: resultData.rincianSoal || [],
+      dataPengamatan: resultData.dataPengamatan || null,
+      catatanSiswa: resultData.catatanSiswa || resultData.kesimpulanUser || null,
       attemptCount: typeof resultData.attemptCount === 'number' ? resultData.attemptCount : 1,
       status: 'submitted',
       submittedAt: resultData.submittedAt || new Date().toISOString(),

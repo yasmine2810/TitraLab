@@ -872,65 +872,220 @@ export default function TeacherPanel({ currentUser, onNavigate }) {
             </div>
 
             <div className="guru-modal-body">
+              {/* Bagian 1: Lembar Hasil Pengamatan Praktikum Siswa jika ada */}
+              {selectedSubmission.dataPengamatan && Array.isArray(selectedSubmission.dataPengamatan) && selectedSubmission.dataPengamatan.length > 0 && (
+                <div className="modal-observation-section" style={{ marginBottom: '1.5rem' }}>
+                  <h4 className="modal-section-title" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.75rem' }}>
+                    <span>🧪</span> Lembar Hasil Pengamatan Praktikum Virtual Siswa
+                  </h4>
+                  <div className="table-responsive" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-md)', padding: '0.5rem' }}>
+                    {selectedSubmission.dataPengamatan[0]?.vTitran !== undefined ? (
+                      /* Tabel Modul 3 Titrasi */
+                      <table className="guru-table" style={{ fontSize: '0.85rem' }}>
+                        <thead>
+                          <tr>
+                            <th>Percobaan</th>
+                            <th>Vol. HCl</th>
+                            <th>Vol. Awal NaOH</th>
+                            <th>Vol. Akhir NaOH</th>
+                            <th>Vol. Titran NaOH</th>
+                            <th>pH Akhir</th>
+                            <th>Warna Larutan</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {selectedSubmission.dataPengamatan.map((baris, bIdx) => (
+                            <tr key={bIdx}>
+                              <td><strong>Percobaan #{baris.no || bIdx + 1}</strong></td>
+                              <td>{baris.vHCl || '-'}</td>
+                              <td>{baris.vAwal || '-'}</td>
+                              <td>{baris.vAkhir || '-'}</td>
+                              <td><strong style={{ color: '#06b6d4' }}>{baris.vTitran || '-'}</strong></td>
+                              <td>{baris.ph || '-'}</td>
+                              <td>
+                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                                  <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: baris.warna?.toLowerCase().includes('merah') ? '#f472b6' : '#94a3b8' }}></span>
+                                  {baris.warna || '-'}
+                                </span>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    ) : selectedSubmission.dataPengamatan[0]?.lampu !== undefined ? (
+                      /* Tabel Modul 2 Larutan Asam Basa */
+                      <table className="guru-table" style={{ fontSize: '0.85rem' }}>
+                        <thead>
+                          <tr>
+                            <th>Sampel Larutan</th>
+                            <th>Nilai pH</th>
+                            <th>Sifat Larutan</th>
+                            <th>Uji Daya Hantar (Lampu)</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {selectedSubmission.dataPengamatan.map((baris, bIdx) => (
+                            <tr key={bIdx}>
+                              <td><strong>{baris.label || baris.nama || '-'}</strong></td>
+                              <td><strong style={{ color: '#38bdf8' }}>{baris.ph || '-'}</strong></td>
+                              <td>
+                                <span className={`status-pill ${baris.sifat?.toLowerCase().includes('asam') ? 'pill-wrong' : baris.sifat?.toLowerCase().includes('basa') ? 'pill-correct' : ''}`}>
+                                  {baris.sifat || '-'}
+                                </span>
+                              </td>
+                              <td>{baris.lampu || '-'}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    ) : (
+                      /* Tabel Modul 1 Skala pH */
+                      <table className="guru-table" style={{ fontSize: '0.85rem' }}>
+                        <thead>
+                          <tr>
+                            <th>Sampel Larutan</th>
+                            <th>Nilai pH</th>
+                            <th>Sifat Larutan</th>
+                            <th>Efek Pengenceran (+Air)</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {selectedSubmission.dataPengamatan.map((baris, bIdx) => (
+                            <tr key={bIdx}>
+                              <td><strong>{baris.nama || baris.label || '-'}</strong></td>
+                              <td><strong style={{ color: '#38bdf8' }}>{baris.ph || '-'}</strong></td>
+                              <td>
+                                <span className={`status-pill ${baris.sifat?.toLowerCase().includes('asam') ? 'pill-wrong' : baris.sifat?.toLowerCase().includes('basa') ? 'pill-correct' : ''}`}>
+                                  {baris.sifat || '-'}
+                                </span>
+                              </td>
+                              <td>{baris.efek || '-'}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Catatan / Kesimpulan Siswa jika ada */}
+              {selectedSubmission.catatanSiswa && (
+                <div style={{ marginBottom: '1.5rem', padding: '1rem', background: 'rgba(56, 189, 248, 0.08)', border: '1px solid rgba(56, 189, 248, 0.25)', borderRadius: 'var(--radius-md)' }}>
+                  <h5 style={{ margin: '0 0 0.5rem 0', color: '#38bdf8', fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                    <span>📝</span> Catatan &amp; Kesimpulan Siswa:
+                  </h5>
+                  <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--text-main)', fontStyle: 'italic', whiteSpace: 'pre-line', lineHeight: '1.5' }}>
+                    "{selectedSubmission.catatanSiswa}"
+                  </p>
+                </div>
+              )}
+
+              {/* Bagian 2: Evaluasi Butir Soal */}
               <h4 className="modal-section-title">
                 Evaluasi Butir Soal ({selectedSubmission.benar || 0} dari {selectedSubmission.total || 5} Soal Benar)
               </h4>
 
               <div className="submission-questions-list">
-                {daftarSoalKuis.map((soal, idx) => {
-                  let selectedChoiceId = null;
-                  if (selectedSubmission.jawabanSiswa && selectedSubmission.jawabanSiswa[soal.id]) {
-                    selectedChoiceId = selectedSubmission.jawabanSiswa[soal.id];
-                  } else if (Array.isArray(selectedSubmission.rincianSoal)) {
-                    const r = selectedSubmission.rincianSoal.find(item => item.soalId === soal.id);
-                    if (r) selectedChoiceId = r.jawabanTerpilihId;
-                  }
-
-                  const opsiSiswa = soal.pilihan.find(p => p.id === selectedChoiceId);
-                  const opsiKunci = soal.pilihan.find(p => p.benar);
-                  const isBenar = Boolean(opsiSiswa && opsiSiswa.benar);
-
-                  return (
-                    <div 
-                      key={soal.id} 
-                      className={`soal-review-card ${isBenar ? 'card-status-correct' : 'card-status-wrong'}`}
-                    >
-                      <div className="review-card-head">
-                        <span className="soal-number-pill">Soal {idx + 1}</span>
-                        <span className={`status-pill ${isBenar ? 'pill-correct' : 'pill-wrong'}`}>
-                          {isBenar ? '✓ Jawaban Siswa Benar' : '✗ Jawaban Siswa Salah'}
-                        </span>
-                      </div>
-
-                      <p className="review-question-text">{soal.pertanyaan}</p>
-
-                      <div className="review-comparison-grid">
-                        <div className={`answer-box student-choice-box ${isBenar ? 'box-correct' : 'box-wrong'}`}>
-                          <span className="answer-box-label">Jawaban yang Dipilih Siswa:</span>
-                          <p className="answer-box-text">
-                            <strong>{opsiSiswa ? `${opsiSiswa.id.toUpperCase()}. ` : ''}</strong>
-                            {opsiSiswa ? opsiSiswa.teks : 'Siswa tidak menjawab soal ini'}
-                          </p>
+                {Array.isArray(selectedSubmission.rincianSoal) && selectedSubmission.rincianSoal.length > 0 ? (
+                  selectedSubmission.rincianSoal.map((item, idx) => {
+                    const isBenar = item.isBenar;
+                    return (
+                      <div 
+                        key={item.soalId || idx} 
+                        className={`soal-review-card ${isBenar ? 'card-status-correct' : 'card-status-wrong'}`}
+                      >
+                        <div className="review-card-head">
+                          <span className="soal-number-pill">Soal {idx + 1}</span>
+                          <span className={`status-pill ${isBenar ? 'pill-correct' : 'pill-wrong'}`}>
+                            {isBenar ? '✓ Jawaban Siswa Benar' : '✗ Jawaban Siswa Salah'}
+                          </span>
                         </div>
 
-                        {!isBenar && (
-                          <div className="answer-box key-choice-box">
-                            <span className="answer-box-label">Kunci Jawaban Resmi:</span>
+                        <p className="review-question-text">{item.pertanyaan}</p>
+
+                        <div className="review-comparison-grid">
+                          <div className={`answer-box student-choice-box ${isBenar ? 'box-correct' : 'box-wrong'}`}>
+                            <span className="answer-box-label">Jawaban yang Dipilih Siswa:</span>
                             <p className="answer-box-text">
-                              <strong>{opsiKunci ? `${opsiKunci.id.toUpperCase()}. ` : ''}</strong>
-                              {opsiKunci ? opsiKunci.teks : '-'}
+                              <strong>{item.jawabanTerpilihId ? `${item.jawabanTerpilihId.toUpperCase()}. ` : ''}</strong>
+                              {item.jawabanTerpilihTeks || 'Siswa tidak menjawab soal ini'}
                             </p>
+                          </div>
+
+                          {!isBenar && item.kunciTeks && (
+                            <div className="answer-box key-choice-box">
+                              <span className="answer-box-label">Kunci Jawaban Resmi:</span>
+                              <p className="answer-box-text">
+                                <strong>{item.kunciId ? `${item.kunciId.toUpperCase()}. ` : ''}</strong>
+                                {item.kunciTeks}
+                              </p>
+                            </div>
+                          )}
+                        </div>
+
+                        {item.pembahasan && (
+                          <div className="review-explanation-box">
+                            <strong>Pembahasan Kimia:</strong>
+                            <p>{item.pembahasan}</p>
                           </div>
                         )}
                       </div>
+                    );
+                  })
+                ) : (
+                  daftarSoalKuis.map((soal, idx) => {
+                    let selectedChoiceId = null;
+                    if (selectedSubmission.jawabanSiswa && selectedSubmission.jawabanSiswa[soal.id]) {
+                      selectedChoiceId = selectedSubmission.jawabanSiswa[soal.id];
+                    }
 
-                      <div className="review-explanation-box">
-                        <strong>Pembahasan Kimia:</strong>
-                        <p>{soal.pembahasan}</p>
+                    const opsiSiswa = soal.pilihan.find(p => p.id === selectedChoiceId);
+                    const opsiKunci = soal.pilihan.find(p => p.benar);
+                    const isBenar = Boolean(opsiSiswa && opsiSiswa.benar);
+
+                    return (
+                      <div 
+                        key={soal.id} 
+                        className={`soal-review-card ${isBenar ? 'card-status-correct' : 'card-status-wrong'}`}
+                      >
+                        <div className="review-card-head">
+                          <span className="soal-number-pill">Soal {idx + 1}</span>
+                          <span className={`status-pill ${isBenar ? 'pill-correct' : 'pill-wrong'}`}>
+                            {isBenar ? '✓ Jawaban Siswa Benar' : '✗ Jawaban Siswa Salah'}
+                          </span>
+                        </div>
+
+                        <p className="review-question-text">{soal.pertanyaan}</p>
+
+                        <div className="review-comparison-grid">
+                          <div className={`answer-box student-choice-box ${isBenar ? 'box-correct' : 'box-wrong'}`}>
+                            <span className="answer-box-label">Jawaban yang Dipilih Siswa:</span>
+                            <p className="answer-box-text">
+                              <strong>{opsiSiswa ? `${opsiSiswa.id.toUpperCase()}. ` : ''}</strong>
+                              {opsiSiswa ? opsiSiswa.teks : 'Siswa tidak menjawab soal ini'}
+                            </p>
+                          </div>
+
+                          {!isBenar && (
+                            <div className="answer-box key-choice-box">
+                              <span className="answer-box-label">Kunci Jawaban Resmi:</span>
+                              <p className="answer-box-text">
+                                <strong>{opsiKunci ? `${opsiKunci.id.toUpperCase()}. ` : ''}</strong>
+                                {opsiKunci ? opsiKunci.teks : '-'}
+                              </p>
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="review-explanation-box">
+                          <strong>Pembahasan Kimia:</strong>
+                          <p>{soal.pembahasan}</p>
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })
+                )}
               </div>
             </div>
 

@@ -4,7 +4,6 @@ import {
   capaianPembelajaranModul02,
   tujuanPembelajaranModul02,
   tabelKaKbData,
-  latihanSoalModul02,
   referensiModul02
 } from '../data/modul02Data';
 import { markModuleCompleted } from '../utils/storage';
@@ -26,7 +25,7 @@ export default function Modul02({ onNavigate, completedModules = [], onModuleCom
     'materi-7': false,
     'rangkuman': false,
     'lab-portal': false,
-    'latihan': false
+    'referensi': false
   });
 
   // State Visualisasi Molekuler (Materi 1)
@@ -42,15 +41,8 @@ export default function Modul02({ onNavigate, completedModules = [], onModuleCom
   // State Simulasi Daya Hantar Listrik (Materi 7)
   const [ujiElektrolitZat, setUjiElektrolitZat] = useState('hcl');
 
-  // State Latihan Soal 5 Butir (Diktum C.4 & C.5)
-  const [currentQuizIdx, setCurrentQuizIdx] = useState(0);
-  const [selectedAnswers, setSelectedAnswers] = useState({});
-  const [isAnswerChecked, setIsAnswerChecked] = useState(false);
-  const [isQuizFinished, setIsQuizFinished] = useState(false);
-  const [finalScore, setFinalScore] = useState(0);
-
   // Hitung persentase progres membaca
-  const sectionKeys = ['materi-1', 'materi-2', 'materi-3', 'materi-4', 'materi-5', 'materi-6', 'materi-7', 'rangkuman', 'lab-portal', 'latihan'];
+  const sectionKeys = ['materi-1', 'materi-2', 'materi-3', 'materi-4', 'materi-5', 'materi-6', 'materi-7', 'rangkuman', 'lab-portal', 'referensi'];
   const completedCount = Object.values(completedSections).filter(Boolean).length;
   const progressPercentage = Math.round((completedCount / sectionKeys.length) * 100);
 
@@ -85,51 +77,6 @@ export default function Modul02({ onNavigate, completedModules = [], onModuleCom
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
       setActiveSection(id);
     }
-  };
-
-  // Handler Latihan Soal 5 Butir
-  const handleSelectOption = (key) => {
-    if (isAnswerChecked) return;
-    setSelectedAnswers(prev => ({
-      ...prev,
-      [currentQuizIdx]: key
-    }));
-  };
-
-  const handleCheckAnswer = () => {
-    if (!selectedAnswers[currentQuizIdx]) return;
-    setIsAnswerChecked(true);
-  };
-
-  const handleNextQuestion = () => {
-    if (currentQuizIdx < latihanSoalModul02.length - 1) {
-      setCurrentQuizIdx(prev => prev + 1);
-      setIsAnswerChecked(false);
-    } else {
-      // Selesai kuis, hitung skor otomatis
-      let benar = 0;
-      latihanSoalModul02.forEach((soal, idx) => {
-        if (selectedAnswers[idx] === soal.kunci) {
-          benar += 1;
-        }
-      });
-      const score = benar * 20;
-      setFinalScore(score);
-      setIsQuizFinished(true);
-      setCompletedSections(prev => ({ ...prev, latihan: true }));
-
-      // Simpan progres ke storage
-      const updated = markModuleCompleted(2);
-      if (onModuleCompleted) onModuleCompleted(updated);
-    }
-  };
-
-  const handleRestartQuiz = () => {
-    setCurrentQuizIdx(0);
-    setSelectedAnswers({});
-    setIsAnswerChecked(false);
-    setIsQuizFinished(false);
-    setFinalScore(0);
   };
 
   // Kalkulasi Derajat Ionisasi Real-Time
@@ -282,7 +229,7 @@ export default function Modul02({ onNavigate, completedModules = [], onModuleCom
                 { id: 'materi-7', num: '07', title: 'Daya Hantar Listrik Elektrolit' },
                 { id: 'rangkuman', num: '📌', title: 'Rangkuman Materi' },
                 { id: 'lab-portal', num: '🔬', title: 'Simulasi Lab Virtual' },
-                { id: 'latihan', num: '📝', title: 'Uji Pemahaman (5 Soal)' }
+                { id: 'referensi', num: '📚', title: 'Daftar Pustaka' }
               ].map((item) => {
                 const isCurrent = activeSection === item.id;
                 const isDone = completedSections[item.id];
@@ -1020,7 +967,7 @@ export default function Modul02({ onNavigate, completedModules = [], onModuleCom
                   Simulasi Lab Virtual: Kekuatan Asam Basa
                 </h2>
                 <p className="lab-bridge-desc">
-                  Setelah mempelajari materi di atas, sekarang saatnya membuktikan konsep melalui <strong>Simulasi Interaktif PhET Acid-Base Solutions</strong> di laboratorium virtual. Anda akan membandingkan jumlah partikel ion pada HCl vs CH₃COOH, menguji basa kuat vs lemah, serta menganalisis pengaruh pengenceran konsentrasi terhadap pH secara virtual. Setelah simulasi, uji pemahaman Anda pada evaluasi 5 soal di bawah ini!
+                  Setelah mempelajari materi kekuatan asam basa di atas, silakan lanjutkan ke <strong>Simulasi Laboratorium Virtual (Halaman Selanjutnya)</strong>. Anda akan membandingkan jumlah partikel ion pada HCl vs CH₃COOH, menguji basa kuat vs lemah pada simulasi PhET Acid-Base Solutions, serta menyelesaikan <strong>Uji Pemahaman (5 Soal)</strong> yang disediakan tepat setelah kegiatan simulasi virtual lab.
                 </p>
 
                 <div className="lab-bridge-actions">
@@ -1029,7 +976,14 @@ export default function Modul02({ onNavigate, completedModules = [], onModuleCom
                     className="btn btn-hero-primary btn-launch-lab-blue"
                     onClick={() => onNavigate && onNavigate('virtual-lab-2')}
                   >
-                    <span aria-hidden="true">🚀</span> Jalankan Simulasi Lab Virtual
+                    <span aria-hidden="true">🚀</span> Lanjut ke Simulasi Lab Virtual (Halaman Selanjutnya) →
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-outline"
+                    onClick={() => scrollToSection('referensi')}
+                  >
+                    <span aria-hidden="true">📚</span> Daftar Pustaka ↓
                   </button>
                 </div>
               </div>
@@ -1037,124 +991,9 @@ export default function Modul02({ onNavigate, completedModules = [], onModuleCom
           </section>
 
           {/* ==================================================================
-              LATIHAN SOAL INTERAKTIF: UJI PEMAHAMAN MODUL 02 (Diktum C.4 & C.5)
-              ================================================================== */}
-          <section id="latihan" className="content-card-section" aria-labelledby="h-latihan">
-            <div className="section-badge-row">
-              <span className="sec-badge">LATIHAN SOAL</span>
-              <span className="sec-subbadge">Uji Pemahaman – Modul 02</span>
-            </div>
-            <h2 id="h-latihan" className="section-heading">Uji Pemahaman – Modul 02</h2>
-
-            <div className="quiz-interactive-wrapper">
-              {!isQuizFinished ? (
-                <div className="quiz-card-step">
-                  <div className="quiz-top-info">
-                    <span className="quiz-progress-indicator">
-                      Soal <strong>{currentQuizIdx + 1}</strong> dari {latihanSoalModul02.length}
-                    </span>
-                    <span className="quiz-topic-tag">{latihanSoalModul02[currentQuizIdx].topik}</span>
-                  </div>
-
-                  <h3 className="quiz-question-text">
-                    {latihanSoalModul02[currentQuizIdx].pertanyaan}
-                  </h3>
-
-                  <div className="quiz-options-grid" role="radiogroup">
-                    {latihanSoalModul02[currentQuizIdx].pilihan.map((opt) => {
-                      const isSelected = selectedAnswers[currentQuizIdx] === opt.key;
-                      return (
-                        <button
-                          key={opt.key}
-                          type="button"
-                          className={`btn-quiz-option ${isSelected ? 'selected' : ''}`}
-                          onClick={() => handleSelectOption(opt.key)}
-                          disabled={isAnswerChecked}
-                          role="radio"
-                          aria-checked={isSelected}
-                        >
-                          <span className="opt-key-circle">{opt.key}</span>
-                          <span className="opt-text">{opt.text}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {/* Feedback dan Pembahasan saat Jawaban Diperiksa */}
-                  {isAnswerChecked && (
-                    <div className={`quiz-feedback-banner ${selectedAnswers[currentQuizIdx] === latihanSoalModul02[currentQuizIdx].kunci ? 'correct' : 'wrong'}`}>
-                      <div className="feedback-title">
-                        {selectedAnswers[currentQuizIdx] === latihanSoalModul02[currentQuizIdx].kunci ? (
-                          <><span>✓</span> Jawaban Anda Benar!</>
-                        ) : (
-                          <><span>✕</span> Jawaban Kurang Tepat. Kunci Jawaban: {latihanSoalModul02[currentQuizIdx].kunci}</>
-                        )}
-                      </div>
-                      <p className="feedback-discussion">
-                        <strong>Pembahasan:</strong> {latihanSoalModul02[currentQuizIdx].pembahasan}
-                      </p>
-                    </div>
-                  )}
-
-                  <div className="quiz-controls-footer">
-                    {!isAnswerChecked ? (
-                      <button
-                        type="button"
-                        className="btn-quiz-primary"
-                        onClick={handleCheckAnswer}
-                        disabled={!selectedAnswers[currentQuizIdx]}
-                      >
-                        Periksa Jawaban
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        className="btn-quiz-primary"
-                        onClick={handleNextQuestion}
-                      >
-                        {currentQuizIdx < latihanSoalModul02.length - 1 ? 'Soal Berikutnya →' : 'Lihat Hasil Evaluasi →'}
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ) : (
-                <div className="quiz-result-score-card">
-                  <div className="score-hero-badge">
-                    <span className="score-number">{finalScore}</span>
-                    <span className="score-denom">/ 100</span>
-                  </div>
-                  <h3 className="score-status-title">
-                    {finalScore >= 80 ? 'Luar Biasa! Pemahaman Materi Sangat Baik' : 'Bagus! Pelajari Kembali Pembahasan untuk Hasil Maksimal'}
-                  </h3>
-                  <p className="score-detail-note">
-                    Setiap jawaban benar bernilai 20 poin. Anda berhasil menjawab benar {finalScore / 20} dari 5 butir soal.
-                  </p>
-
-                  <div className="result-actions-row">
-                    <button
-                      type="button"
-                      className="btn-quiz-secondary"
-                      onClick={handleRestartQuiz}
-                    >
-                      🔄 Ulangi Latihan
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-quiz-primary"
-                      onClick={() => scrollToSection('h-ref')}
-                    >
-                      Lihat Rujukan Resmi ↓
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          </section>
-
-          {/* ==================================================================
               REFERENSI & DAFTAR PUSTAKA RESMI
               ================================================================== */}
-          <section className="content-card-section" aria-labelledby="h-ref">
+          <section id="referensi" className="content-card-section" aria-labelledby="h-ref">
             <h3 id="h-ref" className="block-title">Daftar Pustaka &amp; Rujukan Resmi</h3>
             <ol className="referensi-list">
               {referensiModul02.map((ref, idx) => (

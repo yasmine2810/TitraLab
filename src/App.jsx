@@ -258,6 +258,7 @@ export default function App() {
               onNavigate={navigate}
               completedModules={completedModules}
               onModuleCompleted={(updated) => setCompletedModules(updated)}
+              currentUser={currentUser}
             />
           )}
 
@@ -274,6 +275,7 @@ export default function App() {
               onNavigate={navigate}
               completedModules={completedModules}
               onModuleCompleted={(updated) => setCompletedModules(updated)}
+              currentUser={currentUser}
             />
           )}
 
@@ -290,6 +292,7 @@ export default function App() {
               onNavigate={navigate}
               completedModules={completedModules}
               onModuleCompleted={(updated) => setCompletedModules(updated)}
+              currentUser={currentUser}
             />
           )}
 
