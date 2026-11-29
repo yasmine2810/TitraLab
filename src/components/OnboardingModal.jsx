@@ -1,325 +1,141 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { isTeacher } from '../firebase';
 import './OnboardingModal.css';
 
 /**
- * Komponen OnboardingModal
- * Modal pop-up panduan interaktif penggunaan website TitraLab PhET.
- * - Muncul otomatis satu kali saat pengguna baru pertama kali login.
- * - Dapat dibuka kembali kapan saja via tombol 'Petunjuk Penggunaan Website'.
- * - Memiliki konten langkah bertahap yang disesuaikan berdasarkan peran (Guru vs Siswa).
+ * Komponen Onboarding Tour (Interactive Spotlight Walkthrough)
+ * Menampilkan tur panduan langsung yang menyoroti elemen-elemen antarmuka website
+ * (seperti Dashboard, Modul, Kalkulator pH, Kuis, Panel Guru, dan Pencarian)
+ * persis seperti desain acuan yang diberikan pengguna.
  */
-export default function OnboardingModal({ isOpen, onClose, currentUser, onNavigate }) {
+export default function OnboardingModal({
+  isOpen,
+  onClose,
+  currentUser,
+  onNavigate,
+  onExpandSidebar
+}) {
   const [currentStep, setCurrentStep] = useState(0);
-
-  // Reset ke langkah pertama setiap kali modal dibuka
-  useEffect(() => {
-    if (isOpen) {
-      setCurrentStep(0);
-    }
-  }, [isOpen]);
-
-  // Navigasi keyboard (Panah Kiri/Kanan & Escape)
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape') {
-        onClose && onClose(true);
-      } else if (e.key === 'ArrowRight') {
-        setCurrentStep((prev) => Math.min(prev + 1, totalSteps - 1));
-      } else if (e.key === 'ArrowLeft') {
-        setCurrentStep((prev) => Math.max(0, prev - 1));
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, currentStep]);
-
-  if (!isOpen) return null;
+  const [spotlightRect, setSpotlightRect] = useState(null);
+  const [popoverPos, setPopoverPos] = useState({ top: 0, left: 0, placement: 'right' });
+  const [isMeasuring, setIsMeasuring] = useState(true);
+  const popoverRef = useRef(null);
 
   const userIsTeacher = isTeacher(currentUser);
 
   // =========================================================================
-  // KONTEN PANDUAN SISWA (STUDENT ONBOARDING STEPS)
+  // LANGKAH PANDUAN SISWA (STUDENT TOUR STEPS)
   // =========================================================================
   const studentSteps = [
     {
-      id: 'welcome',
-      roleBadge: 'Panduan Pembelajar • Pengenalan',
-      icon: '🧪',
-      tag: 'Selamat Datang',
-      title: 'Selamat Datang di TitraLab PhET!',
-      subtitle: 'Laboratorium Virtual Kimia Asam Basa SMA Kelas XI',
+      id: 'tour-dashboard',
+      target: '[data-tour="tour-dashboard"]',
+      title: '1. Dashboard / Beranda',
       description:
-        'TitraLab PhET dirancang khusus untuk membantu Anda memahami konsep kimia larutan asam basa secara visual, interaktif, dan terstruktur sesuai Kurikulum Merdeka.',
-      features: [
-        {
-          icon: '🔬',
-          title: 'Praktikum Virtual Mandiri',
-          desc: 'Simulasi resmi PhET University of Colorado langsung dari peramban tanpa perlu instalasi.'
-        },
-        {
-          icon: '📚',
-          title: 'Materi Terintegrasi',
-          desc: 'Tiga modul lengkap: Teori Asam Basa, Kekuatan Asam Basa, dan Titrasi Volumetri.'
-        },
-        {
-          icon: '📊',
-          title: 'Progres & Evaluasi Otomatis',
-          desc: 'Skor latihan kuis dan progres penyelesaian modul tersimpan aman di akun Anda.'
-        }
-      ]
+        'Halaman utama untuk melihat ringkasan materi asam basa, tombol pintas modul simulasi PhET, kalkulator pH, serta alur belajar berurutan di TitraLab.',
+      preferredPlacement: 'right'
     },
     {
-      id: 'modules-lab',
-      roleBadge: 'Fitur Utama • Modul & Lab Virtual',
-      icon: '📚',
-      tag: 'Modul & Lab Virtual',
-      title: 'Eksplorasi Modul & Simulasi PhET',
-      subtitle: 'Pahami Teori Kimia dan Amati Visualisasi Molekuler',
+      id: 'tour-modul',
+      target: '[data-tour="tour-modul"]',
+      title: '2. Tiga Modul & Lab Virtual PhET',
       description:
-        'Akses menu Modul di sidebar untuk mulai mempelajari materi pembelajaran dan mencoba simulasi interaktif.',
-      features: [
-        {
-          icon: '🧪',
-          title: 'Modul 01: Asam Basa & Indikator',
-          desc: 'Pelajari konsep Arrhenius, Brønsted-Lowry, Lewis, serta trayek indikator lakmus.'
-        },
-        {
-          icon: '🔬',
-          title: 'Lab Virtual pH Scale Basics',
-          desc: 'Uji nilai pH air murni, sabun, jus buah, asam lambung, dan larutan lainnya secara langsung.'
-        },
-        {
-          icon: '✅',
-          title: 'Tombol Selesai Modul',
-          desc: 'Tandai modul yang telah tuntas dipelajari agar tercatat di dashboard dan profil belajar Anda.'
-        }
-      ]
+        'Pelajari Teori Asam Basa, Kekuatan Asam Basa, dan Titrasi Volumetri lengkap dengan simulasi interaktif PhET Colorado langsung dari peramban.',
+      preferredPlacement: 'right'
     },
     {
-      id: 'calculator',
-      roleBadge: 'Fitur Utama • Kalkulator pH',
-      icon: '🔢',
-      tag: 'Kalkulator pH Virtual',
-      title: 'Hitung pH Larutan Kimia Seketika',
-      subtitle: 'Kalkulator Akurat Lengkap dengan Penurunan Rumus',
+      id: 'tour-kalkulator',
+      target: '[data-tour="tour-kalkulator"]',
+      title: '3. Kalkulator pH Virtual',
       description:
-        'Gunakan menu Kalkulator untuk menghitung nilai pH dan konsentrasi ion larutan asam basa secara cepat.',
-      features: [
-        {
-          icon: '⚡',
-          title: 'Mendukung 4 Kategori Larutan',
-          desc: 'Asam Kuat, Basa Kuat, Asam Lemah (dengan nilai Ka), dan Basa Lemah (dengan nilai Kb).'
-        },
-        {
-          icon: '📐',
-          title: 'Langkah Penurunan Rumus',
-          desc: 'Menampilkan penurunan konsentrasi [H⁺] atau [OH⁻], nilai pOH, hingga pH akhir.'
-        },
-        {
-          icon: '🎯',
-          title: 'Validasi Input Ilmiah',
-          desc: 'Membimbing Anda memasukkan nilai konsentrasi (M) dan valensi yang valid tanpa salah hitung.'
-        }
-      ]
+        'Hitung konsentrasi [H⁺], [OH⁻], nilai pH/pOH larutan asam kuat, basa kuat, asam lemah (Ka), dan basa lemah (Kb) disertai penurunan rumus lengkap.',
+      preferredPlacement: 'right'
     },
     {
-      id: 'quiz',
-      roleBadge: 'Fitur Utama • Kuis Pemahaman',
-      icon: '📝',
-      tag: 'Kuis Evaluasi Mandiri',
-      title: 'Uji Pemahaman & Dapatkan Pembahasan',
-      subtitle: 'Latihan 5 Butir Soal Acak dengan Evaluasi Instan',
+      id: 'tour-kuis',
+      target: '[data-tour="tour-kuis"]',
+      title: '4. Kuis Pemahaman Mandiri',
       description:
-        'Uji pemahaman mandiri Anda melalui menu Kuis. Jawaban dan hasil evaluasi tersimpan aman ke database Guru.',
-      features: [
-        {
-          icon: '🎲',
-          title: 'Soal & Opsi Teracak Otomatis',
-          desc: 'Setiap sesi kuis mengacak urutan soal dan pilihan jawaban untuk latihan yang objektif.'
-        },
-        {
-          icon: '💡',
-          title: 'Kunci & Pembahasan Konsep',
-          desc: 'Kunci jawaban dan penjelasan konsep mendalam akan terbuka setelah Anda menekan tombol Periksa Jawaban.'
-        },
-        {
-          icon: '🏆',
-          title: 'Standar Ketuntasan KKTP 75',
-          desc: 'Dapatkan status Tuntas atau Perlu Bimbingan serta kesempatan mengulang kuis tanpa batas.'
-        }
-      ]
+        'Latihan 5 butir soal interaktif acak dengan standar KKTP 75. Periksa jawaban Anda dan pelajari pembahasan konsep mendalam setelah kuis.',
+      preferredPlacement: 'right'
     },
     {
-      id: 'profile-help',
-      roleBadge: 'Akses Panduan • Selalu Tersedia',
-      icon: '💡',
-      tag: 'Profil & Petunjuk Penggunaan',
-      title: 'Pantau Progres & Buka Panduan Kapan Saja',
-      subtitle: 'Kemudahan Akses dan Kontrol Akun Pembelajaran',
+      id: 'tour-search',
+      target: '[data-tour="tour-search"]',
+      title: '5. Pencarian Cerdas & Pintasan',
       description:
-        'Selamat memulai pembelajaran! Anda memiliki kendali penuh atas akun dan panduan belajar Anda.',
-      features: [
-        {
-          icon: '👤',
-          title: 'Menu Profil Siswa',
-          desc: 'Lihat ringkasan modul yang telah Anda selesaikan serta riwayat skor kuis kimia Anda.'
-        },
-        {
-          icon: '⚙️',
-          title: 'Pengaturan Tema Gelap / Terang',
-          desc: 'Sesuaikan kenyamanan mata dengan pilihan mode gelap laboratorium atau mode terang.'
-        },
-        {
-          icon: '🧭',
-          title: 'Tombol Petunjuk Website',
-          desc: 'Anda dapat membuka kembali panduan interaktif ini kapan saja melalui tombol "Petunjuk Website" di sidebar bawah atau footer.'
-        }
-      ]
+        'Cari materi kimia, rumus pH, titrasi, lakmus, atau menu aplikasi secara instan cukup dengan mengetik kata kunci atau menekan pintasan Ctrl + K.',
+      preferredPlacement: 'bottom'
+    },
+    {
+      id: 'tour-petunjuk',
+      target: '[data-tour="tour-petunjuk"]',
+      title: '6. Petunjuk Penggunaan Website',
+      description:
+        'Anda dapat membuka kembali tur panduan langkah ini kapan saja dengan mengeklik tombol "Petunjuk Website" di sidebar bawah atau banner footer.',
+      preferredPlacement: 'right'
     }
   ];
 
   // =========================================================================
-  // KONTEN PANDUAN GURU (TEACHER ONBOARDING STEPS)
+  // LANGKAH PANDUAN GURU (TEACHER TOUR STEPS)
   // =========================================================================
   const teacherSteps = [
     {
-      id: 'welcome-teacher',
-      roleBadge: 'Panduan Pendidik • Pendidik Kimia Resmi',
-      icon: '👨‍🏫',
-      tag: 'Ruang Pendidik',
-      title: 'Selamat Datang, Bapak/Ibu Guru!',
-      subtitle: 'Pusat Pembelajaran & Pemantauan TitraLab PhET Kimia SMA XI',
+      id: 'tour-dashboard',
+      target: '[data-tour="tour-dashboard"]',
+      title: '1. Ruang Kerja Pendidik',
       description:
-        'TitraLab PhET dilengkapi ruang khusus pendidik untuk mendampingi praktikum virtual kimia asam basa, demonstrasi kelas, serta pemantauan ketuntasan belajar siswa (KKTP) secara real-time.',
-      features: [
-        {
-          icon: '📊',
-          title: 'Monitoring Kelas Real-Time',
-          desc: 'Pantau riwayat hasil kuis dan perkembangan belajar siswa secara langsung dari database Firestore.'
-        },
-        {
-          icon: '💻',
-          title: 'Demonstrasi Praktikum PhET',
-          desc: 'Tampilkan simulasi PhET interaktif di proyektor kelas tanpa repot menginstal software tambahan.'
-        },
-        {
-          icon: '📋',
-          title: 'Bahan Ajar & LKPD Terpadu',
-          desc: 'Materi terstruktur berbasis Kurikulum Merdeka yang siap digunakan dalam kegiatan belajar mengajar.'
-        }
-      ]
+        'Portal utama untuk memantau ringkasan kelas, bahan ajar kimia asam basa, demonstrasi praktikum PhET, dan akses cepat ke seluruh instrumen TitraLab.',
+      preferredPlacement: 'right'
     },
     {
-      id: 'modules-demo',
-      roleBadge: 'Fitur Pendidik • Modul & Demonstrasi PhET',
-      icon: '📚',
-      tag: 'Bahan Ajar Praktikum',
-      title: 'Modul Ajar & Simulasi Demonstrasi',
-      subtitle: 'Fasilitasi Pembelajaran Aktif Berbasis Inquiry Ilmiah',
+      id: 'tour-modul',
+      target: '[data-tour="tour-modul"]',
+      title: '2. Modul Ajar & Praktikum PhET',
       description:
-        'Manfaatkan modul dan simulasi PhET terintegrasi untuk menjelaskan konsep mikroskopis keasaman larutan.',
-      features: [
-        {
-          icon: '🧪',
-          title: 'Visualisasi Skala pH Makro & Mikro',
-          desc: 'Bantu siswa membedakan tingkat ionisasi larutan asam kuat, asam lemah, dan netral.'
-        },
-        {
-          icon: '🎨',
-          title: 'Laboratorium Indikator Warna',
-          desc: 'Demonstrasikan perubahan warna lakmus merah dan biru sesuai trayek pH larutan.'
-        },
-        {
-          icon: '📑',
-          title: 'Penugasan Terarah',
-          desc: 'Arahkan siswa menyelesaikan kegiatan di lab virtual sebelum mengerjakan evaluasi mandiri.'
-        }
-      ]
+        'Gunakan modul bahan ajar asam basa dan simulasi interaktif PhET untuk demonstrasi konsep mikroskopis derajat ionisasi dan kurva titrasi di depan kelas.',
+      preferredPlacement: 'right'
     },
     {
-      id: 'calculator-teacher',
-      roleBadge: 'Fitur Pendidik • Kalkulator pH',
-      icon: '🔢',
-      tag: 'Validasi & Penurunan Rumus',
-      title: 'Kalkulator pH untuk Pembuatan Soal',
-      subtitle: 'Verifikasi Nilai Konsentrasi dan Penurunan Rumus Kimia',
+      id: 'tour-kalkulator',
+      target: '[data-tour="tour-kalkulator"]',
+      title: '3. Validasi & Kalkulator pH',
       description:
-        'Validasi soal perhitungan asam basa dan kunci jawaban secara cepat dengan kalkulator kimia virtual.',
-      features: [
-        {
-          icon: '⚡',
-          title: 'Perhitungan Cepat dan Akurat',
-          desc: 'Mendukung perhitungan konsentrasi [H⁺], [OH⁻], derajat disosiasi, hingga nilai pH larutan.'
-        },
-        {
-          icon: '📐',
-          title: 'Turunan Rumus Bertahap',
-          desc: 'Tunjukkan langkah sistematis penurunan rumus pH larutan di depan kelas dengan jelas.'
-        },
-        {
-          icon: '⚖️',
-          title: 'Validasi Nilai Ka & Kb',
-          desc: 'Mudah memeriksa perhitungan kesetimbangan asam lemah dan basa lemah pada berbagai konsentrasi.'
-        }
-      ]
+        'Verifikasi nilai konsentrasi molaritas, derajat ionisasi (α), tetapan Ka/Kb, dan penurunan rumus pH sebelum merancang instrumen evaluasi siswa.',
+      preferredPlacement: 'right'
     },
     {
-      id: 'teacher-panel',
-      roleBadge: 'Fitur Unggulan Guru • Panel Guru Resmi',
-      icon: '📊',
-      tag: 'Eksklusif Akun Pendidik',
-      title: 'Dashboard Panel Guru Terpadu',
-      subtitle: 'Rekapitulasi Nilai Siswa, Ketuntasan KKTP, & Analisis Butir Soal',
+      id: 'tour-kuis',
+      target: '[data-tour="tour-kuis"]',
+      title: '4. Instrumen Kuis Siswa',
       description:
-        'Hanya akun Pendidik Resmi yang memiliki akses ke menu Panel Guru. Pantau perkembangan seluruh siswa secara langsung.',
-      features: [
-        {
-          icon: '👥',
-          title: 'Rekapitulasi Nilai Siswa Real-Time',
-          desc: 'Melihat nama lengkap siswa, waktu pengerjaan, skor evaluasi kuis, dan status ketuntasan (KKTP ≥ 75).'
-        },
-        {
-          icon: '🔍',
-          title: 'Analisis Frekuensi & Miskonsepsi',
-          desc: 'Amati distribusi pilihan jawaban siswa (opsi A, B, C, D) untuk mengidentifikasi butir soal yang mengalami miskonsepsi.'
-        },
-        {
-          icon: '📥',
-          title: 'Ekspor Data ke Berkas CSV',
-          desc: 'Unduh seluruh laporan pengerjaan kuis siswa ke dalam file CSV untuk arsip penilaian sekolah.'
-        }
-      ]
+        'Bank soal kuis evaluasi 5 butir soal acak dengan penilaian otomatis berstandar KKTP 75 dan pembahasan konsep mendalam untuk siswa.',
+      preferredPlacement: 'right'
     },
     {
-      id: 'support-guide',
-      roleBadge: 'Akses Panduan • Selalu Tersedia',
-      icon: '💡',
-      tag: 'Pusat Bantuan & Petunjuk',
-      title: 'Panduan Siap Diakses Kapan Saja',
-      subtitle: 'Kemudahan Navigasi dan Bantuan bagi Pendidik',
+      id: 'tour-panel-guru',
+      target: '[data-tour="tour-panel-guru"]',
+      title: '5. Panel Guru Eksklusif',
       description:
-        'Seluruh fitur siap digunakan untuk mendampingi pembelajaran kimia asam basa kelas XI yang interaktif dan menyenangkan.',
-      features: [
-        {
-          icon: '🧭',
-          title: 'Tombol Petunjuk Penggunaan Website',
-          desc: 'Bapak/Ibu dapat membuka kembali panduan onboarding ini kapan saja melalui tombol "Petunjuk Website" di sidebar bawah atau footer.'
-        },
-        {
-          icon: '❓',
-          title: 'Pusat Bantuan & FAQ',
-          desc: 'Halaman Bantuan menyediakan panduan teknis simulasi PhET dan rumus perhitungan kalkulator.'
-        },
-        {
-          icon: '🚀',
-          title: 'Mulai Pengajaran',
-          desc: 'Klik tombol Selesai di bawah untuk menutup panduan dan langsung menuju ruang kerja TitraLab.'
-        }
-      ]
+        'Fitur eksklusif guru: pantau nama dan nilai siswa secara real-time, analisis frekuensi butir soal untuk mendeteksi miskonsepsi, serta ekspor berkas CSV.',
+      preferredPlacement: 'right'
+    },
+    {
+      id: 'tour-search',
+      target: '[data-tour="tour-search"]',
+      title: '6. Pencarian Cerdas & Pintasan',
+      description:
+        'Temukan instrumen pembelajaran, modul kimia, konsep Ka/Kb, atau menu aplikasi secara instan dengan pencarian kata kunci atau tekan Ctrl + K.',
+      preferredPlacement: 'bottom'
+    },
+    {
+      id: 'tour-petunjuk',
+      target: '[data-tour="tour-petunjuk"]',
+      title: '7. Petunjuk Penggunaan Website',
+      description:
+        'Buka kembali tur panduan interaktif fitur ini kapan saja melalui menu "Petunjuk Website" di sidebar bawah atau tautan footer terpadu.',
+      preferredPlacement: 'right'
     }
   ];
 
@@ -328,6 +144,144 @@ export default function OnboardingModal({ isOpen, onClose, currentUser, onNaviga
   const stepData = steps[currentStep] || steps[0];
   const isFirstStep = currentStep === 0;
   const isLastStep = currentStep === totalSteps - 1;
+
+  // Reset ke langkah pertama setiap kali modal tur dibuka
+  useEffect(() => {
+    if (isOpen) {
+      setCurrentStep(0);
+    }
+  }, [isOpen]);
+
+  // Fungsi kalkulasi posisi spotlight dan popover kartu
+  const updatePosition = useCallback(() => {
+    if (!isOpen) return;
+
+    const currentTargetSelector = stepData.target;
+    // Jika target ada di sidebar, pastikan sidebar diperluas
+    if (currentTargetSelector.includes('tour-dashboard') ||
+        currentTargetSelector.includes('tour-modul') ||
+        currentTargetSelector.includes('tour-kalkulator') ||
+        currentTargetSelector.includes('tour-kuis') ||
+        currentTargetSelector.includes('tour-panel-guru') ||
+        currentTargetSelector.includes('tour-petunjuk')) {
+      if (onExpandSidebar) onExpandSidebar();
+    }
+
+    const el = document.querySelector(currentTargetSelector);
+
+    if (!el) {
+      // Jika elemen target belum ada di DOM, gunakan fallback tengah layar
+      setSpotlightRect(null);
+      setPopoverPos({
+        top: Math.max(20, (window.innerHeight - 240) / 2),
+        left: Math.max(20, (window.innerWidth - 340) / 2),
+        placement: 'center'
+      });
+      setIsMeasuring(false);
+      return;
+    }
+
+    // Scroll elemen ke tampilan jika belum terlihat
+    el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+    const rect = el.getBoundingClientRect();
+    const pad = 6;
+    const sRect = {
+      top: Math.max(0, rect.top - pad),
+      left: Math.max(0, rect.left - pad),
+      width: rect.width + pad * 2,
+      height: rect.height + pad * 2,
+      borderRadius: 12
+    };
+    setSpotlightRect(sRect);
+
+    // Dimensi perkiraan kartu popover
+    const cardWidth = Math.min(340, window.innerWidth - 32);
+    const cardHeight = popoverRef.current ? popoverRef.current.offsetHeight : 210;
+
+    let targetTop = 0;
+    let targetLeft = 0;
+    let placement = stepData.preferredPlacement || 'right';
+
+    const isMobile = window.innerWidth < 768;
+
+    if (isMobile) {
+      // Tampilan Mobile: posisikan di bawah elemen jika muat, atau di atas
+      if (rect.bottom + cardHeight + 20 < window.innerHeight) {
+        targetTop = rect.bottom + 14;
+        placement = 'bottom';
+      } else {
+        targetTop = Math.max(16, rect.top - cardHeight - 14);
+        placement = 'top';
+      }
+      targetLeft = Math.max(16, (window.innerWidth - cardWidth) / 2);
+    } else {
+      // Tampilan Desktop / Tablet
+      if (placement === 'bottom') {
+        targetTop = Math.min(window.innerHeight - cardHeight - 20, rect.bottom + 16);
+        targetLeft = Math.max(20, Math.min(window.innerWidth - cardWidth - 20, rect.left));
+      } else {
+        // Placement 'right' (di samping kanan item sidebar)
+        const canFitRight = rect.right + cardWidth + 24 <= window.innerWidth;
+        if (canFitRight) {
+          targetLeft = rect.right + 18;
+          targetTop = Math.max(20, Math.min(window.innerHeight - cardHeight - 20, rect.top));
+          placement = 'right';
+        } else {
+          // Jika tidak muat di kanan, posisikan di bawah elemen
+          targetTop = Math.min(window.innerHeight - cardHeight - 20, rect.bottom + 16);
+          targetLeft = Math.max(20, (window.innerWidth - cardWidth) / 2);
+          placement = 'bottom';
+        }
+      }
+    }
+
+    setPopoverPos({ top: targetTop, left: targetLeft, placement });
+    setIsMeasuring(false);
+  }, [isOpen, stepData, onExpandSidebar]);
+
+  // Efek perubahan langkah atau pembukaan
+  useEffect(() => {
+    if (!isOpen) return;
+
+    setIsMeasuring(true);
+    const timer = setTimeout(() => {
+      updatePosition();
+    }, 60);
+
+    const handleWindowChange = () => {
+      updatePosition();
+    };
+
+    window.addEventListener('resize', handleWindowChange);
+    window.addEventListener('scroll', handleWindowChange, true);
+
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('resize', handleWindowChange);
+      window.removeEventListener('scroll', handleWindowChange, true);
+    };
+  }, [isOpen, currentStep, updatePosition]);
+
+  // Kontrol Navigasi Keyboard
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        handleSkip();
+      } else if (e.key === 'ArrowRight') {
+        handleNext();
+      } else if (e.key === 'ArrowLeft') {
+        handlePrev();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, currentStep, totalSteps]);
+
+  if (!isOpen) return null;
 
   const handleNext = () => {
     if (isLastStep) {
@@ -347,123 +301,83 @@ export default function OnboardingModal({ isOpen, onClose, currentUser, onNaviga
     onClose && onClose(true);
   };
 
-  const handleJumpToStep = (index) => {
-    setCurrentStep(index);
-  };
-
   return (
-    <div
-      className="onboarding-overlay"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="onboarding-step-title"
-      onClick={(e) => {
-        // Klik di luar kartu menutup modal
-        if (e.target === e.currentTarget) {
-          handleSkip();
-        }
-      }}
-    >
-      <div className="onboarding-card">
-        {/* ===================================================================
-            HEADER MODAL ONBOARDING
-            =================================================================== */}
-        <div className="onboarding-card-header">
-          <div className="onboarding-badge-group">
-            <span className={`onboarding-role-pill ${userIsTeacher ? 'pill-teacher' : 'pill-student'}`}>
-              {stepData.roleBadge}
-            </span>
-            <span className="onboarding-step-counter">
-              Langkah <strong>{currentStep + 1}</strong> dari <strong>{totalSteps}</strong>
-            </span>
-          </div>
+    <div className="tour-overlay-portal" role="dialog" aria-modal="true" aria-labelledby="tour-step-title">
+      {/* 1. Backdrop Transparan untuk Klik di Luar */}
+      <div 
+        className="tour-click-backdrop" 
+        onClick={handleSkip}
+        aria-hidden="true"
+      />
 
+      {/* 2. Spotlight Box Cutout dengan Glowing Border (Persis Desain Acuan) */}
+      {spotlightRect && (
+        <div
+          className="tour-spotlight-box"
+          style={{
+            top: `${spotlightRect.top}px`,
+            left: `${spotlightRect.left}px`,
+            width: `${spotlightRect.width}px`,
+            height: `${spotlightRect.height}px`,
+            borderRadius: `${spotlightRect.borderRadius || 12}px`
+          }}
+          aria-hidden="true"
+        />
+      )}
+
+      {/* Fallback Backdrop jika target rect belum terdeteksi */}
+      {!spotlightRect && <div className="tour-fallback-backdrop" />}
+
+      {/* 3. Kartu Popover Panduan (Sesuai Desain Tangkapan Layar Acuan) */}
+      <div
+        ref={popoverRef}
+        className={`tour-popover-card placement-${popoverPos.placement} ${isMeasuring ? 'is-measuring' : ''}`}
+        style={{
+          top: `${popoverPos.top}px`,
+          left: `${popoverPos.left}px`
+        }}
+      >
+        {/* Header Popover: Badge Nomor Panduan & Tombol Tutup ✕ */}
+        <div className="tour-popover-header">
+          <span className="tour-badge-pill">
+            ✦ Panduan {currentStep + 1}/{totalSteps}
+          </span>
           <button
             type="button"
-            className="onboarding-close-btn"
+            className="tour-btn-close"
             onClick={handleSkip}
-            aria-label="Tutup panduan penggunaan"
-            title="Tutup (Esc)"
+            title="Tutup panduan (Esc)"
+            aria-label="Tutup panduan"
           >
             ✕
           </button>
         </div>
 
-        {/* ===================================================================
-            BODY KONTEN ONBOARDING (LANGKAH AKTIF)
-            =================================================================== */}
-        <div className="onboarding-card-body">
-          {/* Ikon Langkah dengan Efek Glowing Laboratorium */}
-          <div className="onboarding-hero-row">
-            <div className="onboarding-icon-avatar" aria-hidden="true">
-              <span className="onboarding-emoji">{stepData.icon}</span>
-            </div>
-            <div className="onboarding-hero-text">
-              <span className="onboarding-step-tag">{stepData.tag}</span>
-              <h2 id="onboarding-step-title" className="onboarding-title">
-                {stepData.title}
-              </h2>
-              <p className="onboarding-subtitle">{stepData.subtitle}</p>
-            </div>
-          </div>
-
-          <p className="onboarding-description">{stepData.description}</p>
-
-          {/* Kotak-kotak Fitur Inti per Langkah */}
-          <div className="onboarding-features-grid">
-            {stepData.features.map((feat, idx) => (
-              <div key={idx} className="onboarding-feature-item">
-                <div className="onboarding-feature-icon" aria-hidden="true">
-                  {feat.icon}
-                </div>
-                <div className="onboarding-feature-text">
-                  <h4 className="onboarding-feature-heading">{feat.title}</h4>
-                  <p className="onboarding-feature-desc">{feat.desc}</p>
-                </div>
-              </div>
-            ))}
-          </div>
+        {/* Judul & Deskripsi Langkah */}
+        <div className="tour-popover-body">
+          <h3 id="tour-step-title" className="tour-step-heading">
+            {stepData.title}
+          </h3>
+          <p className="tour-step-text">
+            {stepData.description}
+          </p>
         </div>
 
-        {/* ===================================================================
-            FOOTER KONTROL NAVIGASI (KEMBALI, INDIKATOR TITIK, SELANJUTNYA)
-            =================================================================== */}
-        <div className="onboarding-card-footer">
-          {/* Tombol Lewati */}
+        {/* Footer Navigasi: Lewati di Kiri, Kembali & Next/Selesai di Kanan */}
+        <div className="tour-popover-footer">
           <button
             type="button"
-            className="onboarding-btn-skip"
+            className="tour-btn-skip-link"
             onClick={handleSkip}
-            title="Lewati seluruh panduan ini"
           >
-            Lewati Panduan
+            Lewati
           </button>
 
-          {/* Indikator Titik Langkah (Dapat Diklik untuk Lompat) */}
-          <div className="onboarding-dots-nav" role="tablist" aria-label="Langkah panduan">
-            {steps.map((step, idx) => {
-              const isActive = idx === currentStep;
-              const isPassed = idx < currentStep;
-              return (
-                <button
-                  key={step.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  aria-label={`Buka langkah ${idx + 1}: ${step.tag}`}
-                  className={`onboarding-dot ${isActive ? 'is-active' : ''} ${isPassed ? 'is-passed' : ''}`}
-                  onClick={() => handleJumpToStep(idx)}
-                />
-              );
-            })}
-          </div>
-
-          {/* Tombol Aksi Kanan (Kembali & Selanjutnya / Selesai) */}
-          <div className="onboarding-actions-right">
+          <div className="tour-footer-buttons">
             {!isFirstStep && (
               <button
                 type="button"
-                className="onboarding-btn-back"
+                className="tour-btn-back"
                 onClick={handlePrev}
               >
                 ← Kembali
@@ -472,14 +386,10 @@ export default function OnboardingModal({ isOpen, onClose, currentUser, onNaviga
 
             <button
               type="button"
-              className="onboarding-btn-primary"
+              className="tour-btn-next"
               onClick={handleNext}
             >
-              {isLastStep ? (
-                <span>Selesai &amp; Mulai Eksplorasi ✓</span>
-              ) : (
-                <span>Selanjutnya →</span>
-              )}
+              {isLastStep ? 'Selesai ✓' : 'Next >'}
             </button>
           </div>
         </div>

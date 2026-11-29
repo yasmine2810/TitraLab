@@ -266,7 +266,7 @@ export default function DashboardHeader({
           </button>
 
           {/* Search Bar Input dengan Pencarian Kata Kunci */}
-          <div className="dashboard-search-wrapper" ref={searchContainerRef}>
+          <div className="dashboard-search-wrapper" data-tour="tour-search" ref={searchContainerRef}>
             <div className={`dashboard-search-bar ${isSearchOpen ? 'search-focused' : ''}`}>
               <span className="search-icon-left" aria-hidden="true">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">

@@ -7207,6 +7207,136 @@ main {
   transform: translateY(-50%) translateX(2px);
 }
 
+/* Widget Petunjuk Penggunaan di Sidebar (Sesuai Gambar Acuan) */
+.sidebar-guide-widget {
+  margin: 0.5rem 0.25rem 0.75rem;
+  padding: 0.85rem;
+  background: linear-gradient(135deg, rgba(2, 132, 199, 0.12) 0%, rgba(14, 165, 233, 0.06) 100%);
+  border: 1px solid rgba(2, 132, 199, 0.25);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.guide-widget-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.guide-widget-icon {
+  font-size: 1.15rem;
+  line-height: 1;
+}
+
+.guide-widget-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.guide-widget-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.2;
+}
+
+.guide-widget-sub {
+  font-size: 0.72rem;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.guide-widget-desc {
+  font-size: 0.76rem;
+  color: rgba(255, 255, 255, 0.75);
+  line-height: 1.4;
+  margin: 0;
+}
+
+.btn-guide-start-tour {
+  width: 100%;
+  padding: 0.45rem 0.75rem;
+  background: #0284c7;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  transition: all var(--transition-fast);
+}
+
+.btn-guide-start-tour:hover {
+  background: #0369a1;
+  transform: translateY(-1px);
+}
+
+/* Banner Petunjuk Penggunaan Website di Halaman Beranda (Sesuai Gambar Acuan) */
+.guide-portal-banner-section {
+  padding: 1.5rem 0 2rem;
+}
+
+.guide-portal-banner-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  padding: 1.25rem 1.75rem;
+  background: var(--bg-surface, #ffffff);
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  border-radius: 14px;
+  box-shadow: var(--shadow-sm, 0 1px 3px rgba(0, 0, 0, 0.05));
+  transition: all var(--transition-fast);
+  flex-wrap: wrap;
+}
+
+.guide-portal-banner-info {
+  flex: 1;
+  min-width: 260px;
+}
+
+.guide-portal-banner-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-main, #0f172a);
+  margin: 0 0 0.35rem 0;
+}
+
+.guide-portal-banner-desc {
+  font-size: 0.86rem;
+  color: var(--text-muted, #64748b);
+  line-height: 1.5;
+  margin: 0;
+}
+
+.btn-guide-portal-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 1.25rem;
+  background: transparent;
+  color: var(--primary, #0284c7);
+  border: 1.5px solid var(--primary, #0284c7);
+  border-radius: 10px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  white-space: nowrap;
+}
+
+.btn-guide-portal-action:hover {
+  background: var(--primary, #0284c7);
+  color: #ffffff;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(2, 132, 199, 0.25);
+}
+
 /* ==========================================================================
    4. BAGIAN PALING BAWAH: USER PROFILE & TOMBOL TITIK TIGA (CONTROL & CUSTOMIZE)
    ========================================================================== */

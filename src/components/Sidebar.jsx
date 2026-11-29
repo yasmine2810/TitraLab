@@ -241,6 +241,7 @@ export default function Sidebar({
               <li>
                 <a
                   href="#beranda"
+                  data-tour="tour-dashboard"
                   className={`sidebar-nav-item ${activePage === 'beranda' ? 'active' : ''}`}
                   onClick={(e) => handleLinkClick('beranda', e)}
                   title="Dashboard Siswa"
@@ -260,6 +261,7 @@ export default function Sidebar({
               <li>
                 <a
                   href="#modul"
+                  data-tour="tour-modul"
                   className={`sidebar-nav-item ${['modul', 'modul-1', 'modul-2', 'modul-3', 'virtual-lab-1', 'virtual-lab-2', 'virtual-lab-3'].includes(activePage) ? 'active' : ''}`}
                   onClick={(e) => handleLinkClick('modul', e)}
                   title="Modul Pembelajaran Kimia"
@@ -279,6 +281,7 @@ export default function Sidebar({
               <li>
                 <a
                   href="#kalkulator"
+                  data-tour="tour-kalkulator"
                   className={`sidebar-nav-item ${activePage === 'kalkulator' ? 'active' : ''}`}
                   onClick={(e) => handleLinkClick('kalkulator', e)}
                   title="Kalkulator pH Virtual"
@@ -306,6 +309,7 @@ export default function Sidebar({
               <li>
                 <a
                   href="#kuis"
+                  data-tour="tour-kuis"
                   className={`sidebar-nav-item ${activePage === 'kuis' ? 'active' : ''}`}
                   onClick={(e) => handleLinkClick('kuis', e)}
                   title="Kuis Pemahaman Mandiri"
@@ -327,6 +331,7 @@ export default function Sidebar({
                 <li>
                   <a
                     href="#panel-guru"
+                    data-tour="tour-panel-guru"
                     className={`sidebar-nav-item ${activePage === 'panel-guru' ? 'active' : ''}`}
                     onClick={(e) => handleLinkClick('panel-guru', e)}
                     title="Panel Guru Kimia"
@@ -393,6 +398,7 @@ export default function Sidebar({
               <li>
                 <button
                   type="button"
+                  data-tour="tour-petunjuk"
                   className="sidebar-nav-item btn-sidebar-onboarding"
                   onClick={(e) => handleLinkClick('onboarding', e)}
                   title="Petunjuk Penggunaan Website (Panduan Interaktif)"
@@ -410,6 +416,31 @@ export default function Sidebar({
               </li>
             </ul>
           </div>
+
+          {/* Widget Kartu Petunjuk Penggunaan (Sesuai Desain Acuan) */}
+          {!isCollapsed && (
+            <div className="sidebar-guide-widget" data-tour="tour-guide-widget">
+              <div className="guide-widget-header">
+                <span className="guide-widget-icon" aria-hidden="true">💡</span>
+                <div className="guide-widget-text">
+                  <strong className="guide-widget-title">Petunjuk Penggunaan</strong>
+                  <span className="guide-widget-sub">Panduan langkah</span>
+                </div>
+              </div>
+              <p className="guide-widget-desc">
+                Pelajari alur fitur TitraLab dari Modul PhET hingga Kuis Mandiri.
+              </p>
+              <button
+                type="button"
+                className="btn-guide-start-tour"
+                onClick={() => {
+                  if (onOpenOnboarding) onOpenOnboarding();
+                }}
+              >
+                🚀 Mulai Tur Panduan
+              </button>
+            </div>
+          )}
         </div>
 
         {/* ================================================================

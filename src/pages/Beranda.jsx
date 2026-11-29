@@ -9,7 +9,7 @@ import { isTeacher } from '../firebase';
  * 2. Halaman Kalkulator pH Virtual
  * 3. Halaman Kuis Pemahaman Mandiri
  */
-export default function Beranda({ onNavigate, currentUser }) {
+export default function Beranda({ onNavigate, currentUser, onOpenOnboarding }) {
   return (
     <div className="page-beranda">
       {/* 1. Hero Section */}
@@ -180,6 +180,33 @@ export default function Beranda({ onNavigate, currentUser }) {
                 <p>Melihat perubahan warna kertas lakmus dan trayek pH secara langsung seketika konsentrasi diubah.</p>
               </div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 4. Banner Petunjuk Penggunaan Website (Sesuai Desain Acuan) */}
+      <section className="guide-portal-banner-section" aria-label="Petunjuk Penggunaan Website">
+        <div className="container">
+          <div className="guide-portal-banner-card">
+            <div className="guide-portal-banner-info">
+              <h3 className="guide-portal-banner-title">
+                Petunjuk Penggunaan Website TitraLab
+              </h3>
+              <p className="guide-portal-banner-desc">
+                Butuh panduan navigasi modul pembelajaran, simulasi PhET, kalkulator pH, atau kuis evaluasi? Buka kembali tur panduan interaktif kapan saja.
+              </p>
+            </div>
+            <button
+              type="button"
+              className="btn btn-guide-portal-action"
+              onClick={() => onOpenOnboarding && onOpenOnboarding()}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+              <span>Lihat Petunjuk Penggunaan</span>
+            </button>
           </div>
         </div>
       </section>

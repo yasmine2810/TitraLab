@@ -275,7 +275,11 @@ export default function App() {
         {/* Kontainer Konten Halaman Aktif */}
         <main id="konten-utama" tabIndex="-1" className="main-content-flow">
           {currentPage === 'beranda' && (
-            <Beranda onNavigate={navigate} currentUser={currentUser} />
+            <Beranda 
+              onNavigate={navigate} 
+              currentUser={currentUser} 
+              onOpenOnboarding={handleOpenOnboarding}
+            />
           )}
 
           {currentPage === 'modul' && (
@@ -390,6 +394,7 @@ export default function App() {
         onClose={handleCloseOnboarding}
         currentUser={currentUser}
         onNavigate={navigate}
+        onExpandSidebar={() => setIsSidebarCollapsed(false)}
       />
     </div>
   );
