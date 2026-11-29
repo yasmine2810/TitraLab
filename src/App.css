@@ -8920,47 +8920,158 @@ main {
 }
 
 /* 1. Header Navigasi & Dynamic Progress Bar */
-.modul01-sticky-header {
-  position: sticky;
-  top: 0;
-  z-index: 45;
-  background: rgba(13, 27, 40, 0.94);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+.modul01-sticky-header,
+.modul01-header,
+.modul-material-header {
+  position: relative;
+  background: linear-gradient(180deg, rgba(13, 27, 40, 0.98) 0%, rgba(7, 18, 27, 0.95) 100%);
   border-bottom: 1px solid #17445A;
-  transition: all 0.25s ease;
+  padding: 1.5rem 0 1.75rem 0;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
 }
 
-.modul01-header-inner {
+.modul01-header-inner,
+.modul-header-inner {
   max-width: 1360px;
   margin: 0 auto;
-  padding: 0.85rem 1.5rem;
+  padding: 0 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.header-brand-breadcrumb,
+.modul01-breadcrumb-row,
+.modul-header-nav {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1.25rem;
+  gap: 1rem;
   flex-wrap: wrap;
 }
 
-.header-brand-breadcrumb {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-
-.btn-back-nav {
+.btn-back-nav,
+.modul01-back-btn,
+.btn-back-breadcrumb {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  padding: 0.45rem 0.9rem;
+  gap: 0.5rem;
+  padding: 0.45rem 0.95rem;
   background: #152432;
   border: 1px solid #17445A;
   color: #94A3B8;
   border-radius: 8px;
-  font-size: 0.82rem;
+  font-size: 0.84rem;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s ease;
+  text-decoration: none;
+}
+
+.btn-back-nav:hover,
+.modul01-back-btn:hover,
+.btn-back-breadcrumb:hover {
+  background: rgba(8, 184, 229, 0.15);
+  color: #08B8E5;
+  border-color: #08B8E5;
+}
+
+.modul01-badge-group,
+.modul-meta-tags {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.badge-modul-num,
+.badge-tag-number {
+  background: rgba(8, 184, 229, 0.2);
+  color: #08B8E5;
+  border: 1px solid rgba(8, 184, 229, 0.45);
+  font-size: 0.76rem;
+  font-weight: 800;
+  padding: 0.25rem 0.7rem;
+  border-radius: 6px;
+  letter-spacing: 0.06em;
+}
+
+.badge-curriculum,
+.badge-tag-category {
+  background: rgba(17, 196, 176, 0.15);
+  color: #11C4B0;
+  border: 1px solid rgba(17, 196, 176, 0.4);
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 0.25rem 0.7rem;
+  border-radius: 6px;
+}
+
+.badge-duration,
+.badge-tag-duration,
+.badge-tag-difficulty {
+  background: #152432;
+  color: #CBD5E1;
+  border: 1px solid #17445A;
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 0.25rem 0.7rem;
+  border-radius: 6px;
+}
+
+.modul01-title-area,
+.modul-headline-area {
+  margin: 0.25rem 0;
+}
+
+.modul01-main-title,
+.modul-main-title {
+  font-size: 2.15rem;
+  font-weight: 800;
+  color: #F5F7FA;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  margin: 0 0 0.75rem 0;
+}
+
+.modul01-main-title .highlight-cyan,
+.modul-main-title .text-cyan-glow {
+  color: #08B8E5;
+  text-shadow: 0 0 20px rgba(8, 184, 229, 0.4);
+}
+
+.modul01-subtitle,
+.modul-lead-text {
+  font-size: 1.05rem;
+  color: #94A3B8;
+  line-height: 1.7;
+  max-width: 950px;
+  margin: 0;
+}
+
+.modul01-progress-card,
+.modul-progress-box {
+  background: #0D1B28;
+  border: 1px solid #17445A;
+  border-radius: 12px;
+  padding: 1rem 1.25rem;
+}
+
+.progress-info-row,
+.progress-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.84rem;
+  color: #94A3B8;
+  margin-bottom: 0.5rem;
+}
+
+.progress-pct strong,
+.progress-percent strong {
+  color: #11C4B0;
+  font-family: monospace;
+  font-size: 0.95rem;
 }
 
 .btn-back-nav:hover {
@@ -9052,45 +9163,51 @@ main {
   box-shadow: 0 0 14px rgba(8, 184, 229, 0.45);
 }
 
-/* 2. Grid Layout & Sticky TOC Sidebar */
-.modul01-layout-container {
+/* 2. Grid Layout & Sticky TOC Sidebar (Seragam di Ketiga Modul) */
+.modul01-layout-container,
+.modul01-layout-grid,
+.modul-layout-grid {
   max-width: 1360px;
   margin: 0 auto;
-  padding: 1.75rem 1.5rem;
+  padding: 2.25rem 1.5rem;
   display: grid;
   grid-template-columns: 290px minmax(0, 1fr);
-  gap: 2rem;
+  gap: 2.25rem;
   align-items: start;
 }
 
-.modul01-sidebar-toc {
+.modul01-sidebar-toc,
+.modul-toc-sidebar {
   position: sticky;
-  top: 80px;
+  top: 85px;
+  max-height: calc(100vh - 100px);
+  overflow-y: auto;
 }
 
 .toc-card {
   background: #0D1B28;
   border: 1px solid #17445A;
   border-radius: 16px;
-  padding: 1.25rem;
+  padding: 1.35rem;
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
 }
 
 .toc-header {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: 0.65rem;
   padding-bottom: 0.85rem;
   border-bottom: 1px solid #17445A;
-  margin-bottom: 0.95rem;
+  margin-bottom: 1rem;
 }
 
-.toc-header-icon {
-  font-size: 1.1rem;
+.toc-header-icon,
+.toc-icon {
+  font-size: 1.2rem;
 }
 
 .toc-title {
-  font-size: 0.95rem;
+  font-size: 0.98rem;
   font-weight: 700;
   color: #F5F7FA;
   margin: 0;
@@ -9102,7 +9219,7 @@ main {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: 0.4rem;
 }
 
 .toc-link {
@@ -9110,15 +9227,16 @@ main {
   display: flex;
   align-items: center;
   gap: 0.65rem;
-  padding: 0.55rem 0.75rem;
+  padding: 0.6rem 0.85rem;
   border-radius: 8px;
   background: transparent;
   border: 1px solid transparent;
   color: #94A3B8;
-  font-size: 0.84rem;
+  font-size: 0.86rem;
   text-align: left;
   cursor: pointer;
   transition: all 0.2s ease;
+  line-height: 1.35;
 }
 
 .toc-link:hover {
@@ -9132,11 +9250,12 @@ main {
   border-color: #08B8E5;
   color: #08B8E5;
   font-weight: 700;
+  box-shadow: 0 0 10px rgba(8, 184, 229, 0.2);
 }
 
 .toc-status-icon {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
   background: #152432;
   border: 1px solid #17445A;
@@ -9189,80 +9308,458 @@ main {
   border: 1px solid rgba(17, 196, 176, 0.3);
 }
 
-/* 3. Area Konten Utama */
-.modul01-content-area {
+/* 3. Area Konten Utama (Seragam di Ketiga Modul) */
+.modul01-content-area,
+.modul01-content-flow,
+.modul-content-flow {
   display: flex;
   flex-direction: column;
   gap: 2.25rem;
   min-width: 0;
 }
 
-.modul01-section-card {
+.modul01-section-card,
+.content-card-section {
   background: #0D1B28;
   border: 1px solid #17445A;
   border-radius: 18px;
-  padding: 2.25rem;
+  padding: 2.5rem;
   position: relative;
   scroll-margin-top: 95px;
   box-shadow: 0 8px 26px rgba(0, 0, 0, 0.35);
   transition: border-color 0.25s ease;
 }
 
-.modul01-section-card:hover {
+.modul01-section-card:hover,
+.content-card-section:hover {
   border-color: rgba(8, 184, 229, 0.45);
 }
 
-.section-header-box {
-  margin-bottom: 2rem;
-  padding-bottom: 1.25rem;
-  border-bottom: 1px solid #17445A;
+.section-header-box,
+.section-header-pill,
+.section-badge-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.95rem;
+  flex-wrap: wrap;
 }
 
-.section-badge-pill {
+.section-badge-pill,
+.sec-num-badge,
+.sec-badge {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  padding: 0.25rem 0.8rem;
-  border-radius: 999px;
-  background: rgba(8, 184, 229, 0.1);
-  border: 1px solid rgba(8, 184, 229, 0.35);
+  padding: 0.25rem 0.75rem;
+  border-radius: 6px;
+  background: rgba(8, 184, 229, 0.15);
+  border: 1px solid rgba(8, 184, 229, 0.4);
   color: #08B8E5;
   font-size: 0.74rem;
-  font-weight: 700;
+  font-weight: 800;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
-  margin-bottom: 0.75rem;
+  letter-spacing: 0.05em;
 }
 
-.section-main-title {
-  font-size: 1.65rem;
+.sec-category,
+.sec-subbadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.75rem;
+  border-radius: 6px;
+  background: rgba(17, 196, 176, 0.12);
+  border: 1px solid rgba(17, 196, 176, 0.35);
+  color: #11C4B0;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.section-main-title,
+.sec-main-title,
+.section-heading {
+  font-size: 1.7rem;
   font-weight: 800;
   color: #F5F7FA;
-  margin: 0 0 0.65rem 0;
-  line-height: 1.3;
+  margin: 0 0 1.5rem 0;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
 }
 
 .section-intro-text {
-  font-size: 0.96rem;
+  font-size: 1.05rem;
   color: #94A3B8;
-  margin: 0;
-  line-height: 1.65;
+  margin: 0 0 1.25rem 0;
+  line-height: 1.75;
 }
 
-.content-block {
+.content-block,
+.content-prose {
   margin-bottom: 2rem;
 }
 
-.content-block:last-child {
+.content-block:last-child,
+.content-prose:last-child {
   margin-bottom: 0;
 }
 
-.block-title {
-  font-size: 1.2rem;
+.block-title,
+.content-card-section h3,
+.content-prose h3 {
+  font-size: 1.25rem;
   font-weight: 700;
   color: #08B8E5;
-  margin: 0 0 0.75rem 0;
+  margin: 2rem 0 1rem 0;
   display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+}
+
+/* ==========================================================================
+   TIPOGRAFI DAN JARAK PARAGRAF SERAGAM KETIGA MODUL
+   Sesuai Permintaan: Rapi, Jarak Paragraf Seragam, Teks Jelas Terbaca
+   ========================================================================== */
+.modul01-section-card p,
+.content-card-section p,
+.content-prose p,
+.content-block p,
+.modul01-page-wrapper p,
+.modul-page-container p {
+  font-family: var(--font-body, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
+  font-size: 1.05rem;
+  line-height: 1.82;
+  color: #CBD5E1;
+  margin-top: 0;
+  margin-bottom: 1.35rem;
+  letter-spacing: 0.012em;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.modul01-section-card p:last-child,
+.content-card-section p:last-child,
+.content-prose p:last-child,
+.content-block p:last-child {
+  margin-bottom: 0;
+}
+
+.modul01-section-card strong,
+.content-card-section strong,
+.content-prose strong,
+.content-block strong,
+.modul01-page-wrapper strong,
+.modul-page-container strong {
+  color: #FFFFFF;
+  font-weight: 700;
+}
+
+.modul01-section-card h4,
+.content-card-section h4,
+.content-prose h4 {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #F5F7FA;
+  margin: 1.35rem 0 0.65rem 0;
+  line-height: 1.45;
+}
+
+.modul01-section-card ul,
+.content-card-section ul,
+.content-prose ul,
+.content-block ul,
+.modul01-section-card ol,
+.content-card-section ol,
+.content-prose ol,
+.content-block ol {
+  margin-top: 0;
+  margin-bottom: 1.35rem;
+  padding-left: 1.6rem;
+  color: #CBD5E1;
+}
+
+.modul01-section-card li,
+.content-card-section li,
+.content-prose li,
+.content-block li {
+  font-size: 1.02rem;
+  line-height: 1.75;
+  margin-bottom: 0.65rem;
+  color: #CBD5E1;
+}
+
+.modul01-section-card li:last-child,
+.content-card-section li:last-child,
+.content-prose li:last-child,
+.content-block li:last-child {
+  margin-bottom: 0;
+}
+
+.modul01-section-card li strong,
+.content-card-section li strong,
+.content-prose li strong,
+.content-block li strong {
+  color: #FFFFFF;
+}
+
+/* Dua Kolom Berdampingan & Kotak Definisi */
+.grid-two-col {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.5rem;
+  margin: 1.5rem 0;
+}
+
+.definition-box,
+.concept-callout,
+.highlight-alert {
+  background: #152432;
+  border: 1px solid #17445A;
+  border-radius: 14px;
+  padding: 1.4rem 1.6rem;
+  margin: 1.5rem 0;
+}
+
+.definition-box.acid-strong {
+  border-left: 4px solid #08B8E5;
+  background: linear-gradient(135deg, rgba(8, 184, 229, 0.08) 0%, rgba(21, 36, 50, 0.8) 100%);
+}
+
+.definition-box.acid-weak {
+  border-left: 4px solid #11C4B0;
+  background: linear-gradient(135deg, rgba(17, 196, 176, 0.08) 0%, rgba(21, 36, 50, 0.8) 100%);
+}
+
+.concept-callout {
+  border-left: 4px solid #F59E0B;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.08) 0%, rgba(21, 36, 50, 0.8) 100%);
+}
+
+.definition-box h4,
+.concept-callout strong {
+  display: block;
+  font-size: 1.1rem;
+  color: #F5F7FA;
+  margin-bottom: 0.65rem;
+}
+
+.definition-box p,
+.concept-callout p {
+  font-size: 1rem;
+  line-height: 1.75;
+  color: #CBD5E1;
+  margin-bottom: 0.85rem;
+}
+
+.definition-box p:last-child,
+.concept-callout p:last-child {
+  margin-bottom: 0;
+}
+
+/* Formula Highlight Box */
+.formula-highlight-box,
+.formula-box {
+  background: #07121B;
+  border: 1px solid #17445A;
+  border-left: 4px solid #08B8E5;
+  border-radius: 14px;
+  padding: 1.35rem 1.6rem;
+  margin: 1.6rem 0;
+  text-align: center;
+}
+
+.formula-title {
+  display: block;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #94A3B8;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.65rem;
+}
+
+.formula-display {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: #08B8E5;
+  letter-spacing: 0.02em;
+  margin: 0.6rem 0;
+  font-family: 'Cambria Math', 'KaTeX_Main', serif, monospace;
+  line-height: 1.6;
+}
+
+.formula-caption {
+  font-size: 0.9rem;
+  color: #94A3B8;
+  line-height: 1.6;
+  margin-top: 0.65rem;
+}
+
+/* Example Solution Box */
+.example-solution-box,
+.example-box {
+  background: #0D1B28;
+  border: 1px solid rgba(8, 184, 229, 0.35);
+  border-radius: 14px;
+  padding: 1.5rem;
+  margin: 1.75rem 0;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+}
+
+.example-badge {
+  display: inline-block;
+  background: rgba(8, 184, 229, 0.15);
+  color: #08B8E5;
+  border: 1px solid rgba(8, 184, 229, 0.35);
+  font-size: 0.75rem;
+  font-weight: 800;
+  padding: 0.2rem 0.65rem;
+  border-radius: 6px;
+  text-transform: uppercase;
+  margin-bottom: 0.75rem;
+}
+
+.example-solution-box h4 {
+  color: #F5F7FA;
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin: 0 0 0.85rem 0;
+}
+
+.example-question {
+  background: rgba(7, 18, 27, 0.6);
+  border-left: 3px solid #11C4B0;
+  padding: 0.9rem 1.25rem;
+  border-radius: 0 8px 8px 0;
+  color: #E2E8F0;
+  font-size: 1rem;
+  line-height: 1.75;
+  margin-bottom: 1.25rem;
+}
+
+.solution-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.step-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+  font-size: 0.98rem;
+  color: #CBD5E1;
+  line-height: 1.7;
+}
+
+.step-label {
+  background: #152432;
+  color: #08B8E5;
+  border: 1px solid #17445A;
+  font-weight: 800;
+  font-size: 0.78rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Summary Box */
+.summary-box {
+  background: linear-gradient(135deg, rgba(8, 184, 229, 0.08) 0%, rgba(17, 196, 176, 0.05) 100%);
+  border: 1px solid rgba(8, 184, 229, 0.35);
+  border-radius: 16px;
+  padding: 1.75rem;
+  margin-bottom: 2rem;
+}
+
+.summary-title {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #08B8E5;
+  margin: 0 0 1rem 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.summary-bullets {
+  padding-left: 1.5rem;
+  margin: 0;
+}
+
+.summary-bullets li {
+  font-size: 1.02rem;
+  color: #CBD5E1;
+  line-height: 1.75;
+  margin-bottom: 0.75rem;
+}
+
+.summary-bullets li strong {
+  color: #F5F7FA;
+}
+
+/* Tabel Perbandingan di Ketiga Modul */
+.table-responsive,
+.comparison-table-wrapper,
+.chemistry-table-wrap {
+  overflow-x: auto;
+  border-radius: 14px;
+  border: 1px solid #17445A;
+  background: #152432;
+  margin: 1.5rem 0;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+}
+
+.modul-table,
+.comparison-table,
+.indicator-spectrum-table,
+.chemistry-data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+  text-align: left;
+}
+
+.modul-table th,
+.comparison-table th,
+.indicator-spectrum-table th,
+.chemistry-data-table th {
+  background: #0D1B28;
+  color: #08B8E5;
+  padding: 1rem 1.25rem;
+  font-weight: 700;
+  border-bottom: 1px solid #17445A;
+  white-space: nowrap;
+  font-size: 0.92rem;
+  letter-spacing: 0.02em;
+}
+
+.modul-table td,
+.comparison-table td,
+.indicator-spectrum-table td,
+.chemistry-data-table td {
+  padding: 0.95rem 1.25rem;
+  border-bottom: 1px solid rgba(23, 68, 90, 0.5);
+  color: #CBD5E1;
+  vertical-align: middle;
+  line-height: 1.6;
+}
+
+.modul-table tr:last-child td,
+.comparison-table tr:last-child td,
+.indicator-spectrum-table tr:last-child td,
+.chemistry-data-table tr:last-child td {
+  border-bottom: none;
+}
+
+.modul-table tbody tr:hover,
+.comparison-table tbody tr:hover,
+.indicator-spectrum-table tbody tr:hover,
+.chemistry-data-table tbody tr:hover {
+  background: rgba(8, 184, 229, 0.04);
+}
   align-items: center;
   gap: 0.5rem;
 }
@@ -10669,12 +11166,18 @@ main {
 
 /* 14. Responsivitas Layar (Tablet & Smartphone hingga 360px) */
 @media (max-width: 1080px) {
-  .modul01-layout-container {
+  .modul01-layout-container,
+  .modul01-layout-grid,
+  .modul-layout-grid {
     grid-template-columns: 1fr;
+    gap: 1.75rem;
+    padding: 1.5rem 1.25rem;
   }
 
-  .modul01-sidebar-toc {
+  .modul01-sidebar-toc,
+  .modul-toc-sidebar {
     position: static;
+    max-height: none;
   }
 
   .toc-list {
@@ -10685,21 +11188,34 @@ main {
 }
 
 @media (max-width: 768px) {
-  .modul01-header-inner {
-    padding: 0.75rem 1rem;
+  .modul01-header-inner,
+  .modul-header-inner {
+    padding: 0 1rem;
+    gap: 1rem;
   }
 
-  .header-progress-wrap {
+  .header-progress-wrap,
+  .modul01-progress-card,
+  .modul-progress-box {
     min-width: 100%;
     order: 3;
   }
 
-  .modul01-section-card {
-    padding: 1.35rem;
+  .modul01-section-card,
+  .content-card-section {
+    padding: 1.65rem 1.25rem;
+    border-radius: 14px;
   }
 
-  .section-main-title {
-    font-size: 1.35rem;
+  .modul01-main-title,
+  .modul-main-title {
+    font-size: 1.65rem;
+  }
+
+  .section-main-title,
+  .sec-main-title,
+  .section-heading {
+    font-size: 1.4rem;
   }
 
   .color-lab-interface {
@@ -10716,21 +11232,41 @@ main {
 }
 
 @media (max-width: 480px) {
-  .modul01-layout-container {
-    padding: 1rem 0.75rem;
+  .modul01-layout-container,
+  .modul01-layout-grid,
+  .modul-layout-grid {
+    padding: 1.25rem 0.75rem;
   }
 
-  .modul01-section-card {
-    padding: 1.15rem;
-    border-radius: 14px;
+  .modul01-section-card,
+  .content-card-section {
+    padding: 1.25rem 1rem;
+    border-radius: 12px;
   }
 
-  .section-main-title {
-    font-size: 1.2rem;
+  .modul01-main-title,
+  .modul-main-title {
+    font-size: 1.45rem;
   }
 
-  .block-title {
-    font-size: 1.05rem;
+  .section-main-title,
+  .sec-main-title,
+  .section-heading {
+    font-size: 1.25rem;
+  }
+
+  .block-title,
+  .content-card-section h3,
+  .content-prose h3 {
+    font-size: 1.1rem;
+  }
+
+  .modul01-section-card p,
+  .content-card-section p,
+  .content-prose p,
+  .content-block p {
+    font-size: 1rem;
+    line-height: 1.75;
   }
 
   .bahan-grid-layout,
@@ -12021,5 +12557,1264 @@ main {
     width: 100%;
     text-align: center;
     justify-content: center;
+  }
+}
+
+
+/* ==========================================================================
+   JEMBATAN PORTAL LABORATORIUM VIRTUAL PADA BACAAN MATERI MODUL 01
+   ========================================================================== */
+
+.lab-portal-card {
+  background: linear-gradient(135deg, rgba(13, 27, 40, 0.95) 0%, rgba(21, 36, 50, 0.85) 100%);
+  border: 1px solid #08B8E5;
+  box-shadow: 0 8px 30px rgba(8, 184, 229, 0.15);
+  margin-top: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.lab-portal-content {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  padding: 1.25rem 0.5rem;
+}
+
+.lab-portal-icon-large {
+  font-size: 3.5rem;
+  width: 90px;
+  height: 90px;
+  border-radius: 20px;
+  background: rgba(8, 184, 229, 0.12);
+  border: 1px solid rgba(8, 184, 229, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 0 24px rgba(8, 184, 229, 0.25);
+}
+
+.lab-portal-text {
+  flex: 1;
+}
+
+.lab-portal-description {
+  font-size: 0.95rem;
+  color: #CBD5E1;
+  line-height: 1.65;
+  margin: 0.5rem 0 1.25rem 0;
+}
+
+.btn-open-virtual-lab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.75rem 1.65rem;
+  background: linear-gradient(135deg, #08B8E5 0%, #11C4B0 100%);
+  color: #07121B;
+  border: none;
+  border-radius: 10px;
+  font-size: 0.95rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 0 20px rgba(8, 184, 229, 0.45);
+  transition: all 0.2s ease;
+}
+
+.btn-open-virtual-lab:hover {
+  box-shadow: 0 0 28px rgba(8, 184, 229, 0.7);
+  transform: translateY(-2px);
+}
+
+.toc-shortcut-box {
+  margin-top: 1.25rem;
+  padding: 1rem;
+  background: rgba(8, 184, 229, 0.08);
+  border: 1px solid rgba(8, 184, 229, 0.25);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.toc-shortcut-title {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: #08B8E5;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.toc-shortcut-desc {
+  font-size: 0.78rem;
+  color: #94A3B8;
+  margin: 0;
+  line-height: 1.4;
+}
+
+.btn-toc-jump-lab {
+  margin-top: 0.4rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.5rem 0.85rem;
+  background: linear-gradient(135deg, #08B8E5 0%, #11C4B0 100%);
+  color: #07121B;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-toc-jump-lab:hover {
+  box-shadow: 0 0 14px rgba(8, 184, 229, 0.4);
+}
+
+@media (max-width: 768px) {
+  .lab-portal-content {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .btn-open-virtual-lab {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+
+/* ==========================================================================
+   MODUL 02 & MODUL 03 - STYLES & INTERACTIVE SIMULATION WIDGETS
+   Dark Navy #07121B, Card #0D1B28 / #152432, Border #17445A, Cyan #08B8E5, Turquoise #11C4B0
+   ========================================================================== */
+
+/* Curriculum Banner Card */
+.curriculum-banner-card {
+  background: linear-gradient(135deg, rgba(8, 184, 229, 0.08) 0%, rgba(17, 196, 176, 0.04) 100%);
+  border: 1px solid rgba(8, 184, 229, 0.35);
+  border-radius: 16px;
+  padding: 1.5rem;
+  margin-bottom: 2rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+.curriculum-banner-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.curriculum-badge {
+  background: rgba(8, 184, 229, 0.2);
+  color: #08B8E5;
+  border: 1px solid rgba(8, 184, 229, 0.4);
+  font-size: 0.75rem;
+  font-weight: 800;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.curriculum-title {
+  color: #F5F7FA;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.curriculum-quote {
+  font-size: 0.92rem;
+  line-height: 1.65;
+  color: #CBD5E1;
+  background: rgba(7, 18, 27, 0.6);
+  border-left: 3px solid #08B8E5;
+  padding: 0.85rem 1.15rem;
+  border-radius: 0 8px 8px 0;
+  margin-bottom: 1.25rem;
+  font-style: italic;
+}
+
+.curriculum-targets {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.target-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.target-chip {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  background: #0D1B28;
+  border: 1px solid #17445A;
+  border-radius: 8px;
+  padding: 0.5rem 0.85rem;
+  font-size: 0.84rem;
+  color: #E2E8F0;
+  flex: 1 1 calc(50% - 0.6rem);
+  min-width: 260px;
+}
+
+.target-num {
+  background: #11C4B0;
+  color: #07121B;
+  font-weight: 800;
+  font-size: 0.75rem;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.target-text {
+  line-height: 1.45;
+}
+
+/* Interactive Widget Box Container */
+.interactive-widget-box {
+  background: #0D1B28;
+  border: 1px solid #17445A;
+  border-radius: 16px;
+  overflow: hidden;
+  margin: 1.75rem 0;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
+.interactive-widget-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem 1.35rem;
+  background: #152432;
+  border-bottom: 1px solid #17445A;
+}
+
+.widget-tag {
+  background: rgba(8, 184, 229, 0.2);
+  color: #08B8E5;
+  border: 1px solid rgba(8, 184, 229, 0.4);
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 0.2rem 0.55rem;
+  border-radius: 6px;
+  text-transform: uppercase;
+}
+
+.widget-title {
+  color: #F5F7FA;
+  font-size: 0.98rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.interactive-widget-body {
+  padding: 1.35rem;
+}
+
+/* Molecular Particles Visualizer (Modul 02) */
+.molecule-tabs-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.molecule-tab-btn {
+  flex: 1;
+  min-width: 130px;
+  padding: 0.65rem 0.85rem;
+  background: #152432;
+  border: 1px solid #17445A;
+  border-radius: 8px;
+  color: #94A3B8;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-align: center;
+}
+
+.molecule-tab-btn:hover {
+  background: #1b2f42;
+  color: #F5F7FA;
+}
+
+.molecule-tab-btn.active {
+  background: rgba(8, 184, 229, 0.15);
+  border-color: #08B8E5;
+  color: #08B8E5;
+  box-shadow: 0 0 12px rgba(8, 184, 229, 0.3);
+}
+
+.molecule-display-stage {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 1.5rem;
+  align-items: stretch;
+}
+
+.particles-beaker-box {
+  background: #07121B;
+  border: 1px solid #17445A;
+  border-radius: 12px;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.particles-beaker-header {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  color: #94A3B8;
+  margin-bottom: 0.65rem;
+}
+
+.particles-beaker-liquid {
+  flex: 1;
+  min-height: 180px;
+  border: 2px solid rgba(8, 184, 229, 0.4);
+  border-top: none;
+  border-radius: 0 0 16px 16px;
+  background: linear-gradient(180deg, rgba(8, 184, 229, 0.05) 0%, rgba(8, 184, 229, 0.2) 100%);
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: 1rem;
+}
+
+.particle-dot {
+  padding: 0.35rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+  animation: floatParticle 3s ease-in-out infinite alternate;
+}
+
+@keyframes floatParticle {
+  0% { transform: translateY(0px); }
+  100% { transform: translateY(-6px); }
+}
+
+.particles-beaker-footer {
+  margin-top: 0.65rem;
+  text-align: center;
+  font-size: 0.78rem;
+  color: #11C4B0;
+  font-weight: 600;
+}
+
+.molecule-info-details {
+  background: #152432;
+  border: 1px solid #17445A;
+  border-radius: 12px;
+  padding: 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.molecule-characteristics-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.molecule-characteristics-list li {
+  font-size: 0.88rem;
+  color: #CBD5E1;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  line-height: 1.45;
+}
+
+.molecule-characteristics-list li::before {
+  content: '▸';
+  color: #08B8E5;
+  font-weight: bold;
+}
+
+/* Degree of Ionization & pH Interactive Box */
+.degree-interactive-box {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.slider-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.slider-group label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.88rem;
+  color: #F5F7FA;
+  font-weight: 600;
+}
+
+.slider-styled {
+  width: 100%;
+  accent-color: #08B8E5;
+  height: 6px;
+  border-radius: 3px;
+  background: #17445A;
+  cursor: pointer;
+}
+
+.degree-display-readouts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+}
+
+.degree-metric-card {
+  background: #07121B;
+  border: 1px solid #17445A;
+  border-radius: 10px;
+  padding: 0.85rem 1rem;
+  text-align: center;
+}
+
+.metric-label {
+  display: block;
+  font-size: 0.78rem;
+  color: #94A3B8;
+  margin-bottom: 0.35rem;
+}
+
+.metric-value {
+  display: block;
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: #08B8E5;
+  font-family: monospace;
+}
+
+.metric-status {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 700;
+  margin-top: 0.3rem;
+}
+
+.degree-interpretation-card {
+  background: rgba(17, 196, 176, 0.08);
+  border: 1px solid rgba(17, 196, 176, 0.3);
+  border-radius: 10px;
+  padding: 0.85rem 1.15rem;
+  font-size: 0.88rem;
+  color: #E2E8F0;
+  line-height: 1.5;
+}
+
+/* Conductivity Simulation (Modul 02) */
+.conductivity-simulation-box {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.conductivity-card {
+  background: #07121B;
+  border: 1px solid #17445A;
+  border-radius: 12px;
+  padding: 1.25rem;
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  gap: 1.5rem;
+  align-items: center;
+}
+
+.lamp-circuit-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+}
+
+.lightbulb-graphic {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.8rem;
+  margin-bottom: 0.75rem;
+  transition: all 0.3s ease;
+}
+
+.lightbulb-graphic.lit-strong {
+  background: radial-gradient(circle, #FFE066 30%, #FFB703 100%);
+  box-shadow: 0 0 35px #FFE066, 0 0 60px rgba(255, 224, 102, 0.6);
+}
+
+.lightbulb-graphic.lit-weak {
+  background: radial-gradient(circle, #FFEAA7 30%, #E1B12C 100%);
+  box-shadow: 0 0 15px rgba(255, 234, 167, 0.4);
+  opacity: 0.85;
+}
+
+.lightbulb-graphic.off {
+  background: #334155;
+  box-shadow: none;
+  opacity: 0.45;
+}
+
+.electrodes-beaker {
+  width: 140px;
+  height: 90px;
+  border: 2px solid #17445A;
+  border-top: none;
+  border-radius: 0 0 12px 12px;
+  position: relative;
+  background: rgba(8, 184, 229, 0.08);
+  display: flex;
+  justify-content: space-around;
+  padding: 0 1rem;
+}
+
+.electrode-bar {
+  width: 8px;
+  height: 75px;
+  background: #64748B;
+  border-radius: 2px;
+}
+
+.conductivity-readout-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+/* Apparatus Selector Grid (Modul 03) */
+.apparatus-selector-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.apparatus-tile-btn {
+  background: #152432;
+  border: 1px solid #17445A;
+  border-radius: 10px;
+  padding: 0.75rem 0.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.apparatus-tile-btn:hover {
+  background: #1b2f42;
+  border-color: #08B8E5;
+}
+
+.apparatus-tile-btn.active {
+  background: rgba(8, 184, 229, 0.15);
+  border-color: #08B8E5;
+  box-shadow: 0 0 12px rgba(8, 184, 229, 0.35);
+}
+
+.apparatus-icon-circle {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #07121B;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+}
+
+.apparatus-tile-name {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #F5F7FA;
+  text-align: center;
+}
+
+.apparatus-tile-role {
+  font-size: 0.7rem;
+  color: #94A3B8;
+  text-align: center;
+}
+
+.apparatus-detail-box {
+  background: #07121B;
+  border: 1px solid #17445A;
+  border-radius: 12px;
+  padding: 1.25rem;
+}
+
+.apparatus-detail-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+}
+
+.apparatus-large-icon {
+  font-size: 1.8rem;
+}
+
+.apparatus-detail-title {
+  color: #08B8E5;
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.apparatus-role-badge {
+  background: rgba(17, 196, 176, 0.15);
+  color: #11C4B0;
+  border: 1px solid rgba(17, 196, 176, 0.4);
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  margin-left: auto;
+}
+
+.apparatus-detail-body p {
+  font-size: 0.9rem;
+  color: #CBD5E1;
+  line-height: 1.55;
+  margin-bottom: 0.85rem;
+}
+
+.apparatus-spec-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0.75rem;
+  background: #152432;
+  border-radius: 8px;
+  padding: 0.85rem;
+}
+
+.apparatus-spec-item {
+  font-size: 0.82rem;
+}
+
+.apparatus-spec-item strong {
+  color: #08B8E5;
+  display: block;
+  margin-bottom: 0.2rem;
+}
+
+.apparatus-spec-item span {
+  color: #CBD5E1;
+}
+
+/* Stoichiometry Volumetric Calculator (Modul 03) */
+.stoich-calc-box {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.stoich-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+}
+
+.stoich-input-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.stoich-input-group label {
+  font-size: 0.82rem;
+  color: #CBD5E1;
+  font-weight: 600;
+}
+
+.stoich-input-group input,
+.stoich-input-group select {
+  background: #07121B;
+  border: 1px solid #17445A;
+  border-radius: 8px;
+  padding: 0.65rem 0.85rem;
+  color: #F5F7FA;
+  font-size: 0.9rem;
+  outline: none;
+}
+
+.stoich-input-group input:focus,
+.stoich-input-group select:focus {
+  border-color: #08B8E5;
+  box-shadow: 0 0 8px rgba(8, 184, 229, 0.3);
+}
+
+.stoich-result-card {
+  background: linear-gradient(135deg, rgba(8, 184, 229, 0.12) 0%, rgba(17, 196, 176, 0.08) 100%);
+  border: 1px solid rgba(8, 184, 229, 0.4);
+  border-radius: 12px;
+  padding: 1.15rem;
+  text-align: center;
+}
+
+.stoich-result-val {
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: #08B8E5;
+  font-family: monospace;
+  margin: 0.35rem 0;
+}
+
+/* Indicator Spectrum Table */
+.indicator-spectrum-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+  margin-top: 1rem;
+}
+
+.indicator-spectrum-table th {
+  background: #152432;
+  color: #08B8E5;
+  font-weight: 700;
+  text-align: left;
+  padding: 0.75rem 1rem;
+  border: 1px solid #17445A;
+}
+
+.indicator-spectrum-table td {
+  padding: 0.75rem 1rem;
+  border: 1px solid #17445A;
+  color: #CBD5E1;
+}
+
+.indicator-spectrum-table tr:nth-child(even) td {
+  background: rgba(21, 36, 50, 0.4);
+}
+
+.color-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 600;
+}
+
+.color-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  display: inline-block;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+/* Titration Curve Simulation (Modul 03) */
+.titration-curve-interactive-box {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.curve-simulation-canvas {
+  background: #07121B;
+  border: 1px solid #17445A;
+  border-radius: 12px;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.titration-svg-canvas {
+  max-width: 100%;
+  height: auto;
+}
+
+.curve-legend-box {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  justify-content: center;
+  font-size: 0.78rem;
+  color: #94A3B8;
+  margin-top: 0.75rem;
+}
+
+/* Launch Lab Blue Button */
+.btn-launch-lab-blue {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.85rem 1.75rem;
+  background: linear-gradient(135deg, #08B8E5 0%, #0688AB 100%);
+  color: #FFFFFF;
+  border: none;
+  border-radius: 10px;
+  font-size: 1rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 0 20px rgba(8, 184, 229, 0.45);
+  transition: all 0.2s ease;
+  text-decoration: none;
+}
+
+.btn-launch-lab-blue:hover {
+  background: linear-gradient(135deg, #0ac8f8 0%, #079dc4 100%);
+  box-shadow: 0 0 30px rgba(8, 184, 229, 0.75);
+  transform: translateY(-2px);
+}
+
+/* Digital Titration Laboratory Apparatus Stage (VirtualLab03) */
+.titration-stage-nav-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.stage-nav-btn {
+  flex: 1;
+  min-width: 120px;
+  padding: 0.65rem 0.85rem;
+  background: #0D1B28;
+  border: 1px solid #17445A;
+  border-radius: 8px;
+  color: #94A3B8;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.stage-nav-btn:hover {
+  background: #152432;
+  color: #F5F7FA;
+}
+
+.stage-nav-btn.active {
+  background: rgba(8, 184, 229, 0.2);
+  border-color: #08B8E5;
+  color: #08B8E5;
+}
+
+.titration-apparatus-stage {
+  background: #07121B;
+  border: 1px solid #17445A;
+  border-radius: 16px;
+  padding: 1.5rem;
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 2rem;
+  align-items: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.digital-buret-unit {
+  width: 50px;
+  height: 240px;
+  border: 2px solid #08B8E5;
+  border-radius: 4px 4px 0 0;
+  background: rgba(8, 184, 229, 0.05);
+  position: relative;
+  margin: 0 auto;
+}
+
+.buret-liquid-column {
+  width: 100%;
+  background: linear-gradient(180deg, rgba(8, 184, 229, 0.3) 0%, rgba(8, 184, 229, 0.6) 100%);
+  position: absolute;
+  bottom: 0;
+  transition: height 0.3s ease;
+}
+
+.buret-stopcock {
+  width: 24px;
+  height: 12px;
+  background: #11C4B0;
+  border-radius: 3px;
+  position: absolute;
+  bottom: -14px;
+  left: 11px;
+}
+
+.digital-erlenmeyer-unit {
+  width: 140px;
+  height: 140px;
+  border-bottom: 3px solid #17445A;
+  border-left: 3px solid #17445A;
+  border-right: 3px solid #17445A;
+  border-radius: 0 0 35px 35px;
+  margin: 25px auto 0 auto;
+  position: relative;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.liquid-erlenmeyer-fill {
+  width: 100%;
+  position: absolute;
+  bottom: 0;
+  transition: all 0.4s ease;
+}
+
+.magnetic-stirrer-bar {
+  width: 28px;
+  height: 6px;
+  background: #FFFFFF;
+  border-radius: 3px;
+  position: absolute;
+  bottom: 8px;
+  left: calc(50% - 14px);
+  animation: spinStirrer 0.4s linear infinite;
+}
+
+@keyframes spinStirrer {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.titration-dashboard-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.control-buttons-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.control-drop-btn {
+  flex: 1;
+  min-width: 90px;
+  padding: 0.65rem 0.85rem;
+  background: #152432;
+  border: 1px solid #17445A;
+  border-radius: 8px;
+  color: #08B8E5;
+  font-weight: 700;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.control-drop-btn:hover:not(:disabled) {
+  background: rgba(8, 184, 229, 0.2);
+  border-color: #08B8E5;
+}
+
+.control-drop-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.reset-titration-btn {
+  padding: 0.65rem 1rem;
+  background: rgba(239, 68, 68, 0.15);
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  color: #F87171;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.reset-titration-btn:hover {
+  background: rgba(239, 68, 68, 0.3);
+}
+
+.titration-reading-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 0.75rem;
+  background: #0D1B28;
+  border: 1px solid #17445A;
+  border-radius: 10px;
+  padding: 0.85rem;
+}
+
+/* Virtual Lab Shared Elements */
+.virtual-lab-page {
+  padding: 1.5rem 0 3rem 0;
+}
+
+.lab-header-banner {
+  background: linear-gradient(135deg, #0D1B28 0%, #152432 100%);
+  border: 1px solid #17445A;
+  border-radius: 16px;
+  padding: 1.75rem;
+  margin-bottom: 1.5rem;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+}
+
+.lab-meta-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.75rem;
+}
+
+.lab-meta-card {
+  background: #0D1B28;
+  border: 1px solid #17445A;
+  border-radius: 12px;
+  padding: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.lab-meta-icon {
+  font-size: 1.75rem;
+}
+
+.lab-meta-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.lab-meta-label {
+  font-size: 0.75rem;
+  color: #94A3B8;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.lab-meta-val {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #08B8E5;
+}
+
+.lab-instructions-box {
+  background: #0D1B28;
+  border: 1px solid #17445A;
+  border-radius: 14px;
+  padding: 1.35rem;
+  margin-bottom: 1.75rem;
+}
+
+.lab-section-title {
+  color: #F5F7FA;
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin-bottom: 0.85rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.instructions-list {
+  padding-left: 1.25rem;
+  margin: 0;
+  color: #CBD5E1;
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.instructions-list li {
+  margin-bottom: 0.4rem;
+}
+
+.phet-iframe-container {
+  width: 100%;
+  height: 600px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid #17445A;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5);
+  margin-bottom: 2rem;
+  background: #000;
+}
+
+.phet-iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+}
+
+.observation-table-box {
+  background: #0D1B28;
+  border: 1px solid #17445A;
+  border-radius: 14px;
+  padding: 1.35rem;
+  margin-bottom: 2rem;
+}
+
+.lab-observation-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 1rem;
+  font-size: 0.86rem;
+}
+
+.lab-observation-table th {
+  background: #152432;
+  color: #08B8E5;
+  font-weight: 700;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid #17445A;
+  text-align: left;
+}
+
+.lab-observation-table td {
+  padding: 0.75rem 0.85rem;
+  border: 1px solid #17445A;
+  color: #CBD5E1;
+}
+
+.lab-observation-table input {
+  width: 100%;
+  background: #07121B;
+  border: 1px solid #17445A;
+  border-radius: 6px;
+  padding: 0.45rem 0.65rem;
+  color: #F5F7FA;
+  font-size: 0.85rem;
+  outline: none;
+}
+
+.lab-observation-table input:focus {
+  border-color: #08B8E5;
+}
+
+.analysis-questions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  margin-bottom: 2rem;
+}
+
+.analysis-q-card {
+  background: #0D1B28;
+  border: 1px solid #17445A;
+  border-radius: 12px;
+  padding: 1.25rem;
+}
+
+.analysis-q-card h4 {
+  font-size: 0.95rem;
+  color: #F5F7FA;
+  margin-bottom: 0.65rem;
+}
+
+.analysis-q-card textarea,
+.conclusion-textarea {
+  width: 100%;
+  background: #07121B;
+  border: 1px solid #17445A;
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  color: #F5F7FA;
+  font-family: inherit;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  resize: vertical;
+  min-height: 85px;
+  outline: none;
+}
+
+.analysis-q-card textarea:focus,
+.conclusion-textarea:focus {
+  border-color: #08B8E5;
+  box-shadow: 0 0 10px rgba(8, 184, 229, 0.25);
+}
+
+.conclusion-workspace-box {
+  background: #0D1B28;
+  border: 1px solid #17445A;
+  border-radius: 14px;
+  padding: 1.35rem;
+  margin-bottom: 2rem;
+}
+
+.lab-finish-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 1rem;
+}
+
+.btn-finish-lab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.85rem 1.85rem;
+  background: linear-gradient(135deg, #11C4B0 0%, #08B8E5 100%);
+  color: #07121B;
+  border: none;
+  border-radius: 10px;
+  font-size: 0.95rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 0 20px rgba(17, 196, 176, 0.45);
+  transition: all 0.2s ease;
+}
+
+.btn-finish-lab:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 30px rgba(17, 196, 176, 0.75);
+}
+
+/* Responsiveness down to 360px */
+@media (max-width: 860px) {
+  .molecule-display-stage {
+    grid-template-columns: 1fr;
+  }
+  .conductivity-card {
+    grid-template-columns: 1fr;
+    text-align: center;
+  }
+  .lamp-circuit-stage {
+    margin-bottom: 1rem;
+  }
+  .titration-apparatus-stage {
+    grid-template-columns: 1fr;
+  }
+  .phet-iframe-container {
+    height: 480px;
+  }
+}
+
+@media (max-width: 520px) {
+  .phet-iframe-container {
+    height: 380px;
+  }
+  .target-chip {
+    flex: 1 1 100%;
+    min-width: 100%;
+  }
+  .apparatus-selector-grid {
+    grid-template-columns: repeat(2, 1fr);
   }
 }

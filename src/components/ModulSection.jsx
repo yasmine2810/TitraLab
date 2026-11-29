@@ -11,6 +11,22 @@ export default function ModulSection({ completedModules = [], onModuleCompleted,
   const [selectedModul, setSelectedModul] = useState(null);
 
   const handleOpenModul = (modul) => {
+    if (modul.id === 2) {
+      if (onNavigate) {
+        onNavigate('modul-2');
+      } else {
+        window.location.hash = '#modul-2';
+      }
+      return;
+    }
+    if (modul.id === 3) {
+      if (onNavigate) {
+        onNavigate('modul-3');
+      } else {
+        window.location.hash = '#modul-3';
+      }
+      return;
+    }
     setSelectedModul(modul);
   };
 
@@ -19,12 +35,28 @@ export default function ModulSection({ completedModules = [], onModuleCompleted,
   };
 
   const handleMulaiSimulasi = (modul) => {
+    setSelectedModul(null);
     if (modul.id === 1) {
-      setSelectedModul(null);
       if (onNavigate) {
         onNavigate('virtual-lab-1');
       } else {
         window.location.hash = '#virtual-lab-1';
+      }
+      return;
+    }
+    if (modul.id === 2) {
+      if (onNavigate) {
+        onNavigate('virtual-lab-2');
+      } else {
+        window.location.hash = '#virtual-lab-2';
+      }
+      return;
+    }
+    if (modul.id === 3) {
+      if (onNavigate) {
+        onNavigate('virtual-lab-3');
+      } else {
+        window.location.hash = '#virtual-lab-3';
       }
       return;
     }
@@ -33,7 +65,6 @@ export default function ModulSection({ completedModules = [], onModuleCompleted,
       onModuleCompleted(updated);
     }
     alert(`Memulai ${modul.nomor}: ${modul.judul}\nSimulasi PhET (${modul.simulasiPhet}) siap dipelajari!`);
-    setSelectedModul(null);
   };
 
   return (
@@ -255,6 +286,50 @@ export default function ModulSection({ completedModules = [], onModuleCompleted,
                   }}
                 >
                   <span aria-hidden="true">📖</span> Mulai Belajar Materi Modul 01 →
+                </button>
+              )}
+              {selectedModul.id === 2 && (
+                <button 
+                  type="button" 
+                  className="btn btn-hero-primary modul-btn-start-reading"
+                  style={{
+                    background: 'linear-gradient(135deg, #08B8E5 0%, #11C4B0 100%)',
+                    color: '#07121B',
+                    fontWeight: 700,
+                    boxShadow: '0 0 16px rgba(8, 184, 229, 0.4)'
+                  }}
+                  onClick={() => {
+                    handleCloseModul();
+                    if (onNavigate) {
+                      onNavigate('modul-2');
+                    } else {
+                      window.location.hash = '#modul-2';
+                    }
+                  }}
+                >
+                  <span aria-hidden="true">📖</span> Mulai Belajar Materi Modul 02 →
+                </button>
+              )}
+              {selectedModul.id === 3 && (
+                <button 
+                  type="button" 
+                  className="btn btn-hero-primary modul-btn-start-reading"
+                  style={{
+                    background: 'linear-gradient(135deg, #08B8E5 0%, #11C4B0 100%)',
+                    color: '#07121B',
+                    fontWeight: 700,
+                    boxShadow: '0 0 16px rgba(8, 184, 229, 0.4)'
+                  }}
+                  onClick={() => {
+                    handleCloseModul();
+                    if (onNavigate) {
+                      onNavigate('modul-3');
+                    } else {
+                      window.location.hash = '#modul-3';
+                    }
+                  }}
+                >
+                  <span aria-hidden="true">📖</span> Mulai Belajar Materi Modul 03 →
                 </button>
               )}
               <button 

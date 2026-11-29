@@ -31,7 +31,6 @@ export default function Modul01({ onNavigate, completedModules = [], onModuleCom
     'materi-3': false,
     'materi-4': false,
     'materi-5': false,
-    'virtual-lab': false,
     'evaluasi': false
   });
 
@@ -60,15 +59,6 @@ export default function Modul01({ onNavigate, completedModules = [], onModuleCom
   const [refleksiText, setRefleksiText] = useState('');
   const [refleksiSaved, setRefleksiSaved] = useState(false);
 
-  // State Aktivitas 6: Tabel Pengamatan Virtual Lab PhET
-  const [labObservations, setLabObservations] = useState({
-    airJeruk: { ph: '2.20', sifat: 'Asam Kuat / Sedang' },
-    sabun: { ph: '10.00', sifat: 'Basa' },
-    kopi: { ph: '5.00', sifat: 'Asam Lemah' },
-    darah: { ph: '7.40', sifat: 'Sedikit Basa (Penyangga)' },
-    akuades: { ph: '7.00', sifat: 'Netral' }
-  });
-
   // State Aktivitas 7: Evaluasi 10 Soal Kuis
   const [currentQuizIdx, setCurrentQuizIdx] = useState(0);
   const [userQuizAnswers, setUserQuizAnswers] = useState({});
@@ -79,7 +69,7 @@ export default function Modul01({ onNavigate, completedModules = [], onModuleCom
   const [searchGlosarium, setSearchGlosarium] = useState('');
 
   // Hitung persentase progres membaca materi
-  const totalTrackedSections = 7;
+  const totalTrackedSections = 6;
   const completedCount = Object.values(completedSections).filter(Boolean).length;
   const progressPercentage = Math.round((completedCount / totalTrackedSections) * 100);
 
@@ -91,7 +81,6 @@ export default function Modul01({ onNavigate, completedModules = [], onModuleCom
       'materi-3',
       'materi-4',
       'materi-5',
-      'virtual-lab',
       'evaluasi'
     ];
 
@@ -391,20 +380,19 @@ export default function Modul01({ onNavigate, completedModules = [], onModuleCom
       <div className="container modul01-layout-grid">
         {/* Kolom Kiri: Sticky Table of Contents (Daftar Isi Materi) */}
         <aside className="modul01-sidebar-toc" aria-label="Daftar Isi Modul 01">
-          <div className="toc-sticky-container">
+          <div className="toc-card">
             <div className="toc-header">
-              <span className="toc-icon" aria-hidden="true">📖</span>
+              <span className="toc-header-icon" aria-hidden="true">📖</span>
               <h2 className="toc-title">Daftar Isi Materi</h2>
             </div>
 
-            <nav className="toc-nav-list" aria-label="Navigasi Section Materi">
+            <nav className="toc-list" aria-label="Navigasi Section Materi">
               {[
                 { id: 'materi-1', num: '01', title: 'Mengenal Asam & Basa' },
                 { id: 'materi-2', num: '02', title: 'Teori Asam Basa' },
                 { id: 'materi-3', num: '03', title: 'Indikator Asam Basa' },
                 { id: 'materi-4', num: '04', title: 'Derajat Keasaman (pH)' },
                 { id: 'materi-5', num: '05', title: 'Penerapan Kehidupan' },
-                { id: 'virtual-lab', num: '🔬', title: 'Virtual Laboratory PhET' },
                 { id: 'evaluasi', num: '📝', title: 'Evaluasi Pembelajaran' },
                 { id: 'glosarium', num: '📚', title: 'Glosarium & Referensi' }
               ].map((item) => {
@@ -414,22 +402,28 @@ export default function Modul01({ onNavigate, completedModules = [], onModuleCom
                   <button
                     key={item.id}
                     type="button"
-                    className={`toc-item-btn ${isCurrent ? 'active' : ''} ${isDone ? 'done' : ''}`}
+                    className={`toc-link ${isCurrent ? 'active' : ''} ${isDone ? 'is-done' : ''}`}
                     onClick={() => scrollToSection(item.id)}
                   >
                     <span className="toc-status-icon" aria-hidden="true">
                       {isDone ? '✓' : item.num}
                     </span>
-                    <span className="toc-item-text">{item.title}</span>
-                    {isCurrent && <span className="toc-active-dot"></span>}
+                    <span className="toc-label">{item.title}</span>
                   </button>
                 );
               })}
             </nav>
 
-            <div className="toc-footer-card">
-              <span className="lab-cue-icon">💡</span>
-              <p>Pelajari 5 bagian materi sebelum mengerjakan simulasi PhET dan evaluasi kuis akhir.</p>
+            <div className="toc-shortcut-box">
+              <span className="toc-shortcut-title">Ruang Praktikum</span>
+              <p className="toc-shortcut-desc">Eksperimen simulasi PhET dipisahkan di Lab Virtual mandiri.</p>
+              <button
+                type="button"
+                className="btn-toc-jump-lab"
+                onClick={() => onNavigate && onNavigate('virtual-lab-1')}
+              >
+                🔬 Jalankan Lab Virtual →
+              </button>
             </div>
           </div>
         </aside>
@@ -1405,108 +1399,33 @@ export default function Modul01({ onNavigate, completedModules = [], onModuleCom
           </section>
 
           {/* ==================================================================
-              BAGIAN 06: VIRTUAL LABORATORY (PhET)
+              JEMBATAN PRAKTIKUM: JALANKAN SIMULASI LAB VIRTUAL
               ================================================================== */}
-          <section id="virtual-lab" className="modul01-section-card" aria-labelledby="heading-virtual-lab">
+          <section id="lab-portal" className="modul01-section-card lab-portal-card" aria-labelledby="heading-lab-portal">
             <div className="section-header-pill">
-              <span className="sec-num-badge">VIRTUAL LAB</span>
-              <span className="sec-category">Simulasi Interaktif PhET</span>
+              <span className="sec-num-badge">LABORATORIUM VIRTUAL</span>
+              <span className="sec-category">Simulasi Mandiri PhET</span>
             </div>
 
-            <h2 id="heading-virtual-lab" className="sec-main-title">
-              Eksperimen Asam Basa melalui Simulasi PhET
-            </h2>
-
-            <div className="content-block">
-              <h3 className="block-title">pH Scale: Basics (University of Colorado Boulder)</h3>
-              <p>
-                Praktikum virtual resmi dari PhET Interactive Simulations untuk mengamati konsentrasi ion H₃O⁺ dan OH⁻ secara makroskopis dan mikroskopis pada berbagai sampel zat cair:
-              </p>
-
-              <div className="lab-guidelines-card">
-                <strong>📋 Panduan Langkah Praktikum Virtual:</strong>
-                <ol>
-                  <li>Pilih sampel zat cair dari keran atas (misal: Air Baterai, Kopi, Darah, Sabun, Air Murni).</li>
-                  <li>Tarik probe sensor pH ke dalam larutan untuk membaca nilai pH secara akurat.</li>
-                  <li>Perhatikan perubahan warna larutan dan indikator visual rasio ion H₃O⁺ vs OH⁻.</li>
-                  <li>Uji penambahan air melalui kran air untuk mengamati efek pengenceran terhadap pH larutan asam dan basa.</li>
-                  <li>Catat hasil pengamatan Anda ke dalam tabel digital di bawah simulasi.</li>
-                </ol>
+            <div className="lab-portal-content">
+              <div className="lab-portal-icon-large" aria-hidden="true">
+                🔬
               </div>
-
-              {/* Area Embed Simulasi PhET */}
-              <div className="phet-embed-wrapper">
-                <div className="phet-frame-container">
-                  <iframe
-                    src="https://phet.colorado.edu/sims/html/ph-scale-basics/latest/ph-scale-basics_all.html"
-                    title="PhET pH Scale: Basics Interactive Simulation"
-                    className="phet-iframe"
-                    allowFullScreen
-                    loading="lazy"
-                  ></iframe>
-                </div>
-
-                <div className="phet-external-bar">
-                  <div className="phet-attribution">
-                    <span>Simulasi oleh <strong>PhET Interactive Simulations</strong>, University of Colorado Boulder. Lisensi CC-BY.</span>
-                  </div>
-                  <a
-                    href="https://phet.colorado.edu/en/simulations/ph-scale-basics"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="btn btn-hero-secondary btn-sm"
+              <div className="lab-portal-text">
+                <h2 id="heading-lab-portal" className="sec-main-title">
+                  Laboratorium Virtual Asam Basa
+                </h2>
+                <p className="lab-portal-description">
+                  Bagian eksperimen simulasi PhET (<strong>pH Scale: Basics</strong>) telah dipisahkan ke ruang <strong>Laboratorium Virtual</strong>. Di ruang lab virtual, peserta didik dapat mengimplementasikan pengujian pH larutan riil, melakukan pengenceran air, mengamati perubahan konsentrasi ion [H⁺] dan [OH⁻], serta mengerjakan uji pemahaman hasil eksperimen.
+                </p>
+                <div className="lab-portal-action-row">
+                  <button
+                    type="button"
+                    className="btn btn-hero-primary btn-open-virtual-lab"
+                    onClick={() => onNavigate && onNavigate('virtual-lab-1')}
                   >
-                    Buka di Situs Resmi PhET ↗
-                  </a>
-                </div>
-              </div>
-
-              {/* Tabel Pengamatan Digital Praktikum */}
-              <div className="lab-observation-table-box mt-4">
-                <h4 className="table-box-title">Tabel Hasil Pengamatan Praktikum Virtual Siswa:</h4>
-                <div className="table-responsive">
-                  <table className="modul-table">
-                    <thead>
-                      <tr>
-                        <th>Sampel Larutan</th>
-                        <th>Nilai pH Terbaca</th>
-                        <th>Sifat Larutan</th>
-                        <th>Status [H⁺] vs [OH⁻]</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <td>Air Baterai / Aki</td>
-                        <td>1,00</td>
-                        <td><span className="text-asam">Asam Sangat Kuat</span></td>
-                        <td>[H⁺] ≫ [OH⁻]</td>
-                      </tr>
-                      <tr>
-                        <td>Jus Tomat</td>
-                        <td>4,00</td>
-                        <td><span className="text-asam">Asam Lemah</span></td>
-                        <td>[H⁺] &gt; [OH⁻]</td>
-                      </tr>
-                      <tr>
-                        <td>Air Murni (Akuades)</td>
-                        <td>7,00</td>
-                        <td><span className="text-netral">Netral</span></td>
-                        <td>[H⁺] = [OH⁻] = 10⁻⁷ M</td>
-                      </tr>
-                      <tr>
-                        <td>Darah Manusia</td>
-                        <td>7,40</td>
-                        <td><span className="text-basa">Sedikit Basa</span></td>
-                        <td>[OH⁻] &gt; [H⁺]</td>
-                      </tr>
-                      <tr>
-                        <td>Sabun Mandi</td>
-                        <td>10,00</td>
-                        <td><span className="text-basa">Basa</span></td>
-                        <td>[OH⁻] ≫ [H⁺]</td>
-                      </tr>
-                    </tbody>
-                  </table>
+                    <span aria-hidden="true">🚀</span> Jalankan Simulasi Lab Virtual →
+                  </button>
                 </div>
               </div>
             </div>

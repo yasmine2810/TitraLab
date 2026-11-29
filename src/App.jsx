@@ -5,7 +5,11 @@ import LoginPage from './pages/LoginPage';
 import Beranda from './pages/Beranda';
 import Modul from './pages/Modul';
 import Modul01 from './pages/Modul01';
+import Modul02 from './pages/Modul02';
+import Modul03 from './pages/Modul03';
 import VirtualLab01 from './pages/VirtualLab01';
+import VirtualLab02 from './pages/VirtualLab02';
+import VirtualLab03 from './pages/VirtualLab03';
 import Kalkulator from './pages/Kalkulator';
 import Kuis from './pages/Kuis';
 import UserProfile from './pages/UserProfile';
@@ -57,6 +61,10 @@ export default function App() {
     const hash = window.location.hash.toLowerCase();
     if (hash === '#virtual-lab-1' || hash === '#virtual-lab-01' || hash === '#lab-1' || hash === '#lab-modul-1') return 'virtual-lab-1';
     if (hash === '#modul-1' || hash === '#modul1' || hash === '#modul-01') return 'modul-1';
+    if (hash === '#virtual-lab-2' || hash === '#virtual-lab-02' || hash === '#lab-2' || hash === '#lab-modul-2') return 'virtual-lab-2';
+    if (hash === '#modul-2' || hash === '#modul2' || hash === '#modul-02') return 'modul-2';
+    if (hash === '#virtual-lab-3' || hash === '#virtual-lab-03' || hash === '#lab-3' || hash === '#lab-modul-3') return 'virtual-lab-3';
+    if (hash === '#modul-3' || hash === '#modul3' || hash === '#modul-03') return 'modul-3';
     if (hash === '#modul') return 'modul';
     if (hash === '#kalkulator' || hash === '#kalkulator-ph') return 'kalkulator';
     if (hash === '#kuis') return 'kuis';
@@ -247,6 +255,38 @@ export default function App() {
 
           {currentPage === 'virtual-lab-1' && (
             <VirtualLab01 
+              onNavigate={navigate}
+              completedModules={completedModules}
+              onModuleCompleted={(updated) => setCompletedModules(updated)}
+            />
+          )}
+
+          {currentPage === 'modul-2' && (
+            <Modul02 
+              onNavigate={navigate}
+              completedModules={completedModules}
+              onModuleCompleted={(updated) => setCompletedModules(updated)}
+            />
+          )}
+
+          {currentPage === 'virtual-lab-2' && (
+            <VirtualLab02 
+              onNavigate={navigate}
+              completedModules={completedModules}
+              onModuleCompleted={(updated) => setCompletedModules(updated)}
+            />
+          )}
+
+          {currentPage === 'modul-3' && (
+            <Modul03 
+              onNavigate={navigate}
+              completedModules={completedModules}
+              onModuleCompleted={(updated) => setCompletedModules(updated)}
+            />
+          )}
+
+          {currentPage === 'virtual-lab-3' && (
+            <VirtualLab03 
               onNavigate={navigate}
               completedModules={completedModules}
               onModuleCompleted={(updated) => setCompletedModules(updated)}

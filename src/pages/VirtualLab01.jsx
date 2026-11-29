@@ -788,7 +788,7 @@ export default function VirtualLab01({ onNavigate, completedModules = [], onModu
                 <strong>Rentang Skala pH:</strong> Pada suhu 25 °C, skala pH berkisar dari 0 hingga 14, di mana nilai pH &lt; 7 menunjukkan sifat asam, pH = 7 bersifat netral, dan pH &gt; 7 bersifat basa.
               </li>
               <li>
-                <strong>Korelasi Ion Hidrogen:</strong> Nilai pH berbanding terbalik secara logaritmik dengan konsentrasi ion hidrogen $[\text{H}^+]$. Peningkatan konsentrasi $[\text{H}^+]$ menurunkan nilai pH larutan.
+                <strong>Korelasi Ion Hidrogen:</strong> Nilai pH berbanding terbalik secara logaritmik dengan konsentrasi ion hidrogen [H⁺]. Peningkatan konsentrasi [H⁺] menurunkan nilai pH larutan.
               </li>
               <li>
                 <strong>Efek Pengenceran:</strong> Penambahan air netral (pH 7,0) ke dalam larutan asam akan menaikkan pH menuju 7, sedangkan pada larutan basa akan menurunkan pH mendekati 7.

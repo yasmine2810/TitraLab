@@ -76,6 +76,10 @@ export default function Sidebar({
     { label: 'Modul Pembelajaran', page: 'modul', icon: '📚', desc: 'Tiga modul kimia asam basa & simulasi PhET' },
     { label: 'Modul 01: Asam Basa & Indikator', page: 'modul-1', icon: '🧪', desc: 'Materi lengkap, pH explorer, lab warna & kuis' },
     { label: 'Lab Virtual Modul 01: pH Scale Basics', page: 'virtual-lab-1', icon: '🔬', desc: 'Simulasi interaktif PhET & uji pemahaman' },
+    { label: 'Modul 02: Kekuatan Asam Basa & pH', page: 'modul-2', icon: '⚡', desc: 'Materi kesetimbangan ion, Ka/Kb, partikel & kuis' },
+    { label: 'Lab Virtual Modul 02: Acid-Base Solutions', page: 'virtual-lab-2', icon: '🧪', desc: 'Simulasi PhET Acid-Base Solutions & uji pemahaman' },
+    { label: 'Modul 03: Titrasi Asam Basa', page: 'modul-3', icon: '🎯', desc: 'Materi stoikiometri titrasi, kurva pH, alat lab & kuis' },
+    { label: 'Lab Virtual Modul 03: Titrasi Laboratorium', page: 'virtual-lab-3', icon: '💧', desc: 'Simulasi digital titrasi buret, erlenmeyer, kurva real-time' },
     { label: 'Kalkulator pH Virtual', page: 'kalkulator', icon: '🔢', desc: 'Hitung pH asam kuat, lemah, basa' },
     { label: 'Kuis Pemahaman Mandiri', page: 'kuis', icon: '📝', desc: 'Latihan 5 butir soal evaluasi interaktif' },
     { label: 'Pengaturan Aplikasi', page: 'pengaturan', icon: '⚙️', desc: 'Tema gelap/terang & reset progres' },
@@ -250,7 +254,7 @@ export default function Sidebar({
               <li>
                 <a
                   href="#modul"
-                  className={`sidebar-nav-item ${activePage === 'modul' || activePage === 'modul-1' || activePage === 'virtual-lab-1' ? 'active' : ''}`}
+                  className={`sidebar-nav-item ${['modul', 'modul-1', 'modul-2', 'modul-3', 'virtual-lab-1', 'virtual-lab-2', 'virtual-lab-3'].includes(activePage) ? 'active' : ''}`}
                   onClick={(e) => handleLinkClick('modul', e)}
                   title="Modul Pembelajaran Kimia"
                 >

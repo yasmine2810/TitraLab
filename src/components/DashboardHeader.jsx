@@ -39,7 +39,7 @@ export default function DashboardHeader({
   // Basis data materi & fitur TitraLab dengan kata kunci lengkap untuk memudahkan siswa
   const daftarFitur = [
     {
-      id: 'modul',
+      id: 'modul-1',
       title: 'Modul 1: Konsep Asam Basa & Indikator',
       desc: 'Teori Arrhenius, Brønsted-Lowry, Lewis, kertas lakmus & indikator asam basa',
       category: 'Materi',
@@ -51,7 +51,7 @@ export default function DashboardHeader({
       ]
     },
     {
-      id: 'modul',
+      id: 'modul-2',
       title: 'Modul 2: Kekuatan Asam Basa & Derajat Ionisasi (α)',
       desc: 'Perbedaan asam kuat vs lemah, tetapan ionisasi Ka/Kb, dan konsentrasi ion [H⁺] & [OH⁻]',
       category: 'Materi',
@@ -63,7 +63,7 @@ export default function DashboardHeader({
       ]
     },
     {
-      id: 'modul',
+      id: 'modul-3',
       title: 'Modul 3: Titrasi Volumetri PhET',
       desc: 'Simulasi praktikum titrasi asam-basa virtual, buret, titik ekivalen, & kurva netralisasi',
       category: 'Praktikum Virtual',
