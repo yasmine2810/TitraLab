@@ -19,11 +19,12 @@ import { saveQuizResultToFirestore, saveObservationToFirestore, getObservationFr
 const STORAGE_KEY_VLAB03 = 'titralab_vlab03_state';
 
 const defaultPengamatanModul03 = [
-  { id: 'va', label: 'Volume Larutan Analit HCl (Va)', nilai: '25,00 mL', status: 'Tepat' },
-  { id: 'mb', label: 'Konsentrasi Titran NaOH Standar (Mb)', nilai: '0,10 M', status: 'Tepat' },
-  { id: 'vb', label: 'Volume NaOH Saat Titik Akhir / Ekuivalen (Vb)', nilai: '20,00 mL', status: 'Tepat' },
-  { id: 'indikator', label: 'Perubahan Warna Indikator PP', nilai: 'Tidak Berwarna → Merah Muda Seulas', status: 'Tepat' },
-  { id: 'ph_ekiv', label: 'Nilai pH pada Titik Ekuivalen', nilai: '7,00 (Netral)', status: 'Tepat' }
+  { id: 'va', label: 'Volume Larutan Analit HCl (Va)', nilai: '25,00 mL', status: 'Kondisi Awal' },
+  { id: 'mb', label: 'Konsentrasi Titran Standar NaOH (Mb)', nilai: '0,10 M', status: 'Kondisi Awal' },
+  { id: 'vAwal', label: 'Pembacaan Skala Awal Buret', nilai: '0,00 mL', status: 'Kondisi Awal' },
+  { id: 'vb', label: 'Volume NaOH Saat Titik Akhir / Ekuivalen (Vb)', nilai: '', status: '' },
+  { id: 'ph_ekiv', label: 'Nilai pH pada Titik Ekuivalen', nilai: '', status: '' },
+  { id: 'indikator', label: 'Perubahan Warna Indikator PP', nilai: '', status: '' }
 ];
 
 export default function VirtualLab03({ 
@@ -316,6 +317,46 @@ export default function VirtualLab03({
     setIsHitunganBenar(null);
   };
 
+  // Helper & Handler Pengamatan Mandiri Siswa
+  const getPengamatanVal = (id) => {
+    const item = dataPengamatan.find((d) => d.id === id);
+    return item ? item.nilai : '';
+  };
+
+  const handleUbahPengamatan = (id, nilaiBaru) => {
+    setDataPengamatan((prev) => {
+      const updated = prev.map((item) => {
+        if (item.id === id) {
+          return { ...item, nilai: nilaiBaru, status: nilaiBaru ? 'Diisi Siswa' : '' };
+        }
+        return item;
+      });
+      try {
+        const saved = localStorage.getItem(storageKeyVlab03);
+        const parsed = saved ? JSON.parse(saved) : {};
+        parsed.dataPengamatan = updated;
+        localStorage.setItem(storageKeyVlab03, JSON.stringify(parsed));
+      } catch (e) {
+        console.warn('Gagal autosave pengamatan vlab03:', e);
+      }
+      return updated;
+    });
+  };
+
+  const handleResetPengamatan = () => {
+    if (window.confirm('Apakah Anda yakin ingin mengosongkan kembali seluruh isian tabel pengamatan agar dapat diisi ulang dari awal?')) {
+      setDataPengamatan(defaultPengamatanModul03);
+      try {
+        const saved = localStorage.getItem(storageKeyVlab03);
+        const parsed = saved ? JSON.parse(saved) : {};
+        parsed.dataPengamatan = defaultPengamatanModul03;
+        localStorage.setItem(storageKeyVlab03, JSON.stringify(parsed));
+      } catch (e) {
+        console.warn('Gagal reset pengamatan vlab03:', e);
+      }
+    }
+  };
+
   // Verifikasi Perhitungan Siswa
   const handleVerifikasiHitungan = () => {
     const val = parseFloat(inputMaUser.replace(',', '.'));
@@ -339,6 +380,16 @@ export default function VirtualLab03({
 
   // Handler pengiriman lembar pengamatan simulasi (Syarat Wajib Akses Kuis Modul 03)
   const handleKirimHasilPengamatan = async () => {
+    const vbVal = getPengamatanVal('vb');
+    const indVal = getPengamatanVal('indikator');
+    if (!vbVal || !vbVal.trim() || !indVal || !indVal.trim()) {
+      setObservationSubmitStatus({
+        success: false,
+        message: 'Tabel pengamatan belum lengkap! Silakan isi Volume NaOH saat titik akhir dan perubahan warna indikator pada Tahap 3 terlebih dahulu.'
+      });
+      return;
+    }
+
     setIsSubmittingObservation(true);
     setObservationSubmitStatus({
       success: null,
@@ -1046,32 +1097,107 @@ export default function VirtualLab03({
                       <span>💾</span>
                       <span>Tersimpan di Peramban</span>
                     </div>
+                    <button
+                      type="button"
+                      onClick={handleResetPengamatan}
+                      style={{
+                        background: 'rgba(239, 68, 68, 0.15)',
+                        border: '1px solid rgba(239, 68, 68, 0.4)',
+                        color: '#fca5a5',
+                        borderRadius: '6px',
+                        padding: '4px 10px',
+                        fontSize: '0.8rem',
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        transition: 'all 0.2s ease'
+                      }}
+                      title="Kosongkan seluruh isian tabel pengamatan"
+                    >
+                      🔄 Kosongkan Tabel
+                    </button>
                   </div>
                 </div>
                 <div className="data-table-simple">
-                  <div className="data-row">
+                  <div className="data-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 0', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
                     <span className="label">Volume Larutan Analit HCl (Va):</span>
-                    <strong className="value">25,00 mL</strong>
+                    <strong className="value" style={{ color: '#94a3b8' }}>25,00 mL <small style={{ color: '#64748b' }}>(Kondisi Awal)</small></strong>
                   </div>
-                  <div className="data-row">
+                  <div className="data-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 0', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
                     <span className="label">Konsentrasi Titran Standar NaOH (Mb):</span>
-                    <strong className="value">0,10 M</strong>
+                    <strong className="value" style={{ color: '#94a3b8' }}>0,10 M <small style={{ color: '#64748b' }}>(Kondisi Awal)</small></strong>
                   </div>
-                  <div className="data-row">
+                  <div className="data-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 0', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
                     <span className="label">Pembacaan Skala Awal Buret:</span>
-                    <strong className="value">0,00 mL</strong>
+                    <strong className="value" style={{ color: '#94a3b8' }}>0,00 mL <small style={{ color: '#64748b' }}>(Kondisi Awal)</small></strong>
                   </div>
-                  <div className="data-row">
-                    <span className="label">Volume NaOH Saat Titik Akhir (Vb):</span>
-                    <strong className="value text-cyan">20,00 mL</strong>
+                  <div className="data-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 0', borderBottom: '1px solid rgba(255,255,255,0.08)', flexWrap: 'wrap', gap: '8px' }}>
+                    <span className="label" style={{ fontWeight: 600 }}>Volume NaOH Saat Titik Akhir (Vb):</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <input
+                        type="text"
+                        placeholder="Contoh: 20,00 mL"
+                        value={getPengamatanVal('vb')}
+                        onChange={(e) => handleUbahPengamatan('vb', e.target.value)}
+                        style={{
+                          background: 'rgba(15, 23, 42, 0.9)',
+                          border: '1px solid rgba(56, 189, 248, 0.45)',
+                          borderRadius: '6px',
+                          color: '#38bdf8',
+                          padding: '6px 12px',
+                          fontWeight: 700,
+                          fontSize: '0.95rem',
+                          width: '180px',
+                          textAlign: 'center'
+                        }}
+                      />
+                    </div>
                   </div>
-                  <div className="data-row">
-                    <span className="label">Nilai pH Titik Ekuivalen:</span>
-                    <strong className="value text-green">7,00 (Netral)</strong>
+                  <div className="data-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 0', borderBottom: '1px solid rgba(255,255,255,0.08)', flexWrap: 'wrap', gap: '8px' }}>
+                    <span className="label" style={{ fontWeight: 600 }}>Nilai pH Titik Ekuivalen:</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <input
+                        type="text"
+                        placeholder="Contoh: 7,00"
+                        value={getPengamatanVal('ph_ekiv')}
+                        onChange={(e) => handleUbahPengamatan('ph_ekiv', e.target.value)}
+                        style={{
+                          background: 'rgba(15, 23, 42, 0.9)',
+                          border: '1px solid rgba(34, 197, 94, 0.45)',
+                          borderRadius: '6px',
+                          color: '#4ade80',
+                          padding: '6px 12px',
+                          fontWeight: 700,
+                          fontSize: '0.95rem',
+                          width: '180px',
+                          textAlign: 'center'
+                        }}
+                      />
+                    </div>
                   </div>
-                  <div className="data-row">
-                    <span className="label">Perubahan Warna Indikator PP:</span>
-                    <strong className="value text-pink">Tidak Berwarna → Merah Muda Seulas</strong>
+                  <div className="data-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 0', flexWrap: 'wrap', gap: '8px' }}>
+                    <span className="label" style={{ fontWeight: 600 }}>Perubahan Warna Indikator PP:</span>
+                    <select
+                      value={getPengamatanVal('indikator')}
+                      onChange={(e) => handleUbahPengamatan('indikator', e.target.value)}
+                      style={{
+                        background: 'rgba(15, 23, 42, 0.95)',
+                        border: '1px solid rgba(244, 63, 94, 0.5)',
+                        borderRadius: '6px',
+                        color: getPengamatanVal('indikator') ? '#fb7185' : '#94a3b8',
+                        padding: '7px 12px',
+                        fontWeight: 600,
+                        fontSize: '0.9rem',
+                        minWidth: '240px'
+                      }}
+                    >
+                      <option value="">-- Pilih Hasil Pengamatan --</option>
+                      <option value="Tidak Berwarna → Merah Muda Seulas">Tidak Berwarna → Merah Muda Seulas</option>
+                      <option value="Merah Muda → Tidak Berwarna">Merah Muda → Tidak Berwarna</option>
+                      <option value="Kuning → Biru">Kuning → Biru</option>
+                      <option value="Tidak Berwarna → Merah Pekat">Tidak Berwarna → Merah Pekat</option>
+                    </select>
                   </div>
                 </div>
 
@@ -1149,7 +1275,7 @@ export default function VirtualLab03({
                 </p>
                 <ul>
                   <li>Va = 25,00 mL; a = 1 (valensi asam HCl)</li>
-                  <li>Mb = 0,10 M; Vb = 20,00 mL; b = 1 (valensi basa NaOH)</li>
+                  <li>Mb = 0,10 M; Vb = {getPengamatanVal('vb') || '20,00 mL (dari hasil titrasi Anda di Tahap 3)'}; b = 1 (valensi basa NaOH)</li>
                 </ul>
 
                 <div className="calc-input-row mt-3">

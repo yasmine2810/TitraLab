@@ -140,7 +140,7 @@ export default function App() {
         if (showNotice) {
           setStageNotification(check.message);
         }
-        return check.redirectPage || 'modul-1';
+        return check.redirectPage || `modul-${stageInfo.moduleId}`;
       }
     }
 
@@ -235,18 +235,34 @@ export default function App() {
       return;
     }
 
-    // Validasi otorisasi alur pembelajaran bertahap
+    // Validasi otorisasi alur pembelajaran bertahap di dalam modul
     const stageInfo = getStageInfoFromPageId(pageId);
     if (stageInfo) {
       const currentProgress = sequentialProgressRef.current || sequentialProgress;
       const check = canAccessStage(currentProgress, stageInfo.moduleId, stageInfo.stage, userTeacher);
       if (!check.allowed) {
         setStageNotification(check.message);
-        const fallback = check.redirectPage || 'modul-1';
+        const fallback = check.redirectPage || `modul-${stageInfo.moduleId}`;
         setCurrentPage(fallback);
         window.location.hash = `#${fallback}`;
         window.scrollTo({ top: 0, behavior: 'smooth' });
         return;
+      }
+
+      // Catat tahapan terakhir aktif siswa untuk resume saat kembali login
+      const userId = activeUser?.uid || activeUser?.email;
+      if (userId) {
+        setSequentialProgress((prev) => {
+          const updated = {
+            ...prev,
+            lastActiveStage: pageId,
+            lastActiveModule: stageInfo.moduleId,
+            updatedAt: new Date().toISOString()
+          };
+          sequentialProgressRef.current = updated;
+          saveLocalSequentialProgress(userId, updated);
+          return updated;
+        });
       }
     }
 
@@ -280,7 +296,8 @@ export default function App() {
         ...prev,
         stages: updatedStages,
         completedModules: updatedCompleted,
-        lastActiveStage: getLastActiveStage({ ...prev, stages: updatedStages, completedModules: updatedCompleted }),
+        lastActiveStage: getLastActiveStage({ ...prev, stages: updatedStages, completedModules: updatedCompleted }, modNum),
+        lastActiveModule: modNum,
         updatedAt: new Date().toISOString()
       };
 

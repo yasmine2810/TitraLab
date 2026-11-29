@@ -148,59 +148,67 @@ export function getLocalModuleActivities(userId, moduleId) {
 
 /**
  * Memeriksa apakah modul tertentu sudah terbuka (unlocked)
- * - Modul 1: selalu terbuka
- * - Modul 2: terbuka jika Modul 1 sudah tuntas (Materi, Simulasi, dan Kuis selesai)
- * - Modul 3: terbuka jika Modul 2 sudah tuntas
- * - Guru resmi: selalu terbuka
+ * Aturan Alur Pembelajaran Mandiri:
+ * - Setiap modul (Modul 1, Modul 2, dan Modul 3) SELALU TERBUKA secara mandiri.
+ * - Siswa bebas memilih modul yang ingin dipelajari tanpa harus menyelesaikan modul lain terlebih dahulu.
+ * - Penguncian HANYA berlaku pada tahapan pembelajaran di dalam modul yang sama:
+ *   Tahap 1 (Materi & Aktivitas Wajib) -> Tahap 2 (Simulasi PhET & Lembar Pengamatan) -> Tahap 3 (Kuis Modul).
  */
 export function isModuleUnlocked(progress, moduleId, isTeacherUser = false) {
-  if (isTeacherUser) return true;
-  const modNum = Number(moduleId);
-  if (modNum === 1) return true;
-
-  const p = progress || DEFAULT_SEQUENTIAL_PROGRESS;
-  const stages = p.stages || DEFAULT_SEQUENTIAL_PROGRESS.stages;
-  const completed = Array.isArray(p.completedModules) ? p.completedModules : [];
-
-  if (modNum === 2) {
-    return Boolean(stages[1]?.kuis || completed.includes(1));
-  }
-  if (modNum === 3) {
-    const mod1Done = Boolean(stages[1]?.kuis || completed.includes(1));
-    const mod2Done = Boolean(stages[2]?.kuis || completed.includes(2));
-    return mod1Done && mod2Done;
-  }
-  return false;
+  return true;
 }
 
 /**
- * Menemukan tahapan terakhir yang belum diselesaikan (untuk pengalihan redirect)
+ * Menemukan tahapan terakhir yang aktif atau belum diselesaikan (untuk resume & navigasi).
+ * Memastikan siswa dapat melanjutkan tahapan terakhir yang belum selesai saat kembali login.
  */
-export function getLastActiveStage(progress) {
+export function getLastActiveStage(progress, preferredModuleId = null) {
   const p = progress || DEFAULT_SEQUENTIAL_PROGRESS;
   const stages = p.stages || DEFAULT_SEQUENTIAL_PROGRESS.stages;
 
-  // Cek Modul 1
-  if (!stages[1]?.materi) return 'modul-1';
-  if (!stages[1]?.simulasi || (hasObservationSheet(1) && !stages[1]?.pengamatan)) return 'virtual-lab-1';
-  if (!stages[1]?.kuis) return 'kuis-modul-1';
+  // 1. Jika pengguna sedang berada dalam konteks modul tertentu
+  if (preferredModuleId) {
+    const modNum = Number(preferredModuleId);
+    if (!stages[modNum]?.materi) return `modul-${modNum}`;
+    if (!stages[modNum]?.simulasi || (hasObservationSheet(modNum) && !stages[modNum]?.pengamatan)) return `virtual-lab-${modNum}`;
+    if (!stages[modNum]?.kuis) return `kuis-modul-${modNum}`;
+  }
 
-  // Cek Modul 2
-  if (!stages[2]?.materi) return 'modul-2';
-  if (!stages[2]?.simulasi || (hasObservationSheet(2) && !stages[2]?.pengamatan)) return 'virtual-lab-2';
-  if (!stages[2]?.kuis) return 'kuis-modul-2';
+  // 2. Jika ada tahapan terakhir yang tersimpan secara eksplisit
+  if (p.lastActiveStage && typeof p.lastActiveStage === 'string') {
+    return p.lastActiveStage;
+  }
 
-  // Cek Modul 3
-  if (!stages[3]?.materi) return 'modul-3';
-  if (!stages[3]?.simulasi || (hasObservationSheet(3) && !stages[3]?.pengamatan)) return 'virtual-lab-3';
-  if (!stages[3]?.kuis) return 'kuis-modul-3';
+  // 3. Jika ada lastActiveModule yang tersimpan
+  if (p.lastActiveModule) {
+    const modNum = Number(p.lastActiveModule);
+    if (!stages[modNum]?.materi) return `modul-${modNum}`;
+    if (!stages[modNum]?.simulasi || (hasObservationSheet(modNum) && !stages[modNum]?.pengamatan)) return `virtual-lab-${modNum}`;
+    if (!stages[modNum]?.kuis) return `kuis-modul-${modNum}`;
+  }
 
-  return 'modul';
+  // 4. Fallback default: cari modul yang sedang in_progress atau belum selesai
+  for (const m of [1, 2, 3]) {
+    if (stages[m]?.materi && (!stages[m]?.simulasi || !stages[m]?.pengamatan)) return `virtual-lab-${m}`;
+    if (stages[m]?.simulasi && stages[m]?.pengamatan && !stages[m]?.kuis) return `kuis-modul-${m}`;
+  }
+
+  for (const m of [1, 2, 3]) {
+    if (!stages[m]?.materi) return `modul-${m}`;
+  }
+
+  return 'beranda';
 }
 
 /**
- * Validasi otorisasi akses ke tahapan tertentu (Route Guard)
- * stage: 'materi' | 'simulasi' | 'kuis'
+ * Validasi otorisasi akses ke tahapan tertentu di dalam modul (Route Guard)
+ * stage: 'materi' (Tahap 1) | 'simulasi' (Tahap 2) | 'kuis' (Tahap 3)
+ *
+ * Aturan Alur Pembelajaran Bertahap:
+ * - Setiap modul (1, 2, 3) bebas dipilih tanpa dikunci modul lain.
+ * - TAHAP 1 (Materi & Aktivitas): Selalu dapat diakses untuk modul yang dipilih.
+ * - TAHAP 2 (Simulasi PhET): Terbuka HANYA setelah seluruh aktivitas wajib di Tahap 1 tuntas diperiksa.
+ * - TAHAP 3 (Kuis Modul): Terbuka HANYA setelah simulasi dan lembar pengamatan di Tahap 2 tuntas dikumpulkan.
  */
 export function canAccessStage(progress, moduleId, stage, isTeacherUser = false) {
   if (isTeacherUser) {
@@ -210,42 +218,32 @@ export function canAccessStage(progress, moduleId, stage, isTeacherUser = false)
   const modNum = Number(moduleId);
   const p = progress || DEFAULT_SEQUENTIAL_PROGRESS;
   const stages = p.stages || DEFAULT_SEQUENTIAL_PROGRESS.stages;
-  const fallback = getLastActiveStage(p);
 
-  // 1. Periksa apakah modul induk sudah terbuka
-  if (!isModuleUnlocked(p, modNum, false)) {
-    const requiredMod = modNum === 3 ? 'Modul 02' : 'Modul 01';
-    return {
-      allowed: false,
-      reason: 'module_locked',
-      message: `Modul 0${modNum} masih terkunci! Selesaikan seluruh tahapan pada ${requiredMod} (Materi, Simulasi, dan Kuis) terlebih dahulu.`,
-      redirectPage: fallback
-    };
-  }
-
-  // 2. Periksa tahapan dalam modul
+  // TAHAP 1 — MEMBACA MATERI DAN MENGERJAKAN AKTIVITAS
   if (stage === 'materi') {
     return { allowed: true };
   }
 
+  // TAHAP 2 — SIMULASI PhET (Virtual Lab)
   if (stage === 'simulasi') {
     if (!stages[modNum]?.materi) {
       return {
         allowed: false,
         reason: 'materi_not_completed',
-        message: `Tahap 2 (Simulasi) masih terkunci! Anda wajib menyelesaikan seluruh aktivitas pembelajaran pada Modul 0${modNum} dan diperiksa terlebih dahulu.`,
+        message: `Tahap 2 (Simulasi PhET) masih terkunci! Anda wajib menyelesaikan seluruh aktivitas pembelajaran wajib pada Modul 0${modNum} dan memastikan jawabannya telah diperiksa terlebih dahulu.`,
         redirectPage: `modul-${modNum}`
       };
     }
     return { allowed: true };
   }
 
+  // TAHAP 3 — KUIS MODUL
   if (stage === 'kuis') {
     if (!stages[modNum]?.simulasi) {
       return {
         allowed: false,
         reason: 'simulasi_not_completed',
-        message: `Silakan selesaikan simulasi dan kirimkan lembar pengamatan terlebih dahulu untuk membuka kuis.`,
+        message: `Tahap 3 (Kuis Modul) masih terkunci! Silakan lakukan eksplorasi simulasi dan kumpulkan lembar pengamatan Modul 0${modNum} pada Tahap 2 terlebih dahulu.`,
         redirectPage: `virtual-lab-${modNum}`
       };
     }
@@ -253,7 +251,7 @@ export function canAccessStage(progress, moduleId, stage, isTeacherUser = false)
       return {
         allowed: false,
         reason: 'pengamatan_not_submitted',
-        message: `Silakan selesaikan simulasi dan kirimkan lembar pengamatan terlebih dahulu untuk membuka kuis.`,
+        message: `Tahap 3 (Kuis Modul) masih terkunci! Silakan selesaikan dan kirimkan lembar pengamatan laboratorium virtual Modul 0${modNum} terlebih dahulu untuk membuka kuis evaluasi.`,
         redirectPage: `virtual-lab-${modNum}`
       };
     }
@@ -265,14 +263,10 @@ export function canAccessStage(progress, moduleId, stage, isTeacherUser = false)
 
 /**
  * Mendapatkan status ringkas modul:
- * 'locked' | 'completed' | 'in_progress' | 'not_started'
+ * 'completed' | 'in_progress' | 'not_started'
  */
 export function getModuleStatus(progress, moduleId, isTeacherUser = false) {
   const modNum = Number(moduleId);
-  if (!isModuleUnlocked(progress, modNum, isTeacherUser)) {
-    return 'locked';
-  }
-
   const p = progress || DEFAULT_SEQUENTIAL_PROGRESS;
   const stages = p.stages || DEFAULT_SEQUENTIAL_PROGRESS.stages;
   const completed = Array.isArray(p.completedModules) ? p.completedModules : [];

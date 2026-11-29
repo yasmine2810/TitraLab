@@ -22,16 +22,7 @@ export default function ModulSection({
   const stages = progress.stages || DEFAULT_SEQUENTIAL_PROGRESS.stages;
 
   const handleOpenModul = (modul) => {
-    const isUnlocked = isModuleUnlocked(progress, modul.id, userIsTeacher);
-    if (!isUnlocked) {
-      alert(
-        `Modul 0${modul.id} (${modul.judul}) masih terkunci!\n\n` +
-        `Sesuai sistem pembelajaran bertahap (Sequential Learning), Anda wajib menyelesaikan seluruh tahapan pada Modul 0${modul.id - 1} (Materi, Simulasi, dan Kuis) terlebih dahulu.`
-      );
-      return;
-    }
-
-    // Arahkan ke tahap berikutnya yang belum tuntas
+    // Arahkan langsung ke tahapan yang sesuai pada modul yang dipilih secara mandiri
     const modStages = stages[modul.id] || {};
     let targetPage = `modul-${modul.id}`;
     if (modStages.materi && (!modStages.simulasi || !modStages.pengamatan)) {
@@ -145,8 +136,7 @@ export default function ModulSection({
             return (
               <article 
                 key={modul.id} 
-                className={`module-card module-card-${modul.tagAksen} ${isCompleted ? 'is-completed' : ''} ${!isUnlocked ? 'is-locked' : ''}`}
-                style={!isUnlocked ? { opacity: 0.75, filter: 'grayscale(25%)', border: '1px solid rgba(239, 68, 68, 0.3)' } : {}}
+                className={`module-card module-card-${modul.tagAksen} ${isCompleted ? 'is-completed' : ''}`}
                 role="listitem"
                 aria-labelledby={`modul-title-${modul.id}`}
               >
@@ -198,11 +188,9 @@ export default function ModulSection({
                     </span>
                     <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.35rem', fontSize: '0.825rem' }}>
                       <li style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                        <span>1. Membaca Materi</span>
+                        <span>1. Membaca Materi &amp; Aktivitas</span>
                         {modStages.materi ? (
                           <span style={{ color: '#22c55e', fontWeight: 600 }}>✓ Selesai</span>
-                        ) : !isUnlocked ? (
-                          <span style={{ color: '#64748b' }}>🔒 Terkunci</span>
                         ) : (
                           <span style={{ color: '#f59e0b', fontWeight: 500 }}>Belum Selesai</span>
                         )}
@@ -213,8 +201,8 @@ export default function ModulSection({
                           <span style={{ color: '#22c55e', fontWeight: 600 }}>✓ Dikumpulkan</span>
                         ) : modStages.simulasi ? (
                           <span style={{ color: '#38bdf8', fontWeight: 600 }}>Sedang Diisi</span>
-                        ) : !isUnlocked || !modStages.materi ? (
-                          <span style={{ color: '#64748b' }}>🔒 Terkunci</span>
+                        ) : !modStages.materi ? (
+                          <span style={{ color: '#64748b' }}>🔒 Terkunci (Tahap 1)</span>
                         ) : (
                           <span style={{ color: '#f59e0b', fontWeight: 500 }}>Belum Selesai</span>
                         )}
@@ -223,8 +211,8 @@ export default function ModulSection({
                         <span>3. Kuis Evaluasi</span>
                         {modStages.kuis ? (
                           <span style={{ color: '#22c55e', fontWeight: 600 }}>✓ Selesai</span>
-                        ) : !isUnlocked || !modStages.materi || !modStages.pengamatan ? (
-                          <span style={{ color: '#64748b' }}>🔒 Terkunci</span>
+                        ) : !modStages.materi || !modStages.pengamatan ? (
+                          <span style={{ color: '#64748b' }}>🔒 Terkunci (Tahap 2)</span>
                         ) : (
                           <span style={{ color: '#f59e0b', fontWeight: 500 }}>Belum Selesai</span>
                         )}
@@ -261,16 +249,13 @@ export default function ModulSection({
                     className="btn btn-open-module"
                     onClick={() => handleOpenModul(modul)}
                     aria-label={`Buka detail ${modul.nomor}: ${modul.judul}`}
-                    style={!isUnlocked ? { background: 'rgba(239, 68, 68, 0.15)', color: '#ef4444', borderColor: 'rgba(239, 68, 68, 0.3)' } : {}}
                   >
                     <span>
-                      {!isUnlocked
-                        ? `🔒 Terkunci (Selesaikan Modul 0${modul.id - 1})`
-                        : modStatus === 'completed'
+                      {modStatus === 'completed'
                         ? 'Buka Modul (Tinjau Ulang)'
                         : modStatus === 'in_progress'
                         ? 'Lanjut Belajar →'
-                        : 'Mulai Modul →'}
+                        : 'Mulai Belajar Modul →'}
                     </span>
                     <svg 
                       width="18" 

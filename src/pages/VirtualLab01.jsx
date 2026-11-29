@@ -17,12 +17,12 @@ import { saveQuizResultToFirestore, saveObservationToFirestore, getObservationFr
 const STORAGE_KEY_VLAB01 = 'titralab_vlab01_state';
 
 const defaultPengamatanModul01 = [
-  { id: 'aki', nama: 'Air Aki (Battery Acid)', phTerukur: '1,0', sifat: 'Asam Kuat', efekAir: 'pH Naik mendekati 7' },
-  { id: 'kopi', nama: 'Kopi Hitam (Coffee)', phTerukur: '5,0', sifat: 'Asam Lemah', efekAir: 'pH Naik mendekati 7' },
-  { id: 'air', nama: 'Air Murni / Akuades (Water)', phTerukur: '7,0', sifat: 'Netral', efekAir: 'pH Tetap 7' },
-  { id: 'sabun', nama: 'Sabun Tangan (Hand Soap)', phTerukur: '10,0', sifat: 'Basa Lemah', efekAir: 'pH Turun mendekati 7' },
-  { id: 'pembersih', nama: 'Pembersih Saluran (Drain Cleaner)', phTerukur: '13,0', sifat: 'Basa Kuat', efekAir: 'pH Turun mendekati 7' },
-  { id: 'lemon', nama: 'Jus Jeruk / Lemon (Orange Juice)', phTerukur: '3,5', sifat: 'Asam Kuat', efekAir: 'pH Naik mendekati 7' }
+  { id: 'aki', nama: 'Air Aki (Battery Acid)', phTerukur: '', sifat: '', efekAir: '' },
+  { id: 'kopi', nama: 'Kopi Hitam (Coffee)', phTerukur: '', sifat: '', efekAir: '' },
+  { id: 'air', nama: 'Air Murni / Akuades (Water)', phTerukur: '', sifat: '', efekAir: '' },
+  { id: 'sabun', nama: 'Sabun Tangan (Hand Soap)', phTerukur: '', sifat: '', efekAir: '' },
+  { id: 'pembersih', nama: 'Pembersih Saluran (Drain Cleaner)', phTerukur: '', sifat: '', efekAir: '' },
+  { id: 'lemon', nama: 'Jus Jeruk / Lemon (Orange Juice)', phTerukur: '', sifat: '', efekAir: '' }
 ];
 
 export default function VirtualLab01({ 
@@ -202,6 +202,16 @@ export default function VirtualLab01({
     simpanDraft(jawabanUser, currentSoalIndex, isEvaluasiSelesai, skorEvaluasi, dataPengamatan, val);
   };
 
+  // Handler pengosongan seluruh isian lembar pengamatan (agar siswa dapat mengisi ulang secara mandiri)
+  const handleResetPengamatan = () => {
+    const yakin = window.confirm('Apakah Anda yakin ingin mengosongkan kembali seluruh isian tabel pengamatan agar dapat diisi ulang dari awal?');
+    if (yakin) {
+      setDataPengamatan(defaultPengamatanModul01);
+      setCatatanPengamatan('');
+      simpanDraft(jawabanUser, currentSoalIndex, isEvaluasiSelesai, skorEvaluasi, defaultPengamatanModul01, '', isSubmittedToTeacher);
+    }
+  };
+
   // Handler pengiriman pengerjaan dan pengamatan ke database Guru (Firestore)
   const kirimPengerjaanKeGuru = async (skorHitung, benarCount) => {
     setIsSubmittingToTeacher(true);
@@ -307,6 +317,13 @@ export default function VirtualLab01({
 
   // Handler pengiriman lembar pengamatan simulasi (Syarat Wajib Akses Kuis)
   const handleKirimHasilPengamatan = async () => {
+    // Validasi kelengkapan isian mandiri siswa
+    const terisi = dataPengamatan.filter(r => (r.phTerukur && r.phTerukur.trim() !== '') || (r.sifat && r.sifat.trim() !== ''));
+    if (terisi.length === 0) {
+      alert('Harap lengkapi hasil pengamatan simulasi (nilai pH terukur dan sifat larutan) secara mandiri sebelum mengirimkan lembar pengamatan.');
+      return;
+    }
+
     setIsSubmittingObservation(true);
     setObservationSubmitStatus({
       success: null,
@@ -982,6 +999,21 @@ export default function VirtualLab01({
                 <span>💾</span>
                 <span>Tersimpan di Peramban</span>
               </div>
+              <button
+                type="button"
+                onClick={handleResetPengamatan}
+                className="btn btn-outline"
+                style={{
+                  fontSize: '0.8rem',
+                  padding: '4px 10px',
+                  borderColor: 'rgba(148, 163, 184, 0.4)',
+                  color: '#cbd5e1',
+                  borderRadius: '6px'
+                }}
+                title="Kosongkan seluruh isian tabel pengamatan untuk mengisi ulang mandiri"
+              >
+                <span>🔄</span> Kosongkan Tabel
+              </button>
             </div>
           </div>
 

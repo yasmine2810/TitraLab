@@ -18,11 +18,11 @@ import { saveQuizResultToFirestore, saveObservationToFirestore, getObservationFr
 const STORAGE_KEY_VLAB02 = 'titralab_vlab02_state';
 
 const defaultPengamatanModul02 = [
-  { id: 'hcl', jenis: 'Asam Kuat (HCl)', konsentrasi: '0,10 M', ph: '1,00', partikel: 'H₃O⁺ dan Cl⁻ (Ionisasi 100%)', sifat: 'Asam Kuat', lampu: 'Menyala Terang' },
-  { id: 'ch3cooh', jenis: 'Asam Lemah (CH₃COOH)', konsentrasi: '0,10 M', ph: '2,88', partikel: 'CH₃COOH (dominan), sedikit H₃O⁺ & CH₃COO⁻', sifat: 'Asam Lemah', lampu: 'Menyala Redup' },
-  { id: 'naoh', jenis: 'Basa Kuat (NaOH)', konsentrasi: '0,10 M', ph: '13,00', partikel: 'Na⁺ dan OH⁻ (Ionisasi 100%)', sifat: 'Basa Kuat', lampu: 'Menyala Terang' },
-  { id: 'nh3', jenis: 'Basa Lemah (NH₃)', konsentrasi: '0,10 M', ph: '11,12', partikel: 'NH₃ (dominan), sedikit NH₄⁺ & OH⁻', sifat: 'Basa Lemah', lampu: 'Menyala Redup' },
-  { id: 'air', jenis: 'Air Murni (H₂O)', konsentrasi: '55,5 M', ph: '7,00', partikel: 'H₂O (dominan), 10⁻⁷ M H₃O⁺ & OH⁻', sifat: 'Netral', lampu: 'Tidak Menyala' }
+  { id: 'hcl', jenis: 'Asam Kuat (HCl)', konsentrasi: '0,10 M', ph: '', partikel: '', sifat: '', lampu: '' },
+  { id: 'ch3cooh', jenis: 'Asam Lemah (CH₃COOH)', konsentrasi: '0,10 M', ph: '', partikel: '', sifat: '', lampu: '' },
+  { id: 'naoh', jenis: 'Basa Kuat (NaOH)', konsentrasi: '0,10 M', ph: '', partikel: '', sifat: '', lampu: '' },
+  { id: 'nh3', jenis: 'Basa Lemah (NH₃)', konsentrasi: '0,10 M', ph: '', partikel: '', sifat: '', lampu: '' },
+  { id: 'air', jenis: 'Air Murni (H₂O)', konsentrasi: '55,5 M', ph: '', partikel: '', sifat: '', lampu: '' }
 ];
 
 export default function VirtualLab02({ 
@@ -179,6 +179,28 @@ export default function VirtualLab02({
     simpanDraft(jawabanQuiz, currentQuizIdx, isQuizSelesai, skorQuiz, updated, analisis1, analisis2, kesimpulanUser);
   };
 
+  // Handler pengosongan seluruh isian lembar pengamatan (agar siswa dapat mengisi ulang secara mandiri)
+  const handleResetPengamatan = () => {
+    const yakin = window.confirm('Apakah Anda yakin ingin mengosongkan kembali seluruh isian tabel pengamatan agar dapat diisi ulang dari awal?');
+    if (yakin) {
+      setDataPengamatan(defaultPengamatanModul02);
+      setAnalisis1('');
+      setAnalisis2('');
+      setKesimpulanUser('');
+      simpanDraft(
+        jawabanQuiz,
+        currentQuizIdx,
+        isQuizSelesai,
+        skorQuiz,
+        defaultPengamatanModul02,
+        '',
+        '',
+        '',
+        isSubmittedToTeacher
+      );
+    }
+  };
+
   // Handler pengiriman pengerjaan dan pengamatan ke database Guru (Firestore)
   const kirimPengerjaanKeGuru = async (skorHitung, benarCount) => {
     setIsSubmittingToTeacher(true);
@@ -302,6 +324,13 @@ export default function VirtualLab02({
 
   // Handler pengiriman lembar pengamatan simulasi (Syarat Wajib Akses Kuis Modul 02)
   const handleKirimHasilPengamatan = async () => {
+    // Validasi kelengkapan isian mandiri siswa
+    const terisi = dataPengamatan.filter(r => (r.ph && r.ph.trim() !== '') || (r.sifat && r.sifat.trim() !== ''));
+    if (terisi.length === 0) {
+      alert('Harap lengkapi hasil pengamatan simulasi (nilai pH dan klasifikasi sifat larutan) secara mandiri sebelum mengirimkan lembar pengamatan.');
+      return;
+    }
+
     setIsSubmittingObservation(true);
     setObservationSubmitStatus({
       success: null,
@@ -892,6 +921,21 @@ export default function VirtualLab02({
                 <span>💾</span>
                 <span>Tersimpan di Peramban</span>
               </div>
+              <button
+                type="button"
+                onClick={handleResetPengamatan}
+                className="btn btn-outline"
+                style={{
+                  fontSize: '0.8rem',
+                  padding: '4px 10px',
+                  borderColor: 'rgba(148, 163, 184, 0.4)',
+                  color: '#cbd5e1',
+                  borderRadius: '6px'
+                }}
+                title="Kosongkan seluruh isian tabel pengamatan untuk mengisi ulang mandiri"
+              >
+                <span>🔄</span> Kosongkan Tabel
+              </button>
             </div>
           </div>
 
@@ -947,10 +991,11 @@ export default function VirtualLab02({
                     <td>
                       <select
                         className="pengamatan-select"
-                        value={item.lampu || 'Menyala Terang'}
+                        value={item.lampu || ''}
                         onChange={(e) => handleUbahPengamatan(idx, 'lampu', e.target.value)}
                         aria-label={`Nyala lampu ${item.jenis}`}
                       >
+                        <option value="">-- Pilih Uji Lampu --</option>
                         <option value="Menyala Terang">💡 Menyala Terang (Elektrolit Kuat)</option>
                         <option value="Menyala Redup">🕯️ Menyala Redup (Elektrolit Lemah)</option>
                         <option value="Tidak Menyala">⚪ Tidak Menyala (Nonelektrolit / Murni)</option>

@@ -971,7 +971,7 @@ export default function Modul01({
                                 } : {})
                               }}
                             >
-                              <span>{catObj.label}</span>
+                              <span style={{ color: '#ffffff', fontWeight: 600 }}>{catObj.label}</span>
                             </button>
                           );
                         })}

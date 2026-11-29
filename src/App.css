@@ -15767,9 +15767,38 @@ main {
    dan kontras tinggi yang jelas dan nyaman dibaca siswa.
    ========================================================================== */
 
-/* 1. Global Reset untuk Tombol di Dalam Kartu Aktivitas */
-.activity-stage-card button {
-  color: #f8fafc;
+/* 1. Global Reset untuk Seluruh Tombol & Opsi di Dalam Kartu Aktivitas */
+.activity-stage-card button,
+.activity-stage-card button span,
+.activity-stage-card button strong,
+.activity-stage-card button p,
+.activity-stage-card button div,
+.challenge-options-row button,
+.challenge-options-row button span,
+.teori-mini-quiz-options button,
+.teori-mini-quiz-options button span,
+.btn-challenge-opt,
+.btn-challenge-opt span,
+.btn-teori-opt,
+.btn-teori-opt span,
+.btn-ctrl-pill,
+.btn-ctrl-pill span,
+.activity-eval-section button,
+.activity-eval-section button span {
+  color: #f8fafc !important;
+}
+
+.btn-challenge-opt.opt-selected,
+.btn-challenge-opt.opt-selected span,
+.btn-ctrl-pill.active,
+.btn-ctrl-pill.active span {
+  color: #ffffff !important;
+}
+
+/* Biarkan badge huruf indikator A/B/C yang berlatar hijau/merah terang memakai teks kontras */
+.btn-teori-opt.opt-true .opt-letter,
+.btn-teori-opt.opt-false .opt-letter {
+  color: #000000 !important;
 }
 
 /* 2. Modul 01: Aktivitas 01 - Acid or Base Challenge */
