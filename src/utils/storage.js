@@ -13,6 +13,7 @@ const STORAGE_KEYS = {
   COMPLETED_MODULES: 'titralab_completed_modules',
   QUIZ_PROGRESS: 'titralab_quiz_progress',
   QUIZ_SESSION: 'titralab_quiz_session', // Menyimpan pengerjaan & jawaban kuis yang telah disubmit
+  QUIZ_DRAFT: 'titralab_quiz_draft', // Menyimpan draft butir soal & jawaban siswa yang sedang berjalan (aman saat refresh)
   QUIZ_ATTEMPTS: 'titralab_quiz_attempts', // Jumlah percobaan kuis siswa
   LAST_POSITION: 'titralab_last_position'
 };
@@ -139,6 +140,54 @@ export function getQuizSubmission() {
 export function clearQuizSubmission() {
   try {
     localStorage.removeItem(STORAGE_KEYS.QUIZ_SESSION);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+/**
+ * Simpan draft pengerjaan kuis siswa secara real-time
+ * Menyimpan soal teracak dan pilihan yang sedang diisi siswa agar tidak hilang saat di-refresh
+ */
+export function saveQuizDraft(draftData) {
+  try {
+    const payload = {
+      soalAcak: draftData.soalAcak,
+      jawabanSiswa: draftData.jawabanSiswa || {},
+      updatedAt: new Date().toISOString()
+    };
+    localStorage.setItem(STORAGE_KEYS.QUIZ_DRAFT, JSON.stringify(payload));
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+/**
+ * Ambil draft pengerjaan kuis siswa yang sedang aktif
+ */
+export function getQuizDraft() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.QUIZ_DRAFT);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.soalAcak) && parsed.soalAcak.length > 0) {
+        return parsed;
+      }
+    }
+  } catch (e) {
+    // Abaikan galat storage
+  }
+  return null;
+}
+
+/**
+ * Hapus draft pengerjaan kuis (digunakan saat kuis diserahkan atau direset ulang)
+ */
+export function clearQuizDraft() {
+  try {
+    localStorage.removeItem(STORAGE_KEYS.QUIZ_DRAFT);
     return true;
   } catch (e) {
     return false;

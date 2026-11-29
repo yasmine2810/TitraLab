@@ -6,6 +6,9 @@ import {
   saveQuizSubmission,
   getQuizSubmission,
   clearQuizSubmission,
+  saveQuizDraft,
+  getQuizDraft,
+  clearQuizDraft,
   getOrCreateAnonStudentId,
   incrementQuizAttemptCount,
   getQuizAttemptCount
@@ -47,6 +50,7 @@ export default function KuisSection({ currentUser, onNavigate }) {
   // Buat sesi kuis baru dengan soal dan pilihan teracak
   const inisialisasiKuisBaru = () => {
     clearQuizSubmission();
+    clearQuizDraft();
     const teracak = acakArray(daftarSoalKuis).map(soal => ({
       ...soal,
       pilihan: acakArray(soal.pilihan)
@@ -57,12 +61,18 @@ export default function KuisSection({ currentUser, onNavigate }) {
     setPesanValidasi('');
     setFirestoreSaveStatus(null);
     setRiwayatSkor(getQuizProgress());
+    // Simpan susunan soal teracak ke draft agar tidak berubah saat halaman di-refresh
+    saveQuizDraft({
+      soalAcak: teracak,
+      jawabanSiswa: {}
+    });
   };
 
-  // Inisialisasi: pulihkan sesi yang telah disubmit jika ada di localStorage
+  // Inisialisasi: pulihkan sesi yang telah disubmit atau draft pengerjaan yang sedang berjalan
   useEffect(() => {
+    // 1. Prioritas utama: jika ada sesi kuis yang telah selesai disubmit
     const sesiTersimpan = getQuizSubmission();
-    if (sesiTersimpan && sesiTersimpan.sudahDiserahkan) {
+    if (sesiTersimpan && sesiTersimpan.sudahDiserahkan && Array.isArray(sesiTersimpan.soalAcak) && sesiTersimpan.soalAcak.length > 0) {
       setSoalAcak(sesiTersimpan.soalAcak);
       setJawabanSiswa(sesiTersimpan.jawabanSiswa || {});
       setSudahDiserahkan(true);
@@ -71,20 +81,39 @@ export default function KuisSection({ currentUser, onNavigate }) {
         benar: sesiTersimpan.benar,
         total: sesiTersimpan.total
       });
-    } else {
-      inisialisasiKuisBaru();
+      return;
     }
+
+    // 2. Jika belum disubmit, periksa apakah ada draft pengerjaan tersimpan saat refresh
+    const draft = getQuizDraft();
+    if (draft && Array.isArray(draft.soalAcak) && draft.soalAcak.length > 0) {
+      setSoalAcak(draft.soalAcak);
+      setJawabanSiswa(draft.jawabanSiswa || {});
+      setSudahDiserahkan(false);
+      setRiwayatSkor(getQuizProgress());
+      return;
+    }
+
+    // 3. Jika belum ada draft maupun sesi, buat kuis baru
+    inisialisasiKuisBaru();
   }, []);
 
-  // Saat siswa memilih atau mengganti pilihan opsi
+  // Saat siswa memilih atau mengganti pilihan opsi (disimpan seketika ke draft localStorage)
   const handlePilihOpsi = (soalId, pilihanId) => {
     if (sudahDiserahkan) return; // Kunci pilihan jika kuis sudah diserahkan
 
-    setJawabanSiswa(prev => ({
-      ...prev,
+    const updatedJawaban = {
+      ...jawabanSiswa,
       [soalId]: pilihanId
-    }));
+    };
+    setJawabanSiswa(updatedJawaban);
     setPesanValidasi('');
+
+    // Simpan jawaban seketika ke localStorage agar tidak hilang saat siswa me-refresh halaman
+    saveQuizDraft({
+      soalAcak,
+      jawabanSiswa: updatedJawaban
+    });
   };
 
   // Menyerahkan dan memeriksa jawaban seluruh soal
@@ -204,6 +233,7 @@ export default function KuisSection({ currentUser, onNavigate }) {
     saveQuizProgress(skor, hitungBenar, soalAcak.length);
     setRiwayatSkor({ skor, benar: hitungBenar, total: soalAcak.length });
     setSudahDiserahkan(true);
+    clearQuizDraft(); // Bersihkan draft karena kuis telah resmi diserahkan
     setFirestoreSaveStatus({
       success: true,
       message: `Hasil kuis berhasil terkirim dan tercatat di database nilai Guru Resmi atas nama ${studentName}.`
@@ -214,6 +244,12 @@ export default function KuisSection({ currentUser, onNavigate }) {
   };
 
   const handleUlangiKuis = () => {
+    if (!sudahDiserahkan && Object.keys(jawabanSiswa).length > 0) {
+      const konfirmasi = window.confirm(
+        'Apakah Anda yakin ingin mengulang kuis? Jawaban yang telah Anda pilih akan direset dan soal akan diacak kembali.'
+      );
+      if (!konfirmasi) return;
+    }
     inisialisasiKuisBaru();
     window.scrollTo({ top: 200, behavior: 'smooth' });
   };
@@ -314,6 +350,19 @@ export default function KuisSection({ currentUser, onNavigate }) {
           </div>
 
           <div className="quiz-status-actions">
+            {!sudahDiserahkan && jumlahTerisi > 0 && (
+              <span 
+                className="badge-saved-score"
+                style={{
+                  background: 'rgba(56, 189, 248, 0.12)',
+                  borderColor: 'rgba(56, 189, 248, 0.4)',
+                  color: '#38bdf8'
+                }}
+                title="Jawaban Anda tersimpan otomatis di browser, aman saat halaman di-refresh"
+              >
+                💾 <strong>{jumlahTerisi}</strong> Soal Tersimpan
+              </span>
+            )}
             {riwayatSkor && !sudahDiserahkan && (
               <span className="badge-saved-score">
                 Nilai Sebelumnya: <strong>{riwayatSkor.skor}</strong> ({riwayatSkor.benar}/{riwayatSkor.total} benar)
