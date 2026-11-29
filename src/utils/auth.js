@@ -19,58 +19,71 @@ import {
 
 /**
  * Modul Autentikasi dan Pengelolaan Pengguna (auth.js)
- * Mengintegrasikan:
- * 1. Firebase Authentication Sungguhan (Email & Password, Google OAuth, Reset Password, Session Persistence)
- * 2. Mode Transisi / Cadangan Lokal (Graceful Offline / Demo Mode jika kunci Firebase belum diisi di .env)
+ * Standar Keamanan:
+ * 1. Menggunakan Firebase Authentication sebagai sistem autentikasi utama dan satu-satunya.
+ * 2. TIDAK ADA penyimpanan kata sandi dalam localStorage, sessionStorage, atau objek memori aplikasi.
+ * 3. Registrasi menggunakan createUserWithEmailAndPassword (Firebase Auth).
+ * 4. Login menggunakan signInWithEmailAndPassword (Firebase Auth).
+ * 5. Google SSO menggunakan signInWithPopup (Firebase Auth).
+ * 6. Lupa Kata Sandi menggunakan sendPasswordResetEmail (Firebase Auth) melalui tautan email resmi.
+ * 7. Jika Firebase belum dikonfigurasi, sistem menolak pembuatan/pemeriksaan akun lokal dengan kata sandi.
  */
 
 export { isFirebaseConfigured, TEACHER_EMAIL, isTeacher };
 
 const AUTH_STORAGE_KEYS = {
-  USERS: 'titralab_registered_users',
+  USERS_METADATA: 'titralab_registered_users',
   SESSION: 'titralab_auth_session',
-  REMEMBERED_EMAIL: 'titralab_remembered_email',
-  GOOGLE_ACCOUNTS: 'titralab_google_accounts'
+  REMEMBERED_EMAIL: 'titralab_remembered_email'
 };
-
-// Akun demonstrasi awal bawaan untuk kemudahan pengujian luring
-const DEFAULT_DEMO_USER = {
-  name: 'Siswa Kimia XI',
-  email: 'siswa@titralab.id',
-  password: 'kimia123',
-  createdAt: '2026-11-10T10:00:00.000Z'
-};
-
-// Daftar pilihan akun Google bawaan untuk mode simulasi
-const DEFAULT_GOOGLE_ACCOUNTS = [
-  {
-    id: 'g1',
-    name: 'Ahmad Fadillah',
-    email: 'ahmad.siswa@sma.belajar.id',
-    type: 'Akun Belajar.id (Kemdikbudristek)',
-    initial: 'A',
-    bgColor: '#1a73e8'
-  },
-  {
-    id: 'g2',
-    name: 'Nabila Putri Zahra',
-    email: 'nabilaputri.chem@gmail.com',
-    type: 'Google Akun Pribadi',
-    initial: 'N',
-    bgColor: '#ea4335'
-  },
-  {
-    id: 'g3',
-    name: 'Arya Wiguna',
-    email: 'aryawiguna.siswa@gmail.com',
-    type: 'Google Akun Siswa',
-    initial: 'A',
-    bgColor: '#34a853'
-  }
-];
 
 /**
- * Format objek user dari Firebase User menjadi format aplikasi TitraLab
+ * Pembersih Data Kata Sandi Lama (Scrubber)
+ * Berjalan otomatis saat modul dimuat untuk memastikan tidak ada sisa kata sandi plaintext
+ * dari versi aplikasi sebelumnya yang tertinggal di peramban pengguna.
+ */
+(function scrubLegacyLocalPasswords() {
+  try {
+    // 1. Bersihkan kata sandi dari metadata pengguna terdaftar lokal
+    const rawUsers = localStorage.getItem(AUTH_STORAGE_KEYS.USERS_METADATA);
+    if (rawUsers) {
+      const parsed = JSON.parse(rawUsers);
+      if (Array.isArray(parsed)) {
+        const sanitized = parsed
+          // Hapus akun demo statis yang pernah menyimpan kata sandi
+          .filter(u => u && u.email !== 'siswa@titralab.id')
+          // Hapus properti password jika ada
+          .map(({ password, ...safeMeta }) => safeMeta);
+        localStorage.setItem(AUTH_STORAGE_KEYS.USERS_METADATA, JSON.stringify(sanitized));
+      }
+    }
+
+    // 2. Bersihkan akun Google simulasi lokal yang tidak aman
+    localStorage.removeItem('titralab_google_accounts');
+
+    // 3. Bersihkan sesi lama jika mengandung field kata sandi
+    ['localStorage', 'sessionStorage'].forEach(storageType => {
+      try {
+        const storage = window[storageType];
+        const rawSession = storage.getItem(AUTH_STORAGE_KEYS.SESSION);
+        if (rawSession) {
+          const parsed = JSON.parse(rawSession);
+          if (parsed && parsed.user && parsed.user.password) {
+            delete parsed.user.password;
+            storage.setItem(AUTH_STORAGE_KEYS.SESSION, JSON.stringify(parsed));
+          }
+        }
+      } catch (e) { /* ignore */ }
+    });
+  } catch (e) {
+    // Abaikan jika storage dinonaktifkan
+  }
+})();
+
+/**
+ * Format objek user dari Firebase User menjadi format standar aplikasi TitraLab
+ * PENTING: Objek ini HANYA berisi identitas publik (UID, Nama, Email, Foto, Provider),
+ * TIDAK PERNAH memuat kata sandi.
  */
 export function formatFirebaseUser(fbUser) {
   if (!fbUser) return null;
@@ -78,7 +91,7 @@ export function formatFirebaseUser(fbUser) {
   // 1. Ambil nama dari displayName Firebase Auth
   let name = (fbUser.displayName || '').trim();
 
-  // 2. Jika belum ada, periksa profil pengguna di data registrasi tersimpan
+  // 2. Jika belum ada di displayName, periksa metadata registrasi tersimpan
   if (!name && fbUser.email) {
     const registered = getRegisteredUsers();
     const found = registered.find(
@@ -90,7 +103,7 @@ export function formatFirebaseUser(fbUser) {
     }
   }
 
-  // 3. Periksa sesi lokal aktif
+  // 3. Periksa sesi aktif jika ada nama tersimpan
   if (!name) {
     const session = getCurrentSession();
     if (session && session.name && session.name.trim() !== '') {
@@ -100,7 +113,7 @@ export function formatFirebaseUser(fbUser) {
     }
   }
 
-  // 4. Jika masih kosong, ubah username email menjadi nama terformat yang rapi (bukan ID)
+  // 4. Jika masih kosong, format nama dari prefix email (bukan UID)
   if (!name && fbUser.email) {
     const prefix = fbUser.email.split('@')[0];
     name = prefix
@@ -134,8 +147,8 @@ export function formatFirebaseUser(fbUser) {
 }
 
 /**
- * Resolusi nama lengkap siswa dari profil akun aktif atau data registrasi
- * Mencegah nama siswa tergantikan oleh UID atau ID anonim
+ * Resolusi nama lengkap siswa dari profil akun aktif atau metadata registrasi
+ * Mencegah nama siswa tergantikan oleh UID atau ID anonim saat menyimpan kuis
  */
 export function resolveStudentProfileName(email, uid) {
   if (auth && auth.currentUser) {
@@ -172,39 +185,57 @@ export function resolveStudentProfileName(email, uid) {
 }
 
 /**
- * Mendapatkan daftar seluruh akun pengguna terdaftar lokal (mode offline)
+ * Mendapatkan daftar metadata profil siswa terdaftar (HANYA Nama, Email, UID - TANPA PASSWORD)
  */
 export function getRegisteredUsers() {
   try {
-    const raw = localStorage.getItem(AUTH_STORAGE_KEYS.USERS);
+    const raw = localStorage.getItem(AUTH_STORAGE_KEYS.USERS_METADATA);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        const hasDemo = parsed.some(u => u.email.toLowerCase() === DEFAULT_DEMO_USER.email.toLowerCase());
-        if (!hasDemo) {
-          parsed.unshift(DEFAULT_DEMO_USER);
-        }
-        return parsed;
+      if (Array.isArray(parsed)) {
+        // Jamin bahwa tidak ada satupun field password yang tersimpan
+        return parsed.map(({ password, ...safeMeta }) => safeMeta);
       }
     }
   } catch (e) {
     // Abaikan galat storage
   }
-  return [DEFAULT_DEMO_USER];
+  return [];
 }
 
-function saveRegisteredUsers(users) {
+/**
+ * Menyimpan metadata akun siswa (HANYA Nama, Email, UID - TANPA PASSWORD)
+ */
+function saveRegisteredUserMeta(userMeta) {
+  if (!userMeta || !userMeta.email) return;
   try {
-    localStorage.setItem(AUTH_STORAGE_KEYS.USERS, JSON.stringify(users));
-    return true;
+    const current = getRegisteredUsers();
+    const cleanEmail = userMeta.email.toLowerCase().trim();
+    const idx = current.findIndex(u => u.email && u.email.toLowerCase() === cleanEmail);
+
+    const safeData = {
+      uid: userMeta.uid || '',
+      name: (userMeta.name || '').trim(),
+      email: cleanEmail,
+      createdAt: userMeta.createdAt || new Date().toISOString()
+    };
+
+    if (idx !== -1) {
+      current[idx] = { ...current[idx], ...safeData };
+    } else {
+      current.push(safeData);
+    }
+
+    localStorage.setItem(AUTH_STORAGE_KEYS.USERS_METADATA, JSON.stringify(current));
   } catch (e) {
-    return false;
+    // Abaikan galat storage
   }
 }
 
 /**
  * 1. Fitur Register (Pendaftaran Akun Baru)
- * Terintegrasi penuh dengan Firebase Authentication jika aktif, atau fallback lokal.
+ * Wajib menggunakan Firebase Authentication (createUserWithEmailAndPassword).
+ * Kata sandi diproses langsung dan aman oleh server Firebase; TIDAK PERNAH disimpan di localStorage.
  */
 export async function registerUser(name, email, password) {
   const cleanName = (name || '').trim();
@@ -221,93 +252,68 @@ export async function registerUser(name, email, password) {
     return { success: false, message: 'Kata sandi minimal terdiri dari 6 karakter.' };
   }
 
-  // JIKA FIREBASE TERSEDIA: Eksekusi pendaftaran sungguhan di cloud Firebase
-  if (isFirebaseConfigured && auth) {
-    try {
-      const userCredential = await createUserWithEmailAndPassword(auth, cleanEmail, cleanPassword);
-      // Simpan Display Name ke profil pengguna di Firebase
-      if (userCredential.user) {
-        try {
-          await updateProfile(userCredential.user, {
-            displayName: cleanName
-          });
-        } catch (upErr) {
-          console.warn('Gagal sinkronisasi updateProfile Firebase:', upErr);
-        }
-      }
-
-      // Pastikan nama dan akun tercatat di data registrasi lokal agar permanen
-      const users = getRegisteredUsers();
-      const existingIdx = users.findIndex(u => u.email.toLowerCase() === cleanEmail);
-      const userMeta = {
-        uid: userCredential.user?.uid || '',
-        name: cleanName,
-        email: cleanEmail,
-        createdAt: new Date().toISOString()
-      };
-      if (existingIdx !== -1) {
-        users[existingIdx] = { ...users[existingIdx], ...userMeta };
-      } else {
-        users.push(userMeta);
-      }
-      saveRegisteredUsers(users);
-
-      const formatted = formatFirebaseUser(userCredential.user);
-      formatted.name = cleanName; // Garansi nama siswa terisi langsung
-
-      // Simpan ke sesi aktif
-      const sessionPayload = {
-        user: formatted,
-        loginTime: new Date().toISOString(),
-        rememberMe: true
-      };
-      localStorage.setItem(AUTH_STORAGE_KEYS.SESSION, JSON.stringify(sessionPayload));
-
-      return {
-        success: true,
-        message: `Akun Firebase berhasil didaftarkan! Selamat datang, ${cleanName}.`,
-        user: formatted
-      };
-    } catch (err) {
-      console.error('Firebase Register Error:', err);
-      return {
-        success: false,
-        message: getFriendlyFirebaseErrorMessage(err.code)
-      };
-    }
+  // VALIDASI SISTEM: Tolak registrasi lokal jika Firebase belum aktif
+  if (!isFirebaseConfigured || !auth) {
+    return {
+      success: false,
+      message: 'Layanan autentikasi belum dikonfigurasi. Registrasi akun lokal tanpa verifikasi keamanan tidak diizinkan. Silakan periksa kredensial Firebase pada berkas .env.'
+    };
   }
 
-  // FALLBACK LOKAL: Jika kunci Firebase belum dimasukkan ke .env
   try {
-    const users = getRegisteredUsers();
-    const existing = users.find(u => u.email.toLowerCase() === cleanEmail);
-    if (existing) {
-      return { success: false, message: 'Alamat email ini sudah terdaftar. Silakan gunakan fitur Masuk.' };
+    // Buat akun resmi di Firebase Authentication
+    const userCredential = await createUserWithEmailAndPassword(auth, cleanEmail, cleanPassword);
+
+    // Perbarui Nama Lengkap (DisplayName) akun di Firebase Auth
+    if (userCredential.user) {
+      try {
+        await updateProfile(userCredential.user, {
+          displayName: cleanName
+        });
+      } catch (upErr) {
+        console.warn('Gagal sinkronisasi updateProfile Firebase:', upErr);
+      }
     }
 
-    const newUser = {
+    // Simpan HANYA metadata identitas (UID, nama, email - TANPA PASSWORD) untuk resolusi profil
+    saveRegisteredUserMeta({
+      uid: userCredential.user?.uid || '',
       name: cleanName,
       email: cleanEmail,
-      password: cleanPassword,
       createdAt: new Date().toISOString()
-    };
+    });
 
-    users.push(newUser);
-    saveRegisteredUsers(users);
+    const formatted = formatFirebaseUser(userCredential.user);
+    if (formatted) {
+      formatted.name = cleanName;
+    }
 
-    return { 
-      success: true, 
-      message: 'Akun lokal berhasil dibuat! Silakan masuk dengan email dan kata sandi Anda.',
-      user: newUser 
+    // Simpan sesi aktif (tanpa password)
+    const sessionPayload = {
+      user: formatted,
+      loginTime: new Date().toISOString(),
+      rememberMe: true
     };
-  } catch (e) {
-    return { success: false, message: 'Terjadi kesalahan sistem saat mendaftar. Silakan coba lagi.' };
+    localStorage.setItem(AUTH_STORAGE_KEYS.SESSION, JSON.stringify(sessionPayload));
+
+    return {
+      success: true,
+      message: `Akun Firebase berhasil didaftarkan! Selamat datang, ${cleanName}.`,
+      user: formatted
+    };
+  } catch (err) {
+    console.error('Firebase Register Error:', err);
+    return {
+      success: false,
+      message: getFriendlyFirebaseErrorMessage(err.code)
+    };
   }
 }
 
 /**
- * 2. Fitur Login (Masuk)
- * Terintegrasi penuh dengan Firebase Authentication jika aktif, atau fallback lokal.
+ * 2. Fitur Login (Masuk Akun)
+ * Wajib menggunakan Firebase Authentication (signInWithEmailAndPassword).
+ * Kata sandi diverifikasi langsung oleh Firebase Auth; TIDAK ADA pemeriksaan atau penyimpanan lokal.
  */
 export async function loginUser(email, password, rememberMe = false) {
   const cleanEmail = (email || '').trim().toLowerCase();
@@ -320,163 +326,113 @@ export async function loginUser(email, password, rememberMe = false) {
     return { success: false, message: 'Masukkan kata sandi Anda.' };
   }
 
-  // JIKA FIREBASE TERSEDIA: Eksekusi masuk sungguhan ke cloud Firebase
-  if (isFirebaseConfigured && auth) {
-    try {
-      // Terapkan persistensi sesi (Remember Me) di level Firebase
-      const persistence = rememberMe ? browserLocalPersistence : browserSessionPersistence;
-      await setPersistence(auth, persistence);
-
-      const userCredential = await signInWithEmailAndPassword(auth, cleanEmail, cleanPassword);
-      const formatted = formatFirebaseUser(userCredential.user);
-
-      // Cek apakah data nama tersimpan di registrasi lokal jika di Firebase masih kosong
-      const registered = getRegisteredUsers();
-      const foundReg = registered.find(u => u.email.toLowerCase() === cleanEmail);
-      if (foundReg && foundReg.name && (!userCredential.user.displayName || userCredential.user.displayName.trim() === '')) {
-        formatted.name = foundReg.name;
-        try {
-          updateProfile(userCredential.user, { displayName: foundReg.name }).catch(() => {});
-        } catch (e) {}
-      }
-
-      // Simpan sesi aktif ke localStorage/sessionStorage
-      const sessionPayload = {
-        user: formatted,
-        loginTime: new Date().toISOString(),
-        rememberMe: Boolean(rememberMe)
-      };
-      if (rememberMe) {
-        localStorage.setItem(AUTH_STORAGE_KEYS.SESSION, JSON.stringify(sessionPayload));
-        try {
-          localStorage.setItem(AUTH_STORAGE_KEYS.REMEMBERED_EMAIL, cleanEmail);
-        } catch (e) { /* ignore */ }
-      } else {
-        sessionStorage.setItem(AUTH_STORAGE_KEYS.SESSION, JSON.stringify(sessionPayload));
-        try {
-          localStorage.removeItem(AUTH_STORAGE_KEYS.REMEMBERED_EMAIL);
-          localStorage.removeItem(AUTH_STORAGE_KEYS.SESSION);
-        } catch (e) { /* ignore */ }
-      }
-
-      return {
-        success: true,
-        message: `Selamat datang kembali, ${formatted.name}!`,
-        user: formatted
-      };
-    } catch (err) {
-      console.error('Firebase Login Error:', err);
-      return {
-        success: false,
-        message: getFriendlyFirebaseErrorMessage(err.code)
-      };
-    }
+  // VALIDASI SISTEM: Tolak login lokal jika Firebase belum aktif
+  if (!isFirebaseConfigured || !auth) {
+    return {
+      success: false,
+      message: 'Layanan autentikasi belum tersedia atau belum dikonfigurasi. Harap periksa kredensial Firebase pada berkas .env dan coba beberapa saat lagi.'
+    };
   }
 
-  // FALLBACK LOKAL: Jika kunci Firebase belum dimasukkan ke .env
   try {
-    const users = getRegisteredUsers();
-    const user = users.find(
-      u => u.email.toLowerCase() === cleanEmail && u.password === cleanPassword
-    );
+    // Terapkan persistensi sesi resmi Firebase (Remember Me)
+    const persistence = rememberMe ? browserLocalPersistence : browserSessionPersistence;
+    await setPersistence(auth, persistence);
 
-    if (!user) {
-      return { success: false, message: 'Email atau kata sandi tidak cocok. Silakan periksa kembali.' };
+    // Verifikasi kata sandi langsung ke server Firebase Authentication
+    const userCredential = await signInWithEmailAndPassword(auth, cleanEmail, cleanPassword);
+    const formatted = formatFirebaseUser(userCredential.user);
+
+    // Cek apakah data nama tersimpan di registrasi lokal jika di Firebase masih kosong
+    const registered = getRegisteredUsers();
+    const foundReg = registered.find(u => u.email && u.email.toLowerCase() === cleanEmail);
+    if (foundReg && foundReg.name && (!userCredential.user.displayName || userCredential.user.displayName.trim() === '')) {
+      formatted.name = foundReg.name;
+      try {
+        updateProfile(userCredential.user, { displayName: foundReg.name }).catch(() => {});
+      } catch (e) {}
     }
 
+    // Simpan sesi aktif (HANYA data publik, TANPA PASSWORD)
     const sessionPayload = {
-      user: {
-        name: user.name,
-        email: user.email,
-        provider: 'local',
-        initial: user.name.charAt(0).toUpperCase()
-      },
+      user: formatted,
       loginTime: new Date().toISOString(),
       rememberMe: Boolean(rememberMe)
     };
 
     if (rememberMe) {
       localStorage.setItem(AUTH_STORAGE_KEYS.SESSION, JSON.stringify(sessionPayload));
-      localStorage.setItem(AUTH_STORAGE_KEYS.REMEMBERED_EMAIL, cleanEmail);
+      try {
+        localStorage.setItem(AUTH_STORAGE_KEYS.REMEMBERED_EMAIL, cleanEmail);
+      } catch (e) { /* ignore */ }
     } else {
       sessionStorage.setItem(AUTH_STORAGE_KEYS.SESSION, JSON.stringify(sessionPayload));
-      localStorage.removeItem(AUTH_STORAGE_KEYS.REMEMBERED_EMAIL);
-      localStorage.removeItem(AUTH_STORAGE_KEYS.SESSION);
+      try {
+        localStorage.removeItem(AUTH_STORAGE_KEYS.REMEMBERED_EMAIL);
+        localStorage.removeItem(AUTH_STORAGE_KEYS.SESSION);
+      } catch (e) { /* ignore */ }
     }
 
     return {
       success: true,
-      message: `Selamat datang kembali, ${user.name}!`,
-      user: sessionPayload.user
+      message: `Selamat datang kembali, ${formatted.name}!`,
+      user: formatted
     };
-  } catch (e) {
-    return { success: false, message: 'Gagal melakukan verifikasi login.' };
+  } catch (err) {
+    console.error('Firebase Login Error:', err);
+    return {
+      success: false,
+      message: getFriendlyFirebaseErrorMessage(err.code)
+    };
   }
 }
 
 /**
- * 3. Fitur Lupa Kata Sandi (Atur Ulang Sandi)
- * Mengirim email pemulihan sungguhan melalui Firebase jika aktif, atau reset lokal.
+ * 3. Fitur Lupa Kata Sandi (Forgot Password)
+ * Wajib menggunakan sendPasswordResetEmail dari Firebase Authentication.
+ * Mengirimkan email tautan resmi dari Firebase. Mekanisme penggantian password lokal
+ * tanpa verifikasi kepemilikan akun telah DIHAPUS SEPENUHNYA.
  */
-export async function resetPassword(email, newPassword = '') {
+export async function resetPassword(email) {
   const cleanEmail = (email || '').trim().toLowerCase();
 
-  if (!cleanEmail) {
-    return { success: false, message: 'Masukkan alamat email yang terdaftar.' };
+  if (!cleanEmail || !cleanEmail.includes('@')) {
+    return { success: false, message: 'Masukkan format alamat email yang valid dan terdaftar.' };
   }
 
-  // JIKA FIREBASE TERSEDIA: Kirim email reset kata sandi resmi dari Firebase
-  if (isFirebaseConfigured && auth) {
-    try {
-      await sendPasswordResetEmail(auth, cleanEmail);
-      return {
-        success: true,
-        message: `Tautan pemulihan kata sandi telah dikirimkan ke alamat ${cleanEmail}. Harap periksa kotak masuk atau folder spam Anda.`
-      };
-    } catch (err) {
-      console.error('Firebase Reset Password Error:', err);
-      return {
-        success: false,
-        message: getFriendlyFirebaseErrorMessage(err.code)
-      };
-    }
+  // VALIDASI SISTEM: Layanan reset password hanya berjalan melalui email resmi Firebase
+  if (!isFirebaseConfigured || !auth) {
+    return {
+      success: false,
+      message: 'Layanan reset kata sandi belum tersedia karena Firebase belum dikonfigurasi. Penggantian kata sandi tanpa verifikasi email tidak diizinkan demi keamanan akun.'
+    };
   }
 
-  // FALLBACK LOKAL: Jika kunci Firebase belum disetel
   try {
-    const cleanPassword = (newPassword || '').trim();
-    if (!cleanPassword || cleanPassword.length < 4) {
-      return { success: false, message: 'Kata sandi baru minimal 4 karakter.' };
-    }
-
-    const users = getRegisteredUsers();
-    const userIndex = users.findIndex(u => u.email.toLowerCase() === cleanEmail);
-
-    if (userIndex === -1) {
-      return { success: false, message: 'Alamat email tidak ditemukan dalam sistem pendaftaran.' };
-    }
-
-    users[userIndex].password = cleanPassword;
-    saveRegisteredUsers(users);
-
+    // Kirim email reset resmi dari Firebase Authentication
+    await sendPasswordResetEmail(auth, cleanEmail);
     return {
       success: true,
-      message: 'Kata sandi baru berhasil disimpan! Silakan masuk dengan kata sandi baru Anda.'
+      message: `Tautan verifikasi pemulihan kata sandi telah dikirimkan ke alamat ${cleanEmail}. Harap periksa kotak masuk atau folder spam email Anda untuk mengatur ulang kata sandi.`
     };
-  } catch (e) {
-    return { success: false, message: 'Gagal mengatur ulang kata sandi.' };
+  } catch (err) {
+    console.error('Firebase Reset Password Error:', err);
+    return {
+      success: false,
+      message: getFriendlyFirebaseErrorMessage(err.code)
+    };
   }
 }
 
 /**
- * 4. Masuk Sungguhan dengan Google OAuth via Firebase Popup
- * Membuka jendela dialog resmi Google dengan pilihan akun Google pengguna sungguhan.
+ * 4. Masuk dengan Google OAuth Resmi (signInWithPopup)
+ * Membuka jendela dialog autentikasi resmi Google.
  */
 export async function loginWithFirebaseGoogle(rememberMe = true) {
   if (!isFirebaseConfigured || !auth) {
     return {
       success: false,
-      message: 'Konfigurasi Firebase belum aktif di .env. Anda dapat menggunakan pilihan akun simulasi di bawah.'
+      message: 'Layanan Google Authentication belum tersedia. Harap periksa konfigurasi Firebase pada berkas .env.'
     };
   }
 
@@ -488,29 +444,21 @@ export async function loginWithFirebaseGoogle(rememberMe = true) {
     const result = await signInWithPopup(auth, googleProvider);
     const formatted = formatFirebaseUser(result.user);
 
-    // Catat nama dan akun Google ke data registrasi lokal agar permanen
+    // Simpan metadata akun Google (TANPA PASSWORD)
     if (result.user && result.user.email) {
-      const users = getRegisteredUsers();
-      const gEmail = result.user.email.toLowerCase();
-      const existingIdx = users.findIndex(u => u.email.toLowerCase() === gEmail);
-      const userMeta = {
+      saveRegisteredUserMeta({
         uid: result.user.uid,
         name: formatted.name,
-        email: gEmail,
+        email: result.user.email.toLowerCase(),
         createdAt: new Date().toISOString()
-      };
-      if (existingIdx !== -1) {
-        users[existingIdx] = { ...users[existingIdx], ...userMeta };
-      } else {
-        users.push(userMeta);
-      }
-      saveRegisteredUsers(users);
+      });
 
       const sessionPayload = {
         user: formatted,
         loginTime: new Date().toISOString(),
         rememberMe: Boolean(rememberMe)
       };
+
       if (rememberMe) {
         localStorage.setItem(AUTH_STORAGE_KEYS.SESSION, JSON.stringify(sessionPayload));
         try {
@@ -536,97 +484,6 @@ export async function loginWithFirebaseGoogle(rememberMe = true) {
 }
 
 /**
- * 5. Pilihan Akun Google Simulasi (Fallback / Offline)
- */
-export function getGoogleAccounts() {
-  try {
-    const raw = localStorage.getItem(AUTH_STORAGE_KEYS.GOOGLE_ACCOUNTS);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed;
-      }
-    }
-  } catch (e) {
-    // Abaikan galat storage
-  }
-  return DEFAULT_GOOGLE_ACCOUNTS;
-}
-
-export function addGoogleAccount(name, email) {
-  try {
-    const current = getGoogleAccounts();
-    const cleanName = (name || '').trim();
-    const cleanEmail = (email || '').trim().toLowerCase();
-
-    if (!cleanName || !cleanEmail || !cleanEmail.includes('@')) {
-      return { success: false, message: 'Nama dan email Google valid wajib diisi.' };
-    }
-
-    const exists = current.find(a => a.email.toLowerCase() === cleanEmail);
-    if (exists) {
-      return { success: true, account: exists };
-    }
-
-    const newAccount = {
-      id: `g_${Date.now()}`,
-      name: cleanName,
-      email: cleanEmail,
-      type: cleanEmail.endsWith('belajar.id') ? 'Akun Belajar.id' : 'Google Akun',
-      initial: cleanName.charAt(0).toUpperCase(),
-      bgColor: '#1a73e8'
-    };
-
-    const updated = [...current, newAccount];
-    localStorage.setItem(AUTH_STORAGE_KEYS.GOOGLE_ACCOUNTS, JSON.stringify(updated));
-    return { success: true, account: newAccount };
-  } catch (e) {
-    return { success: false, message: 'Gagal menambahkan akun Google.' };
-  }
-}
-
-export function loginWithGoogle(googleAccount, rememberMe = true) {
-  try {
-    if (!googleAccount || !googleAccount.email) {
-      return { success: false, message: 'Akun Google tidak valid.' };
-    }
-
-    const userPayload = {
-      name: googleAccount.name,
-      email: googleAccount.email,
-      provider: 'google',
-      accountType: googleAccount.type || 'Akun Google',
-      avatar: googleAccount.initial || 'G',
-      initial: googleAccount.initial || 'G',
-      color: googleAccount.bgColor || '#1a73e8'
-    };
-
-    const sessionPayload = {
-      user: userPayload,
-      loginTime: new Date().toISOString(),
-      rememberMe: Boolean(rememberMe)
-    };
-
-    if (rememberMe) {
-      localStorage.setItem(AUTH_STORAGE_KEYS.SESSION, JSON.stringify(sessionPayload));
-      localStorage.setItem(AUTH_STORAGE_KEYS.REMEMBERED_EMAIL, googleAccount.email);
-    } else {
-      sessionStorage.setItem(AUTH_STORAGE_KEYS.SESSION, JSON.stringify(sessionPayload));
-      localStorage.removeItem(AUTH_STORAGE_KEYS.REMEMBERED_EMAIL);
-      localStorage.removeItem(AUTH_STORAGE_KEYS.SESSION);
-    }
-
-    return {
-      success: true,
-      message: `Berhasil terhubung dengan Google sebagai ${googleAccount.name}!`,
-      user: userPayload
-    };
-  } catch (e) {
-    return { success: false, message: 'Gagal terhubung dengan akun Google.' };
-  }
-}
-
-/**
  * Mendapatkan email yang dicentang 'Remember Me'
  */
 export function getRememberedEmail() {
@@ -638,7 +495,7 @@ export function getRememberedEmail() {
 }
 
 /**
- * Memeriksa apakah ada sesi login aktif (lokal)
+ * Memeriksa sesi login aktif dari storage peramban (TANPA PASSWORD)
  */
 export function getCurrentSession() {
   try {
@@ -661,6 +518,7 @@ export function getCurrentSession() {
 
 /**
  * Berlangganan status perubahan autentikasi Firebase secara real-time
+ * Firebase Authentication adalah single source of truth.
  */
 export function subscribeToAuthChanges(onUserChanged) {
   if (isFirebaseConfigured && auth) {
@@ -669,44 +527,18 @@ export function subscribeToAuthChanges(onUserChanged) {
         const user = formatFirebaseUser(fbUser);
         onUserChanged(user);
       } else {
-        // Jika tidak ada user Firebase, cek apakah ada sesi lokal
-        const local = getCurrentSession();
-        onUserChanged(local);
+        onUserChanged(null);
       }
     });
   }
 
-  // Jika Firebase belum aktif, gunakan sesi lokal saat ini
-  const local = getCurrentSession();
-  onUserChanged(local);
+  // Jika Firebase belum aktif, sesi tidak valid
+  onUserChanged(null);
   return () => {};
 }
 
 /**
- * Masuk Cepat sebagai Tamu (Guest)
- */
-export function loginAsGuest() {
-  try {
-    const acak = Math.floor(1000 + Math.random() * 9000);
-    const guestUser = {
-      name: `Siswa Tamu #${acak}`,
-      email: `tamu${acak}@titralab.id`,
-      initial: 'T',
-      isGuest: true
-    };
-    sessionStorage.setItem(AUTH_STORAGE_KEYS.SESSION, JSON.stringify({
-      user: guestUser,
-      loginTime: new Date().toISOString(),
-      rememberMe: false
-    }));
-    return guestUser;
-  } catch (e) {
-    return { name: 'Siswa Tamu', email: 'tamu@titralab.id', initial: 'T', isGuest: true };
-  }
-}
-
-/**
- * Perbarui Nama Tampilan Pengguna
+ * Perbarui Nama Tampilan Pengguna di Profil Firebase Auth
  */
 export async function updateUserProfileName(newName) {
   const cleanName = (newName || '').trim();
@@ -742,12 +574,12 @@ export async function updateUserProfileName(newName) {
       sessionStorage.setItem(AUTH_STORAGE_KEYS.SESSION, JSON.stringify(payload));
     }
 
-    // Perbarui juga di daftar pengguna terdaftar lokal jika cocok
+    // Perbarui metadata lokal jika cocok
     const users = getRegisteredUsers();
     const idx = users.findIndex(u => u.email && updatedUser.email && u.email.toLowerCase() === updatedUser.email.toLowerCase());
     if (idx !== -1) {
       users[idx].name = cleanName;
-      saveRegisteredUsers(users);
+      localStorage.setItem(AUTH_STORAGE_KEYS.USERS_METADATA, JSON.stringify(users));
     }
 
     return {
@@ -761,7 +593,7 @@ export async function updateUserProfileName(newName) {
 }
 
 /**
- * Keluar (Logout)
+ * Keluar (Logout) dari Sesi Firebase dan Membersihkan Sesi Lokal
  */
 export async function logoutUser() {
   try {

@@ -4,23 +4,21 @@ import {
   registerUser, 
   resetPassword, 
   getRememberedEmail,
-  getGoogleAccounts,
-  addGoogleAccount,
-  loginWithGoogle,
   loginWithFirebaseGoogle,
   isFirebaseConfigured
 } from '../utils/auth';
 
 /**
  * Komponen LoginPage (Halaman Masuk, Daftar, Lupa Sandi, & Remember Sandi)
- * Dilengkapi:
- * - Autentikasi Firebase Cloud Sungguhan (Email & Password, Google OAuth, Reset Password)
- * - Fitur Login (Sign In)
- * - Fitur Register (Daftar Akun)
- * - Fitur Lupa Kata Sandi (Forgot Password dengan tautan resmi)
- * - Fitur Remember Sandi (Centang "Remember me" via Firebase Persistence)
- * - Fitur Terhubung dengan Pilihan Akun Google (Popup resmi Google OAuth atau Pemilih Akun)
- * - Mode Transisi / Cadangan jika Kredensial Firebase di .env belum disetel
+ * 
+ * Standar Keamanan (Temuan Dosen 01-02 P1):
+ * 1. Menggunakan Firebase Authentication secara eksklusif.
+ * 2. Tidak ada penyimpanan kata sandi dalam localStorage / sessionStorage / memori lokal.
+ * 3. Registrasi menggunakan createUserWithEmailAndPassword (Firebase Auth).
+ * 4. Login menggunakan signInWithEmailAndPassword (Firebase Auth).
+ * 5. Google SSO menggunakan signInWithPopup (Firebase Auth).
+ * 6. Lupa Kata Sandi menggunakan sendPasswordResetEmail (Firebase Auth) melalui tautan email resmi.
+ * 7. Mekanisme pergantian kata sandi lokal tanpa verifikasi telah dihapus sepenuhnya.
  */
 export default function LoginPage({ onLoginSuccess }) {
   // Mode tampilan: 'login' | 'register' | 'forgot'
@@ -39,19 +37,8 @@ export default function LoginPage({ onLoginSuccess }) {
   const [regConfirmPassword, setRegConfirmPassword] = useState('');
   const [showRegPassword, setShowRegPassword] = useState(false);
 
-  // State Formulir Lupa Sandi
+  // State Formulir Lupa Sandi (Hanya Email Terdaftar)
   const [forgotEmail, setForgotEmail] = useState('');
-  const [forgotNewPassword, setForgotNewPassword] = useState('');
-  const [forgotConfirmPassword, setForgotConfirmPassword] = useState('');
-  const [showForgotPass, setShowForgotPass] = useState(false);
-
-  // State Dialog Pilihan Akun Google
-  const [showGoogleModal, setShowGoogleModal] = useState(false);
-  const [googleAccountsList, setGoogleAccountsList] = useState([]);
-  const [connectingGoogleId, setConnectingGoogleId] = useState(null);
-  const [showAddGoogle, setShowAddGoogle] = useState(false);
-  const [customGoogleName, setCustomGoogleName] = useState('');
-  const [customGoogleEmail, setCustomGoogleEmail] = useState('');
 
   // State Pemuatan (Loading)
   const [isLoading, setIsLoading] = useState(false);
@@ -61,14 +48,13 @@ export default function LoginPage({ onLoginSuccess }) {
   const [pesanGalat, setPesanGalat] = useState('');
   const [pesanSukses, setPesanSukses] = useState('');
 
-  // Saat pertama dimuat, isi email yang tersimpan jika Remember Me pernah dicentang
+  // Saat pertama dimuat, isi email yang tersimpan jika Remember Me pernah dicentang (TANPA password)
   useEffect(() => {
     const remembered = getRememberedEmail();
     if (remembered) {
       setLoginEmail(remembered);
       setRememberMe(true);
     }
-    setGoogleAccountsList(getGoogleAccounts());
   }, []);
 
   const clearMessages = () => {
@@ -76,10 +62,16 @@ export default function LoginPage({ onLoginSuccess }) {
     setPesanSukses('');
   };
 
-  // 1. Eksekusi Login (Mendukung Firebase & Fallback)
+  // 1. Eksekusi Login via Firebase Authentication
   const handleLoginSubmit = async (e) => {
     if (e) e.preventDefault();
     clearMessages();
+
+    if (!isFirebaseConfigured) {
+      setPesanGalat('Layanan autentikasi belum tersedia atau belum dikonfigurasi pada berkas .env. Silakan hubungi administrator.');
+      return;
+    }
+
     setIsLoading(true);
 
     try {
@@ -99,10 +91,15 @@ export default function LoginPage({ onLoginSuccess }) {
     }
   };
 
-  // 2. Eksekusi Register (Mendukung Firebase & Fallback)
+  // 2. Eksekusi Register via Firebase Authentication
   const handleRegisterSubmit = async (e) => {
     if (e) e.preventDefault();
     clearMessages();
+
+    if (!isFirebaseConfigured) {
+      setPesanGalat('Layanan autentikasi belum tersedia atau belum dikonfigurasi pada berkas .env. Pendaftaran akun lokal tidak diizinkan demi keamanan.');
+      return;
+    }
 
     if (regPassword.length < 6) {
       setPesanGalat('Kata sandi minimal 6 karakter sesuai standar keamanan.');
@@ -120,10 +117,12 @@ export default function LoginPage({ onLoginSuccess }) {
       if (res.success) {
         setPesanSukses(res.message);
         setLoginEmail(regEmail);
-        setLoginPassword(regPassword);
+        // Kosongkan kata sandi dari state demi keamanan (jangan simpan di memori)
+        setRegPassword('');
+        setRegConfirmPassword('');
         setTimeout(() => {
           setAuthMode('login');
-        }, 1400);
+        }, 1500);
       } else {
         setPesanGalat(res.message);
       }
@@ -134,30 +133,30 @@ export default function LoginPage({ onLoginSuccess }) {
     }
   };
 
-  // 3. Eksekusi Reset Kata Sandi (Kirim Email Firebase / Fallback)
+  // 3. Eksekusi Reset Kata Sandi via Email Resmi Firebase
   const handleForgotSubmit = async (e) => {
     if (e) e.preventDefault();
     clearMessages();
 
+    const cleanEmail = (forgotEmail || '').trim();
+    if (!cleanEmail) {
+      setPesanGalat('Silakan masukkan alamat email yang terdaftar.');
+      return;
+    }
+
     if (!isFirebaseConfigured) {
-      if (forgotNewPassword !== forgotConfirmPassword) {
-        setPesanGalat('Konfirmasi kata sandi baru tidak sama.');
-        return;
-      }
+      setPesanGalat('Layanan pemulihan kata sandi belum tersedia karena Firebase belum dikonfigurasi. Penggantian kata sandi tanpa verifikasi email tidak diizinkan.');
+      return;
     }
 
     setIsLoading(true);
     try {
-      const res = await resetPassword(forgotEmail, forgotNewPassword);
+      const res = await resetPassword(cleanEmail);
       if (res.success) {
         setPesanSukses(res.message);
-        if (!isFirebaseConfigured) {
-          setLoginEmail(forgotEmail);
-          setLoginPassword(forgotNewPassword);
-        }
         setTimeout(() => {
           setAuthMode('login');
-        }, 2500);
+        }, 3500);
       } else {
         setPesanGalat(res.message);
       }
@@ -168,57 +167,29 @@ export default function LoginPage({ onLoginSuccess }) {
     }
   };
 
-  // 4. Eksekusi Masuk dengan Google (Popup Resmi Firebase / Akun Chooser)
+  // 4. Eksekusi Masuk dengan Google OAuth Resmi (Firebase Popup)
   const handleGoogleAuthClick = async () => {
     clearMessages();
-    if (isFirebaseConfigured) {
-      setIsGoogleLoading(true);
-      try {
-        const res = await loginWithFirebaseGoogle(rememberMe);
-        if (res.success) {
-          setPesanSukses(res.message);
-          if (onLoginSuccess) {
-            onLoginSuccess(res.user);
-          }
-        } else {
-          setPesanGalat(res.message);
-        }
-      } catch (err) {
-        setPesanGalat('Gagal menghubungkan akun Google.');
-      } finally {
-        setIsGoogleLoading(false);
-      }
-    } else {
-      // Jika Firebase belum disetel di .env, tampilkan dialog pemilih akun Google simulasi & petunjuk
-      setShowGoogleModal(true);
+    if (!isFirebaseConfigured) {
+      setPesanGalat('Layanan Google Authentication belum tersedia. Harap periksa konfigurasi Firebase pada berkas .env.');
+      return;
     }
-  };
 
-  // 6. Pilih Akun dari Modal Dialog Simulasi
-  const handleSelectGoogleAccount = (account) => {
-    setConnectingGoogleId(account.id);
-    setTimeout(() => {
-      const res = loginWithGoogle(account, rememberMe);
-      setConnectingGoogleId(null);
-      setShowGoogleModal(false);
-      if (res.success && onLoginSuccess) {
-        onLoginSuccess(res.user);
+    setIsGoogleLoading(true);
+    try {
+      const res = await loginWithFirebaseGoogle(rememberMe);
+      if (res.success) {
+        setPesanSukses(res.message);
+        if (onLoginSuccess) {
+          onLoginSuccess(res.user);
+        }
+      } else {
+        setPesanGalat(res.message);
       }
-    }, 450);
-  };
-
-  // 7. Tambah Akun Google Baru di Modal Simulasi
-  const handleAddCustomGoogleAccount = (e) => {
-    if (e) e.preventDefault();
-    const res = addGoogleAccount(customGoogleName, customGoogleEmail);
-    if (res.success && res.account) {
-      setGoogleAccountsList(getGoogleAccounts());
-      setShowAddGoogle(false);
-      setCustomGoogleName('');
-      setCustomGoogleEmail('');
-      handleSelectGoogleAccount(res.account);
-    } else {
-      alert(res.message || 'Gagal menambahkan akun Google.');
+    } catch (err) {
+      setPesanGalat('Gagal menghubungkan akun Google.');
+    } finally {
+      setIsGoogleLoading(false);
     }
   };
 
@@ -252,6 +223,20 @@ export default function LoginPage({ onLoginSuccess }) {
                 <span className="auth-brand-sub">Kimia Asam Basa • SMA XI</span>
               </div>
             </div>
+
+            {/* Peringatan jika konfigurasi Firebase belum siap */}
+            {!isFirebaseConfigured && (
+              <div className="auth-alert alert-error" role="alert">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10" />
+                  <line x1="12" y1="8" x2="12" y2="12" />
+                  <line x1="12" y1="16" x2="12.01" y2="16" />
+                </svg>
+                <span>
+                  Layanan autentikasi belum dikonfigurasi. Harap periksa kredensial Firebase pada berkas .env untuk mengaktifkan login dan registrasi.
+                </span>
+              </div>
+            )}
 
             {/* Kotak Pesan Status Sukses atau Galat */}
             {pesanGalat && (
@@ -369,7 +354,7 @@ export default function LoginPage({ onLoginSuccess }) {
                   </div>
                 </div>
 
-                {/* Checkbox Remember Me (Centang Ingat Sandi) */}
+                {/* Checkbox Remember Me (Ingat Email via Firebase Local Persistence) */}
                 <div className="auth-options-row">
                   <label className="auth-checkbox-label">
                     <input
@@ -391,7 +376,11 @@ export default function LoginPage({ onLoginSuccess }) {
                 </div>
 
                 {/* Tombol Utama Sign In */}
-                <button type="submit" className="btn-auth-primary" disabled={isLoading}>
+                <button 
+                  type="submit" 
+                  className="btn-auth-primary" 
+                  disabled={isLoading || !isFirebaseConfigured}
+                >
                   {isLoading ? 'SIGNING IN...' : 'SIGN IN'}
                 </button>
 
@@ -402,12 +391,12 @@ export default function LoginPage({ onLoginSuccess }) {
                   <span className="auth-divider-line"></span>
                 </div>
 
-                {/* Tombol Terhubung dengan Pilihan Akun Google */}
+                {/* Tombol Google OAuth Resmi */}
                 <button
                   type="button"
                   className="btn-google-auth"
                   onClick={handleGoogleAuthClick}
-                  disabled={isGoogleLoading}
+                  disabled={isGoogleLoading || !isFirebaseConfigured}
                 >
                   <svg className="google-icon-svg" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
                     <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"/>
@@ -445,7 +434,7 @@ export default function LoginPage({ onLoginSuccess }) {
                 <div className="auth-heading-wrap">
                   <h1 className="auth-title">Create an Account</h1>
                   <p className="auth-subtitle">
-                    Daftarkan akun Anda untuk mencatat riwayat modul dan nilai kuis kimia asam basa.
+                    Daftarkan akun Anda melalui Firebase Authentication untuk mencatat riwayat modul dan nilai kuis kimia asam basa.
                   </p>
                 </div>
 
@@ -555,7 +544,11 @@ export default function LoginPage({ onLoginSuccess }) {
                 </div>
 
                 {/* Tombol Register */}
-                <button type="submit" className="btn-auth-primary" disabled={isLoading}>
+                <button 
+                  type="submit" 
+                  className="btn-auth-primary" 
+                  disabled={isLoading || !isFirebaseConfigured}
+                >
                   {isLoading ? 'CREATING ACCOUNT...' : 'CREATE ACCOUNT'}
                 </button>
 
@@ -570,7 +563,7 @@ export default function LoginPage({ onLoginSuccess }) {
                   type="button"
                   className="btn-google-auth"
                   onClick={handleGoogleAuthClick}
-                  disabled={isGoogleLoading}
+                  disabled={isGoogleLoading || !isFirebaseConfigured}
                 >
                   <svg className="google-icon-svg" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
                     <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"/>
@@ -601,17 +594,14 @@ export default function LoginPage({ onLoginSuccess }) {
             )}
 
             {/* ============================================================
-                FORM C: FORGOT PASSWORD (Reset Password)
+                FORM C: FORGOT PASSWORD (Reset Kata Sandi via Email Resmi)
                 ============================================================ */}
             {authMode === 'forgot' && (
               <form onSubmit={handleForgotSubmit} className="auth-form-content">
                 <div className="auth-heading-wrap">
                   <h1 className="auth-title">Reset your Password</h1>
                   <p className="auth-subtitle">
-                    {isFirebaseConfigured 
-                      ? 'Masukkan email terdaftar Anda. Tautan pemulihan kata sandi resmi akan dikirim ke email Anda oleh Firebase.' 
-                      : 'Masukkan email terdaftar dan tentukan kata sandi baru Anda untuk kembali belajar.'
-                    }
+                    Masukkan email terdaftar Anda. Tautan verifikasi pemulihan kata sandi resmi akan dikirimkan ke alamat email Anda oleh Firebase Authentication.
                   </p>
                 </div>
 
@@ -635,74 +625,18 @@ export default function LoginPage({ onLoginSuccess }) {
                       value={forgotEmail}
                       onChange={(e) => setForgotEmail(e.target.value)}
                       required
+                      autoComplete="email"
                     />
                   </div>
                 </div>
 
-                {/* Jika Firebase belum aktif, tampilkan input sandi baru manual */}
-                {!isFirebaseConfigured && (
-                  <>
-                    <div className="auth-field-group">
-                      <label htmlFor="forgot-new-password-input" className="auth-label">
-                        New Password
-                      </label>
-                      <div className="auth-input-wrapper">
-                        <span className="auth-input-icon" aria-hidden="true">
-                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                            <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
-                            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                          </svg>
-                        </span>
-                        <input
-                          id="forgot-new-password-input"
-                          type={showForgotPass ? 'text' : 'password'}
-                          className="auth-input input-with-toggle"
-                          placeholder="Enter New Password"
-                          value={forgotNewPassword}
-                          onChange={(e) => setForgotNewPassword(e.target.value)}
-                          required
-                        />
-                        <button
-                          type="button"
-                          className="auth-password-toggle"
-                          onClick={() => setShowForgotPass(!showForgotPass)}
-                          aria-label="Toggle password"
-                        >
-                          {showForgotPass ? '🙈' : '👁️'}
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="auth-field-group">
-                      <label htmlFor="forgot-confirm-password-input" className="auth-label">
-                        Confirm New Password
-                      </label>
-                      <div className="auth-input-wrapper">
-                        <span className="auth-input-icon" aria-hidden="true">
-                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                          </svg>
-                        </span>
-                        <input
-                          id="forgot-confirm-password-input"
-                          type={showForgotPass ? 'text' : 'password'}
-                          className="auth-input"
-                          placeholder="Re-enter New Password"
-                          value={forgotConfirmPassword}
-                          onChange={(e) => setForgotConfirmPassword(e.target.value)}
-                          required
-                        />
-                      </div>
-                    </div>
-                  </>
-                )}
-
-                {/* Tombol Simpan Sandi Baru */}
-                <button type="submit" className="btn-auth-primary" disabled={isLoading}>
-                  {isLoading 
-                    ? 'SENDING...' 
-                    : (isFirebaseConfigured ? 'SEND RESET LINK VIA FIREBASE' : 'RESET PASSWORD')
-                  }
+                {/* Tombol Kirim Tautan Reset Resmi */}
+                <button 
+                  type="submit" 
+                  className="btn-auth-primary" 
+                  disabled={isLoading || !isFirebaseConfigured}
+                >
+                  {isLoading ? 'SENDING RESET LINK...' : 'SEND PASSWORD RESET EMAIL'}
                 </button>
 
                 {/* Kembali ke Sign In */}
@@ -846,154 +780,6 @@ export default function LoginPage({ onLoginSuccess }) {
 
         </div>
       </div>
-
-      {/* ============================================================
-          MODAL DIALOG: PILIHAN AKUN GOOGLE (GOOGLE ACCOUNT CHOOSER)
-          ============================================================ */}
-      {showGoogleModal && (
-        <div 
-          className="google-modal-overlay" 
-          role="dialog" 
-          aria-modal="true" 
-          aria-labelledby="google-picker-title"
-          onClick={() => setShowGoogleModal(false)}
-        >
-          <div 
-            className="google-picker-card" 
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Header Google OAuth */}
-            <div className="google-picker-header">
-              <svg className="google-logo-svg" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
-                <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"/>
-                <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.36 24 12 24z"/>
-                <path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.18 0 10.04 0 12s.45 3.82 1.25 5.42l4.03-3.15z"/>
-                <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.36 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"/>
-              </svg>
-              <h2 id="google-picker-title" className="google-picker-title">
-                Pilih Akun Google
-              </h2>
-              <p className="google-picker-subtitle">
-                untuk melanjutkan ke <strong>TitraLab PhET Kimia Asam Basa</strong>
-              </p>
-            </div>
-
-            {/* Daftar Pilihan Akun Google */}
-            <div className="google-accounts-list" role="list">
-              {googleAccountsList.map((acc) => {
-                const isConnecting = connectingGoogleId === acc.id;
-                return (
-                  <button
-                    key={acc.id}
-                    type="button"
-                    role="listitem"
-                    className="google-account-item"
-                    disabled={isConnecting}
-                    onClick={() => handleSelectGoogleAccount(acc)}
-                  >
-                    <div 
-                      className="google-avatar-circle"
-                      style={{ backgroundColor: acc.bgColor || '#1a73e8' }}
-                      aria-hidden="true"
-                    >
-                      {acc.initial}
-                    </div>
-                    <div className="google-account-info">
-                      <div className="google-account-name-row">
-                        <strong className="google-name">{acc.name}</strong>
-                        {acc.type && (
-                          <span className={`google-badge ${acc.email.includes('belajar.id') ? 'badge-belajar' : ''}`}>
-                            {acc.type}
-                          </span>
-                        )}
-                      </div>
-                      <span className="google-email">{acc.email}</span>
-                    </div>
-
-                    <div className="google-item-action" aria-hidden="true">
-                      {isConnecting ? (
-                        <span className="google-spinner"></span>
-                      ) : (
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <polyline points="9 18 15 12 9 6"></polyline>
-                        </svg>
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
-
-              {/* Opsi Gunakan Akun Lain */}
-              {!showAddGoogle ? (
-                <button
-                  type="button"
-                  className="google-account-item google-item-add"
-                  onClick={() => setShowAddGoogle(true)}
-                >
-                  <div className="google-avatar-circle circle-add" aria-hidden="true">
-                    +
-                  </div>
-                  <div className="google-account-info">
-                    <span className="google-add-text">Gunakan akun Google lain...</span>
-                    <small className="google-add-desc">Hubungkan akun Gmail atau akun sekolah baru</small>
-                  </div>
-                </button>
-              ) : (
-                <form onSubmit={handleAddCustomGoogleAccount} className="google-add-form">
-                  <span className="google-add-form-title">Hubungkan Akun Google Baru</span>
-                  <div className="google-add-fields">
-                    <input
-                      type="text"
-                      className="auth-input input-google-custom"
-                      placeholder="Nama Lengkap Siswa"
-                      value={customGoogleName}
-                      onChange={(e) => setCustomGoogleName(e.target.value)}
-                      required
-                      autoFocus
-                    />
-                    <input
-                      type="email"
-                      className="auth-input input-google-custom"
-                      placeholder="Email Google (contoh: nama@gmail.com)"
-                      value={customGoogleEmail}
-                      onChange={(e) => setCustomGoogleEmail(e.target.value)}
-                      required
-                    />
-                  </div>
-                  <div className="google-add-actions">
-                    <button type="submit" className="btn-google-confirm">
-                      Masuk dengan Akun Ini
-                    </button>
-                    <button 
-                      type="button" 
-                      className="btn-google-cancel-form"
-                      onClick={() => setShowAddGoogle(false)}
-                    >
-                      Batal
-                    </button>
-                  </div>
-                </form>
-              )}
-            </div>
-
-            {/* Footer Keterangan Privasi Google */}
-            <div className="google-picker-footer">
-              <p className="google-privacy-notice">
-                Untuk melanjutkan, Google akan membagikan nama, alamat email, dan foto profil Anda kepada <strong>TitraLab PhET</strong>. Data Anda hanya disimpan di peramban ini untuk progres belajar.
-              </p>
-              <div className="google-footer-actions">
-                <button
-                  type="button"
-                  className="btn-google-close"
-                  onClick={() => setShowGoogleModal(false)}
-                >
-                  Tutup / Batal
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
