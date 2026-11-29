@@ -34,9 +34,9 @@ export default function ModulSection({
     // Arahkan ke tahap berikutnya yang belum tuntas
     const modStages = stages[modul.id] || {};
     let targetPage = `modul-${modul.id}`;
-    if (modStages.materi && !modStages.simulasi) {
+    if (modStages.materi && (!modStages.simulasi || !modStages.pengamatan)) {
       targetPage = `virtual-lab-${modul.id}`;
-    } else if (modStages.materi && modStages.simulasi && !modStages.kuis) {
+    } else if (modStages.materi && modStages.simulasi && modStages.pengamatan && !modStages.kuis) {
       targetPage = `kuis-modul-${modul.id}`;
     }
 
@@ -208,9 +208,11 @@ export default function ModulSection({
                         )}
                       </li>
                       <li style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                        <span>2. Simulasi PhET</span>
-                        {modStages.simulasi ? (
-                          <span style={{ color: '#22c55e', fontWeight: 600 }}>✓ Selesai</span>
+                        <span>2. Simulasi &amp; Pengamatan</span>
+                        {modStages.pengamatan ? (
+                          <span style={{ color: '#22c55e', fontWeight: 600 }}>✓ Dikumpulkan</span>
+                        ) : modStages.simulasi ? (
+                          <span style={{ color: '#38bdf8', fontWeight: 600 }}>Sedang Diisi</span>
                         ) : !isUnlocked || !modStages.materi ? (
                           <span style={{ color: '#64748b' }}>🔒 Terkunci</span>
                         ) : (
@@ -221,7 +223,7 @@ export default function ModulSection({
                         <span>3. Kuis Evaluasi</span>
                         {modStages.kuis ? (
                           <span style={{ color: '#22c55e', fontWeight: 600 }}>✓ Selesai</span>
-                        ) : !isUnlocked || !modStages.simulasi ? (
+                        ) : !isUnlocked || !modStages.materi || !modStages.pengamatan ? (
                           <span style={{ color: '#64748b' }}>🔒 Terkunci</span>
                         ) : (
                           <span style={{ color: '#f59e0b', fontWeight: 500 }}>Belum Selesai</span>

@@ -348,8 +348,8 @@ export default function KuisModul({
                 ✓
               </div>
               <div>
-                <strong style={{ display: 'block', fontSize: '0.875rem', color: 'var(--color-text-primary, #f8fafc)' }}>Tahap 2: Simulasi</strong>
-                <small style={{ color: '#22c55e', fontSize: '0.75rem' }}>Praktikum Selesai</small>
+                <strong style={{ display: 'block', fontSize: '0.875rem', color: 'var(--color-text-primary, #f8fafc)' }}>Tahap 2: Simulasi &amp; Pengamatan</strong>
+                <small style={{ color: '#22c55e', fontSize: '0.75rem' }}>Pengamatan Dikumpulkan ✓</small>
               </div>
             </div>
 

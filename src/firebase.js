@@ -377,6 +377,164 @@ export async function saveSequentialProgressToFirestore(userId, progressData, em
   }
 }
 
+/**
+ * Menyimpan hasil lembar pengamatan praktikum siswa ke Firestore dan LocalStorage
+ * Disimpan di users/{userId}.pengamatanModul.{moduleId} dan dicatat di quiz_results
+ */
+export async function saveObservationToFirestore({
+  studentId,
+  studentName,
+  studentEmail,
+  moduleId,
+  moduleTitle,
+  dataPengamatan,
+  catatanPengamatan,
+  analisisData
+}) {
+  const modNum = Number(moduleId);
+  const activeUser = auth?.currentUser;
+  const finalStudentId = activeUser ? activeUser.uid : (studentId || 'anon');
+  const finalStudentEmail = (activeUser?.email || studentEmail || '').trim().toLowerCase();
+
+  // Resolusi nama lengkap siswa
+  let finalStudentName = (studentName || '').trim();
+  const isInvalidName = !finalStudentName || 
+    finalStudentName === 'SISWA-ANONIM' || 
+    finalStudentName === 'Siswa TitraLab' || 
+    finalStudentName === finalStudentId || 
+    finalStudentName.startsWith('Siswa-');
+
+  if (isInvalidName) {
+    if (activeUser?.displayName && activeUser.displayName.trim() !== '') {
+      finalStudentName = activeUser.displayName.trim();
+    } else if (finalStudentEmail) {
+      const emailPrefix = finalStudentEmail.split('@')[0];
+      finalStudentName = emailPrefix
+        .replace(/[._-]/g, ' ')
+        .split(' ')
+        .filter(Boolean)
+        .map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+        .join(' ');
+    } else {
+      finalStudentName = 'Siswa TitraLab';
+    }
+  }
+
+  const observationRecord = {
+    moduleId: modNum,
+    moduleTitle: moduleTitle || `Modul 0${modNum}`,
+    dataPengamatan: dataPengamatan || null,
+    catatanPengamatan: catatanPengamatan || '',
+    analisisData: analisisData || null,
+    status: 'Sudah Dikumpulkan',
+    submittedAt: new Date().toISOString()
+  };
+
+  // 1. Simpan selalu ke localStorage per-siswa per-modul
+  try {
+    localStorage.setItem(`titralab_pengamatan_modul_${modNum}_${finalStudentId}`, JSON.stringify(observationRecord));
+  } catch (e) {
+    console.warn('Gagal menyimpan pengamatan di localStorage:', e);
+  }
+
+  if (!db) {
+    return {
+      success: true,
+      localOnly: true,
+      message: 'Lembar pengamatan tersimpan secara lokal di peramban ini.',
+      payload: observationRecord
+    };
+  }
+
+  try {
+    // 2. Simpan di dokumen users/{userId} (aman untuk dibaca/ditulis oleh siswa sendiri)
+    const userDocRef = doc(db, 'users', finalStudentId);
+    await setDoc(userDocRef, {
+      pengamatanModul: {
+        [modNum]: {
+          ...observationRecord,
+          updatedAt: serverTimestamp()
+        }
+      },
+      email: finalStudentEmail || '',
+      name: finalStudentName || ''
+    }, { merge: true });
+
+    // 3. Simpan juga ke quiz_results agar guru dapat memantau lembar pengamatan ini di Panel Guru
+    if (activeUser && activeUser.uid) {
+      const quizPayload = {
+        studentId: finalStudentId,
+        studentName: finalStudentName,
+        studentEmail: finalStudentEmail,
+        quizType: `Lembar Pengamatan Modul 0${modNum}: ${moduleTitle || 'Praktikum Virtual'}`,
+        skor: 100,
+        benar: 1,
+        total: 1,
+        dataPengamatan: dataPengamatan || null,
+        catatanSiswa: catatanPengamatan || (typeof analisisData === 'string' ? analisisData : ''),
+        isObservationSheet: true,
+        moduleId: modNum,
+        attemptCount: 1,
+        status: 'submitted',
+        submittedAt: observationRecord.submittedAt,
+        timestamp: serverTimestamp()
+      };
+      await addDoc(collection(db, 'quiz_results'), quizPayload);
+    }
+
+    return {
+      success: true,
+      message: `Hasil pengamatan Modul 0${modNum} berhasil dikumpulkan dan tersimpan di database atas nama ${finalStudentName}.`,
+      payload: observationRecord
+    };
+  } catch (err) {
+    console.warn('Gagal menyimpan pengamatan ke Cloud Firestore:', err);
+    return {
+      success: true,
+      localOnly: true,
+      message: 'Hasil pengamatan berhasil disimpan di perangkat Anda. Akan disinkronkan saat koneksi server kembali normal.',
+      payload: observationRecord
+    };
+  }
+}
+
+/**
+ * Mengambil lembar pengamatan tersimpan milik siswa (dari Firestore dan cache lokal)
+ */
+export async function getObservationFromFirestore(userId, moduleId) {
+  if (!userId || !moduleId) return null;
+  const modNum = Number(moduleId);
+
+  // 1. Cek cache lokal instan
+  let localData = null;
+  try {
+    const raw = localStorage.getItem(`titralab_pengamatan_modul_${modNum}_${userId}`);
+    if (raw) localData = JSON.parse(raw);
+  } catch (e) {}
+
+  if (!db) return localData;
+
+  // 2. Cek dokumen users/{userId} di Firestore
+  try {
+    const userDocRef = doc(db, 'users', userId);
+    const snap = await getDoc(userDocRef);
+    if (snap.exists()) {
+      const data = snap.data();
+      const remoteObs = data?.pengamatanModul?.[modNum];
+      if (remoteObs) {
+        try {
+          localStorage.setItem(`titralab_pengamatan_modul_${modNum}_${userId}`, JSON.stringify(remoteObs));
+        } catch (e) {}
+        return remoteObs;
+      }
+    }
+  } catch (err) {
+    console.warn('Gagal membaca pengamatan dari Firestore:', err.message);
+  }
+
+  return localData;
+}
+
 export { 
   app, 
   auth, 

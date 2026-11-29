@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { markModuleCompleted } from '../utils/storage';
+import { markModuleCompleted, saveLocalObservation, getLocalObservation } from '../utils/storage';
 import { modul03Meta, alatBahanTitrasi, latihanSoalModul03 } from '../data/modul03Data';
-import { saveQuizResultToFirestore, auth } from '../firebase';
+import { saveQuizResultToFirestore, saveObservationToFirestore, getObservationFromFirestore, auth } from '../firebase';
 
 /**
  * Halaman Virtual Laboratory Modul 03: Praktikum Virtual Titrasi Asam Basa
@@ -54,6 +54,14 @@ export default function VirtualLab03({
   const [isKesimpulanSaved, setIsKesimpulanSaved] = useState(false);
   const [showToast, setShowToast] = useState(false);
 
+  // State Pengumpulan Lembar Pengamatan (Syarat Wajib Akses Kuis)
+  const [isPengamatanDikumpulkan, setIsPengamatanDikumpulkan] = useState(
+    () => Boolean(sequentialProgress?.stages?.[3]?.pengamatan)
+  );
+  const [isSubmittingObservation, setIsSubmittingObservation] = useState(false);
+  const [observationSubmitStatus, setObservationSubmitStatus] = useState(null);
+  const [submittedAtTime, setSubmittedAtTime] = useState(null);
+
   // State 5 Soal Uji Pemahaman Hasil Praktikum Titrasi
   const [currentQuizIdx, setCurrentQuizIdx] = useState(0);
   const [jawabanQuiz, setJawabanQuiz] = useState({});
@@ -65,7 +73,7 @@ export default function VirtualLab03({
   const [isSubmittedToTeacher, setIsSubmittedToTeacher] = useState(false);
   const [teacherSubmissionStatus, setTeacherSubmissionStatus] = useState(null);
 
-  // 1. Muat draft pengerjaan dari localStorage saat dibuka / direfresh
+  // 1. Muat draft pengerjaan dan status pengamatan dari Firestore / localStorage
   useEffect(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY_VLAB03);
@@ -91,7 +99,32 @@ export default function VirtualLab03({
     } catch (e) {
       console.warn('Gagal membaca draft evaluasi VLab 03 dari localStorage:', e);
     }
-  }, []);
+
+    // Periksa status pengumpulan permanen dari akun pengguna
+    const activeUid = currentUser?.uid || currentUser?.email || 'anon';
+    if (sequentialProgress?.stages?.[3]?.pengamatan) {
+      setIsPengamatanDikumpulkan(true);
+    }
+
+    getObservationFromFirestore(activeUid, 3).then((obs) => {
+      if (obs) {
+        if (Array.isArray(obs.dataPengamatan) && obs.dataPengamatan.length > 0) {
+          setDataPengamatan(obs.dataPengamatan);
+        }
+        if (typeof obs.catatanPengamatan === 'string' && obs.catatanPengamatan.trim()) {
+          setKesimpulanUser(obs.catatanPengamatan);
+        }
+        if (obs.analisisData && typeof obs.analisisData === 'object') {
+          if (obs.analisisData.inputMaUser) setInputMaUser(obs.analisisData.inputMaUser);
+          if (obs.analisisData.kesimpulan) setKesimpulanUser(obs.analisisData.kesimpulan);
+        }
+        if (obs.status === 'Sudah Dikumpulkan' || obs.submittedAt) {
+          setIsPengamatanDikumpulkan(true);
+          setSubmittedAtTime(obs.submittedAt || null);
+        }
+      }
+    });
+  }, [currentUser?.uid, currentUser?.email, sequentialProgress?.stages?.[3]?.pengamatan]);
 
   // 2. Simpan draft secara kontinu ke localStorage
   const simpanDraft = (updatedJawaban, updatedIndex, updatedSelesai, updatedSkor, updatedMa, updatedKesimpulan, updatedSubmitted) => {
@@ -288,9 +321,69 @@ export default function VirtualLab03({
     }
   };
 
+  // Handler pengiriman lembar pengamatan simulasi (Syarat Wajib Akses Kuis Modul 03)
+  const handleKirimHasilPengamatan = async () => {
+    setIsSubmittingObservation(true);
+    setObservationSubmitStatus({
+      success: null,
+      message: 'Sedang menyimpan hasil pengamatan dan perhitungan ke database...'
+    });
+
+    const activeUid = currentUser?.uid || currentUser?.email || 'anon';
+    const studentName = currentUser?.displayName || currentUser?.name || (currentUser?.email ? currentUser.email.split('@')[0] : 'Siswa TitraLab');
+    const studentEmail = currentUser?.email || '';
+
+    try {
+      const res = await saveObservationToFirestore({
+        studentId: activeUid,
+        studentName,
+        studentEmail,
+        moduleId: 3,
+        moduleTitle: 'Praktikum Virtual Titrasi Asam Basa',
+        dataPengamatan: [
+          ...dataPengamatan,
+          { id: 'hitungan_ma', label: 'Hasil Hitungan Molaritas HCl (Ma)', nilai: inputMaUser ? `${inputMaUser} M` : '-', status: isHitunganBenar ? 'Benar (0,08 M)' : 'Belum Terverifikasi' }
+        ],
+        catatanPengamatan: kesimpulanUser || `Perhitungan Ma: ${inputMaUser} M`,
+        analisisData: { inputMaUser, isHitunganBenar, kesimpulan: kesimpulanUser }
+      });
+
+      setIsSubmittingObservation(false);
+      setIsPengamatanDikumpulkan(true);
+      const timeStr = new Date().toISOString();
+      setSubmittedAtTime(timeStr);
+
+      // Tandai progres sekuensial: simulasi & pengamatan tuntas
+      if (onCompleteStage) {
+        onCompleteStage(3, 'simulasi');
+        onCompleteStage(3, 'pengamatan');
+      }
+
+      setObservationSubmitStatus({
+        success: true,
+        message: 'Hasil pengamatan berhasil dikirim! Halaman Kuis Modul 03 kini telah terbuka.'
+      });
+      setShowToast(true);
+      setTimeout(() => setShowToast(false), 4000);
+    } catch (err) {
+      setIsSubmittingObservation(false);
+      setObservationSubmitStatus({
+        success: false,
+        message: err.message || 'Gagal mengirim hasil pengamatan. Data tetap tersimpan di browser.'
+      });
+    }
+  };
+
   const handleLanjutKeKuis = () => {
+    if (!isPengamatanDikumpulkan) {
+      alert('Silakan selesaikan simulasi dan kirimkan lembar pengamatan terlebih dahulu untuk membuka kuis.');
+      setActiveStage(4);
+      return;
+    }
+
     if (onCompleteStage) {
       onCompleteStage(3, 'simulasi');
+      onCompleteStage(3, 'pengamatan');
     }
     if (onNavigate) {
       onNavigate('kuis-modul-3');
@@ -907,9 +1000,36 @@ export default function VirtualLab03({
               <div className="data-records-card">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
                   <h4 className="data-title" style={{ margin: 0 }}>Data Pengamatan Titrasi Volumetri:</h4>
-                  <div className="auto-save-indicator-badge">
-                    <span>💾</span>
-                    <span>Tersimpan Otomatis di Peramban</span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                    {isPengamatanDikumpulkan ? (
+                      <span style={{
+                        background: 'rgba(34, 197, 94, 0.2)',
+                        color: '#22c55e',
+                        border: '1px solid rgba(34, 197, 94, 0.4)',
+                        padding: '3px 10px',
+                        borderRadius: '20px',
+                        fontSize: '0.8rem',
+                        fontWeight: 700
+                      }}>
+                        ✓ Sudah Dikumpulkan
+                      </span>
+                    ) : (
+                      <span style={{
+                        background: 'rgba(245, 158, 11, 0.2)',
+                        color: '#f59e0b',
+                        border: '1px solid rgba(245, 158, 11, 0.4)',
+                        padding: '3px 10px',
+                        borderRadius: '20px',
+                        fontSize: '0.8rem',
+                        fontWeight: 700
+                      }}>
+                        ⏳ Belum Dikumpulkan
+                      </span>
+                    )}
+                    <div className="auto-save-indicator-badge">
+                      <span>💾</span>
+                      <span>Tersimpan di Peramban</span>
+                    </div>
                   </div>
                 </div>
                 <div className="data-table-simple">
@@ -945,7 +1065,7 @@ export default function VirtualLab03({
                     className="btn btn-hero-primary"
                     onClick={() => setActiveStage(4)}
                   >
-                    Lanjut ke Tahap 4: Perhitungan Konsentrasi Analit →
+                    Lanjut ke Tahap 4: Perhitungan Konsentrasi Analit &amp; Lembar Pengamatan →
                   </button>
                 </div>
               </div>
@@ -958,11 +1078,50 @@ export default function VirtualLab03({
             ==================================================================== */}
         {activeStage === 4 && (
           <section className="vlab-card-block" aria-labelledby="stage-4-title">
-            <div className="vlab-card-head-row">
-              <div className="vlab-card-icon-pill" aria-hidden="true">🧮</div>
-              <div>
-                <span className="vlab-card-eyebrow">Tahap 4 Praktikum</span>
-                <h2 id="stage-4-title" className="vlab-card-title">Analisis Data dan Penentuan Konsentrasi Larutan HCl</h2>
+            <div className="vlab-card-head-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div className="vlab-card-icon-pill" aria-hidden="true">🧮</div>
+                <div>
+                  <span className="vlab-card-eyebrow">Tahap 4 Praktikum: Lembar Pengamatan Siswa (Syarat Wajib Kuis)</span>
+                  <h2 id="stage-4-title" className="vlab-card-title">Analisis Data dan Penentuan Konsentrasi Larutan HCl</h2>
+                </div>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                {isPengamatanDikumpulkan ? (
+                  <span style={{
+                    background: 'rgba(34, 197, 94, 0.2)',
+                    color: '#22c55e',
+                    border: '1px solid rgba(34, 197, 94, 0.4)',
+                    padding: '5px 14px',
+                    borderRadius: '20px',
+                    fontSize: '0.85rem',
+                    fontWeight: 700,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px'
+                  }}>
+                    ✓ Status: Sudah Dikumpulkan
+                  </span>
+                ) : (
+                  <span style={{
+                    background: 'rgba(245, 158, 11, 0.2)',
+                    color: '#f59e0b',
+                    border: '1px solid rgba(245, 158, 11, 0.4)',
+                    padding: '5px 14px',
+                    borderRadius: '20px',
+                    fontSize: '0.85rem',
+                    fontWeight: 700,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px'
+                  }}>
+                    ⏳ Status: Belum Dikumpulkan
+                  </span>
+                )}
+                <div className="auto-save-indicator-badge">
+                  <span>💾</span>
+                  <span>Tersimpan di Peramban</span>
+                </div>
               </div>
             </div>
 
@@ -1031,69 +1190,6 @@ export default function VirtualLab03({
               </div>
             </div>
 
-            {/* Penyelesaian Tahap 2 (Simulasi) & Menuju Tahap 3 (Kuis Modul 03) */}
-            <div 
-              className="vlab-eval-card-block mt-4"
-              style={{
-                border: '1px solid rgba(56, 189, 248, 0.4)',
-                background: 'linear-gradient(135deg, rgba(30, 41, 59, 0.95), rgba(15, 23, 42, 0.98))',
-                borderRadius: '16px',
-                padding: '2rem'
-              }}
-            >
-              <div className="vlab-card-head-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                  <div className="vlab-card-icon-pill" style={{ background: 'rgba(34, 197, 94, 0.2)', color: '#22c55e', fontSize: '1.25rem' }} aria-hidden="true">✓</div>
-                  <div>
-                    <span className="vlab-card-eyebrow" style={{ color: '#38bdf8', fontWeight: 600 }}>Tahap 2 Selesai • Alur Pembelajaran Bertahap</span>
-                    <h3 className="vlab-card-title" style={{ fontSize: '1.4rem', margin: '0.25rem 0 0' }}>Praktikum Titrasi Digital Selesai Dilakukan</h3>
-                  </div>
-                </div>
-                <div className="auto-save-indicator-badge" style={{ background: 'rgba(34, 197, 94, 0.15)', color: '#22c55e', border: '1px solid rgba(34, 197, 94, 0.3)', padding: '0.4rem 0.8rem', borderRadius: '8px', fontSize: '0.85rem' }}>
-                  <span>✓ Data Buret & Lembar Pengamatan Tersimpan</span>
-                </div>
-              </div>
-
-              <p className="vlab-card-desc" style={{ fontSize: '1rem', color: 'var(--color-text-primary, #f8fafc)', lineHeight: 1.6, marginTop: '1.25rem' }}>
-                Anda telah menyelesaikan simulasi operasional buret titrasi NaOH vs HCl, mendeteksi titik ekuivalen & titik akhir, serta menghitung konsentrasi analit HCl.
-                Sesuai alur <strong>pembelajaran bertahap (sequential learning)</strong>, evaluasi kuis disediakan pada <strong>halaman tersendiri (Tahap 3)</strong>. Silakan tekan tombol di bawah untuk membuka kuis dan menuntaskan Modul 03.
-              </p>
-
-              <div style={{ display: 'flex', gap: '1rem', marginTop: '1.75rem', flexWrap: 'wrap' }}>
-                <button
-                  type="button"
-                  className="btn-vlab-action btn-vlab-complete"
-                  style={{
-                    background: 'linear-gradient(135deg, #0ea5e9, #0284c7)',
-                    color: '#fff',
-                    padding: '0.85rem 1.75rem',
-                    fontSize: '1rem',
-                    fontWeight: 600,
-                    borderRadius: '10px',
-                    border: 'none',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.6rem',
-                    boxShadow: '0 4px 14px rgba(14, 165, 233, 0.35)'
-                  }}
-                  onClick={handleLanjutKeKuis}
-                >
-                  <span>Lanjut ke Tahap 3: Kuis Modul 03</span>
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                    <polyline points="9 18 15 12 9 6"></polyline>
-                  </svg>
-                </button>
-                <button
-                  type="button"
-                  className="btn-vlab-action btn-vlab-material"
-                  onClick={() => onNavigate && onNavigate('modul-3')}
-                >
-                  <span>← Tinjau Materi Modul 03</span>
-                </button>
-              </div>
-            </div>
-
             {/* Kolom Kesimpulan Praktikum Titrasi */}
             <div className="conclusion-workspace mt-4">
               <label htmlFor="kesimpulan-titrasi" className="conclusion-label">
@@ -1107,13 +1203,199 @@ export default function VirtualLab03({
                 value={kesimpulanUser}
                 onChange={(e) => setKesimpulanUser(e.target.value)}
               />
-              <div className="conclusion-action-row mt-3">
+            </div>
+
+            {/* Kotak Aksi Pengumpulan Hasil Pengamatan */}
+            <div style={{
+              marginTop: '1.5rem',
+              padding: '1.25rem',
+              background: isPengamatanDikumpulkan ? 'rgba(34, 197, 94, 0.08)' : 'rgba(15, 23, 42, 0.75)',
+              border: isPengamatanDikumpulkan ? '1px solid rgba(34, 197, 94, 0.35)' : '1px solid rgba(56, 189, 248, 0.3)',
+              borderRadius: '12px',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '1rem'
+            }}>
+              <div>
+                <div style={{ fontWeight: 700, color: '#f1f5f9', fontSize: '1rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  {isPengamatanDikumpulkan ? (
+                    <><span style={{ color: '#22c55e' }}>✓</span> Lembar Pengamatan Titrasi Berhasil Dikumpulkan</>
+                  ) : (
+                    <><span style={{ color: '#f59e0b' }}>⚠️</span> Pengumpulan Lembar Pengamatan Wajib</>
+                  )}
+                </div>
+                <small style={{ color: '#94a3b8', display: 'block', marginTop: '4px' }}>
+                  {isPengamatanDikumpulkan ? (
+                    <>Data Anda telah tersimpan permanen di database. {submittedAtTime && `(Terkirim: ${new Date(submittedAtTime).toLocaleString('id-ID')})`} Akses Halaman Kuis Modul 03 telah terbuka.</>
+                  ) : (
+                    'Lakukan perhitungan konsentrasi Ma dan tulis kesimpulan di atas, lalu tekan tombol "Kirim Hasil Pengamatan" untuk membuka kuis evaluasi.'
+                  )}
+                </small>
+                {observationSubmitStatus && (
+                  <div style={{
+                    marginTop: '8px',
+                    padding: '6px 12px',
+                    borderRadius: '6px',
+                    fontSize: '0.85rem',
+                    fontWeight: 600,
+                    background: observationSubmitStatus.success ? 'rgba(34, 197, 94, 0.2)' : 'rgba(239, 68, 68, 0.2)',
+                    color: observationSubmitStatus.success ? '#86efac' : '#fca5a5',
+                    border: observationSubmitStatus.success ? '1px solid rgba(34, 197, 94, 0.3)' : '1px solid rgba(239, 68, 68, 0.3)'
+                  }}>
+                    {observationSubmitStatus.message}
+                  </div>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={handleKirimHasilPengamatan}
+                disabled={isSubmittingObservation}
+                style={{
+                  background: isPengamatanDikumpulkan
+                    ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)'
+                    : 'linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%)',
+                  color: '#ffffff',
+                  border: 'none',
+                  padding: '0.8rem 1.6rem',
+                  borderRadius: '8px',
+                  fontWeight: 700,
+                  cursor: isSubmittingObservation ? 'not-allowed' : 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  boxShadow: '0 4px 12px rgba(14, 165, 233, 0.3)',
+                  transition: 'all 0.2s ease'
+                }}
+              >
+                {isSubmittingObservation ? (
+                  <><span>⏳</span> Sedang Mengirim...</>
+                ) : isPengamatanDikumpulkan ? (
+                  <><span>🔄</span> Perbarui / Kirim Ulang Hasil Pengamatan</>
+                ) : (
+                  <><span>📤</span> Kirim Hasil Pengamatan</>
+                )}
+              </button>
+            </div>
+
+            {/* Penyelesaian Tahap 2 (Simulasi) & Menuju Tahap 3 (Kuis Modul 03) */}
+            <div 
+              className="vlab-eval-card-block mt-4"
+              style={{
+                border: isPengamatanDikumpulkan ? '1px solid rgba(34, 197, 94, 0.4)' : '1px solid rgba(245, 158, 11, 0.4)',
+                background: 'linear-gradient(135deg, rgba(30, 41, 59, 0.95), rgba(15, 23, 42, 0.98))',
+                borderRadius: '16px',
+                padding: '2rem'
+              }}
+            >
+              <div className="vlab-card-head-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <div className="vlab-card-icon-pill" style={{ 
+                    background: isPengamatanDikumpulkan ? 'rgba(34, 197, 94, 0.2)' : 'rgba(245, 158, 11, 0.2)', 
+                    color: isPengamatanDikumpulkan ? '#22c55e' : '#f59e0b', 
+                    fontSize: '1.25rem' 
+                  }} aria-hidden="true">
+                    {isPengamatanDikumpulkan ? '✓' : '🔒'}
+                  </div>
+                  <div>
+                    <span className="vlab-card-eyebrow" style={{ color: isPengamatanDikumpulkan ? '#38bdf8' : '#f59e0b', fontWeight: 600 }}>
+                      Tahap 2 • Alur Pembelajaran Bertahap
+                    </span>
+                    <h3 className="vlab-card-title" style={{ fontSize: '1.4rem', margin: '0.25rem 0 0' }}>
+                      {isPengamatanDikumpulkan ? 'Praktikum Titrasi & Pengamatan Selesai Dilakukan' : 'Selesaikan Simulasi & Lembar Pengamatan'}
+                    </h3>
+                  </div>
+                </div>
+                <div className="auto-save-indicator-badge" style={{ 
+                  background: isPengamatanDikumpulkan ? 'rgba(34, 197, 94, 0.15)' : 'rgba(245, 158, 11, 0.15)', 
+                  color: isPengamatanDikumpulkan ? '#22c55e' : '#f59e0b', 
+                  border: isPengamatanDikumpulkan ? '1px solid rgba(34, 197, 94, 0.3)' : '1px solid rgba(245, 158, 11, 0.3)', 
+                  padding: '0.4rem 0.8rem', 
+                  borderRadius: '8px', 
+                  fontSize: '0.85rem' 
+                }}>
+                  <span>{isPengamatanDikumpulkan ? '✓ Pengamatan Sudah Dikumpulkan' : '⏳ Pengamatan Belum Dikumpulkan'}</span>
+                </div>
+              </div>
+
+              {!isPengamatanDikumpulkan ? (
+                <div style={{
+                  background: 'rgba(245, 158, 11, 0.12)',
+                  border: '1px solid rgba(245, 158, 11, 0.35)',
+                  borderRadius: '10px',
+                  padding: '1rem 1.25rem',
+                  marginTop: '1.25rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '12px'
+                }}>
+                  <span style={{ fontSize: '1.6rem' }}>🔒</span>
+                  <div style={{ flex: 1 }}>
+                    <strong style={{ color: '#fbbf24', display: 'block', fontSize: '0.95rem' }}>
+                      Halaman Kuis Masih Terkunci
+                    </strong>
+                    <span style={{ color: '#f1f5f9', fontSize: '0.9rem' }}>
+                      Silakan selesaikan simulasi dan kirimkan lembar pengamatan terlebih dahulu untuk membuka kuis.
+                    </span>
+                  </div>
+                </div>
+              ) : (
+                <div style={{
+                  background: 'rgba(34, 197, 94, 0.12)',
+                  border: '1px solid rgba(34, 197, 94, 0.35)',
+                  borderRadius: '10px',
+                  padding: '1rem 1.25rem',
+                  marginTop: '1.25rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '12px'
+                }}>
+                  <span style={{ fontSize: '1.6rem', color: '#22c55e' }}>✓</span>
+                  <div>
+                    <strong style={{ color: '#86efac', display: 'block', fontSize: '0.95rem' }}>
+                      Lembar Pengamatan Sudah Dikumpulkan
+                    </strong>
+                    <span style={{ color: '#f1f5f9', fontSize: '0.9rem' }}>
+                      Syarat tuntas! Anda dapat melanjutkan ke Tahap 3: Kuis Modul 03 untuk menyelesaikan evaluasi akhir.
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              <div style={{ display: 'flex', gap: '1rem', marginTop: '1.75rem', flexWrap: 'wrap' }}>
                 <button
                   type="button"
-                  className="btn btn-hero-primary btn-sm"
-                  onClick={handleSimpanKesimpulan}
+                  className="btn-vlab-action btn-vlab-complete"
+                  style={{
+                    background: isPengamatanDikumpulkan 
+                      ? 'linear-gradient(135deg, #10b981, #059669)' 
+                      : 'rgba(100, 116, 139, 0.35)',
+                    color: isPengamatanDikumpulkan ? '#fff' : '#94a3b8',
+                    padding: '0.85rem 1.75rem',
+                    fontSize: '1rem',
+                    fontWeight: 600,
+                    borderRadius: '10px',
+                    border: isPengamatanDikumpulkan ? 'none' : '1px solid rgba(148, 163, 184, 0.3)',
+                    cursor: isPengamatanDikumpulkan ? 'pointer' : 'not-allowed',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.6rem',
+                    boxShadow: isPengamatanDikumpulkan ? '0 4px 14px rgba(16, 185, 129, 0.35)' : 'none'
+                  }}
+                  onClick={handleLanjutKeKuis}
                 >
-                  {isKesimpulanSaved ? '✓ Kesimpulan Tersimpan' : 'Simpan Kesimpulan Praktikum'}
+                  <span>{isPengamatanDikumpulkan ? 'Lanjut ke Tahap 3: Kuis Modul 03 →' : '🔒 Kuis Terkunci (Kirimkan Lembar Pengamatan)'}</span>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="9 18 15 12 9 6"></polyline>
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  className="btn-vlab-action btn-vlab-material"
+                  onClick={() => onNavigate && onNavigate('modul-3')}
+                >
+                  <span>← Tinjau Materi Modul 03</span>
                 </button>
               </div>
             </div>
@@ -1139,12 +1421,19 @@ export default function VirtualLab03({
               <button
                 type="button"
                 className="btn-vlab-action btn-vlab-complete"
+                style={!isPengamatanDikumpulkan ? {
+                  background: 'rgba(100, 116, 139, 0.35)',
+                  color: '#94a3b8',
+                  border: '1px solid rgba(148, 163, 184, 0.3)',
+                  boxShadow: 'none',
+                  cursor: 'not-allowed'
+                } : undefined}
                 onClick={handleLanjutKeKuis}
               >
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <polyline points="9 18 15 12 9 6"></polyline>
                 </svg>
-                <span>Lanjut ke Tahap 3: Kuis Modul 03 →</span>
+                <span>{isPengamatanDikumpulkan ? 'Lanjut ke Tahap 3: Kuis Modul 03 →' : '🔒 Kuis Terkunci (Kirimkan Lembar Pengamatan)'}</span>
               </button>
             </div>
           </section>

@@ -24,14 +24,22 @@ const STORAGE_KEYS = {
  */
 export const DEFAULT_SEQUENTIAL_PROGRESS = {
   stages: {
-    1: { materi: false, simulasi: false, kuis: false },
-    2: { materi: false, simulasi: false, kuis: false },
-    3: { materi: false, simulasi: false, kuis: false }
+    1: { materi: false, simulasi: false, pengamatan: false, kuis: false },
+    2: { materi: false, simulasi: false, pengamatan: false, kuis: false },
+    3: { materi: false, simulasi: false, pengamatan: false, kuis: false }
   },
   completedModules: [],
   lastActiveStage: 'modul-1',
   updatedAt: new Date().toISOString()
 };
+
+/**
+ * Memeriksa apakah modul tertentu memiliki aktivitas lembar pengamatan simulasi
+ */
+export function hasObservationSheet(moduleId) {
+  const modNum = Number(moduleId);
+  return [1, 2, 3].includes(modNum);
+}
 
 /**
  * Membaca progres pembelajaran bertahap dari cache lokal
@@ -74,6 +82,32 @@ export function saveLocalSequentialProgress(userId, progressData) {
 }
 
 /**
+ * Menyimpan data lembar pengamatan modul ke cache lokal
+ */
+export function saveLocalObservation(userId, moduleId, data) {
+  if (!userId || !moduleId) return;
+  try {
+    localStorage.setItem(`titralab_pengamatan_modul_${moduleId}_${userId}`, JSON.stringify(data));
+  } catch (e) {
+    console.warn('Gagal menyimpan pengamatan lokal:', e);
+  }
+}
+
+/**
+ * Mengambil data lembar pengamatan modul dari cache lokal
+ */
+export function getLocalObservation(userId, moduleId) {
+  if (!userId || !moduleId) return null;
+  try {
+    const raw = localStorage.getItem(`titralab_pengamatan_modul_${moduleId}_${userId}`);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {
+    console.warn('Gagal membaca pengamatan lokal:', e);
+  }
+  return null;
+}
+
+/**
  * Memeriksa apakah modul tertentu sudah terbuka (unlocked)
  * - Modul 1: selalu terbuka
  * - Modul 2: terbuka jika Modul 1 sudah tuntas (Materi, Simulasi, dan Kuis selesai)
@@ -109,17 +143,17 @@ export function getLastActiveStage(progress) {
 
   // Cek Modul 1
   if (!stages[1]?.materi) return 'modul-1';
-  if (!stages[1]?.simulasi) return 'virtual-lab-1';
+  if (!stages[1]?.simulasi || (hasObservationSheet(1) && !stages[1]?.pengamatan)) return 'virtual-lab-1';
   if (!stages[1]?.kuis) return 'kuis-modul-1';
 
   // Cek Modul 2
   if (!stages[2]?.materi) return 'modul-2';
-  if (!stages[2]?.simulasi) return 'virtual-lab-2';
+  if (!stages[2]?.simulasi || (hasObservationSheet(2) && !stages[2]?.pengamatan)) return 'virtual-lab-2';
   if (!stages[2]?.kuis) return 'kuis-modul-2';
 
   // Cek Modul 3
   if (!stages[3]?.materi) return 'modul-3';
-  if (!stages[3]?.simulasi) return 'virtual-lab-3';
+  if (!stages[3]?.simulasi || (hasObservationSheet(3) && !stages[3]?.pengamatan)) return 'virtual-lab-3';
   if (!stages[3]?.kuis) return 'kuis-modul-3';
 
   return 'modul';
@@ -172,7 +206,15 @@ export function canAccessStage(progress, moduleId, stage, isTeacherUser = false)
       return {
         allowed: false,
         reason: 'simulasi_not_completed',
-        message: `Tahap 3 (Kuis Evaluasi) belum terbuka! Anda wajib menyelesaikan aktivitas simulasi praktikum Modul 0${modNum} terlebih dahulu.`,
+        message: `Silakan selesaikan simulasi dan kirimkan lembar pengamatan terlebih dahulu untuk membuka kuis.`,
+        redirectPage: `virtual-lab-${modNum}`
+      };
+    }
+    if (hasObservationSheet(modNum) && !stages[modNum]?.pengamatan) {
+      return {
+        allowed: false,
+        reason: 'pengamatan_not_submitted',
+        message: `Silakan selesaikan simulasi dan kirimkan lembar pengamatan terlebih dahulu untuk membuka kuis.`,
         redirectPage: `virtual-lab-${modNum}`
       };
     }
@@ -199,7 +241,7 @@ export function getModuleStatus(progress, moduleId, isTeacherUser = false) {
   if (stages[modNum]?.kuis || completed.includes(modNum)) {
     return 'completed';
   }
-  if (stages[modNum]?.materi || stages[modNum]?.simulasi) {
+  if (stages[modNum]?.materi || stages[modNum]?.simulasi || stages[modNum]?.pengamatan) {
     return 'in_progress';
   }
   return 'not_started';
