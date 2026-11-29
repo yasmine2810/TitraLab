@@ -313,6 +313,70 @@ export async function setOnboardingCompleted(userId, email = '') {
   }
 }
 
+/**
+ * Mengambil progres pembelajaran bertahap (Sequential Learning) pengguna
+ * Cek cache lokal per-akun terlebih dahulu, lalu sinkronkan dari Firestore
+ */
+export async function getSequentialProgressFromFirestore(userId) {
+  if (!userId) return null;
+
+  // 1. Cek cache lokal instan
+  let localData = null;
+  try {
+    const raw = localStorage.getItem(`titralab_seq_progress_${userId}`);
+    if (raw) localData = JSON.parse(raw);
+  } catch (e) {}
+
+  if (!db) return localData;
+
+  // 2. Baca dari Firestore users/{userId}
+  try {
+    const userDocRef = doc(db, 'users', userId);
+    const userSnap = await getDoc(userDocRef);
+    if (userSnap.exists()) {
+      const data = userSnap.data();
+      if (data && data.sequentialProgress) {
+        try {
+          localStorage.setItem(`titralab_seq_progress_${userId}`, JSON.stringify(data.sequentialProgress));
+        } catch (e) {}
+        return data.sequentialProgress;
+      }
+    }
+  } catch (err) {
+    console.warn('Gagal membaca progres sekuensial dari Firestore:', err.message);
+  }
+
+  return localData;
+}
+
+/**
+ * Menyimpan progres pembelajaran bertahap (Sequential Learning) ke Firestore dan LocalStorage
+ */
+export async function saveSequentialProgressToFirestore(userId, progressData, email = '') {
+  if (!userId || !progressData) return;
+
+  // 1. Simpan di cache lokal
+  try {
+    localStorage.setItem(`titralab_seq_progress_${userId}`, JSON.stringify(progressData));
+  } catch (e) {}
+
+  // 2. Simpan di dokumen Firestore users/{userId}
+  if (db) {
+    try {
+      const userDocRef = doc(db, 'users', userId);
+      await setDoc(userDocRef, {
+        sequentialProgress: progressData,
+        lastActiveStage: progressData.lastActiveStage || 'modul-1',
+        completedModules: progressData.completedModules || [],
+        seqProgressUpdatedAt: serverTimestamp(),
+        email: email || ''
+      }, { merge: true });
+    } catch (err) {
+      console.warn('Gagal menyimpan progres sekuensial ke Firestore:', err.message);
+    }
+  }
+}
+
 export { 
   app, 
   auth, 

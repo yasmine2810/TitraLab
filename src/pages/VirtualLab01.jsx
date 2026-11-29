@@ -25,7 +25,14 @@ const defaultPengamatanModul01 = [
   { id: 'lemon', nama: 'Jus Jeruk / Lemon (Orange Juice)', phTerukur: '3,5', sifat: 'Asam Kuat', efekAir: 'pH Naik mendekati 7' }
 ];
 
-export default function VirtualLab01({ onNavigate, completedModules = [], onModuleCompleted, currentUser }) {
+export default function VirtualLab01({ 
+  onNavigate, 
+  completedModules = [], 
+  onModuleCompleted, 
+  currentUser,
+  sequentialProgress,
+  onCompleteStage 
+}) {
   // State Evaluasi 5 Soal
   const [currentSoalIndex, setCurrentSoalIndex] = useState(0);
   const [jawabanUser, setJawabanUser] = useState({});
@@ -258,8 +265,23 @@ export default function VirtualLab01({ onNavigate, completedModules = [], onModu
     simpanDraft({}, 0, false, 0, dataPengamatan, catatanPengamatan, false);
   };
 
+  // Handler menyelesaikan praktikum dan beralih ke Tahap 3 (Kuis Modul 01)
+  const handleLanjutKeKuis = () => {
+    if (onCompleteStage) {
+      onCompleteStage(1, 'simulasi');
+    }
+    if (onNavigate) {
+      onNavigate('kuis-modul-1');
+    } else {
+      window.location.hash = '#kuis-modul-1';
+    }
+  };
+
   // Handler menyelesaikan praktikum
   const handleSelesaikanPraktikum = () => {
+    if (onCompleteStage) {
+      onCompleteStage(1, 'simulasi');
+    }
     const updated = markModuleCompleted(1);
     if (onModuleCompleted) {
       onModuleCompleted(updated);
@@ -330,6 +352,100 @@ export default function VirtualLab01({ onNavigate, completedModules = [], onModu
 
       {/* Konten Utama Terstruktur */}
       <main className="container vlab-content-flow">
+        {/* ====================================================================
+            STEPPER ALUR PEMBELAJARAN BERTAHAP (SEQUENTIAL BREADCRUMB)
+            ==================================================================== */}
+        <div 
+          className="sequential-step-card"
+          style={{
+            background: 'var(--color-surface, #1e293b)',
+            border: '1px solid var(--color-border, #334155)',
+            borderRadius: '16px',
+            padding: '1.25rem 1.5rem',
+            marginBottom: '2rem',
+            boxShadow: '0 4px 12px rgba(0,0,0,0.15)'
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+            <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--color-primary, #38bdf8)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              Alur Pembelajaran Bertahap • Modul 01: Konsep Asam Basa
+            </span>
+            <span style={{ fontSize: '0.85rem', color: 'var(--color-text-muted, #94a3b8)' }}>
+              Tahap 2 dari 3
+            </span>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
+            {/* Step 1: Materi */}
+            <div 
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.75rem',
+                padding: '0.75rem 1rem',
+                borderRadius: '12px',
+                background: 'rgba(34, 197, 94, 0.1)',
+                border: '1px solid rgba(34, 197, 94, 0.3)',
+                cursor: 'pointer'
+              }}
+              onClick={() => onNavigate && onNavigate('modul-1')}
+              title="Klik untuk meninjau kembali materi pembelajaran"
+            >
+              <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: '#22c55e', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold', fontSize: '0.85rem' }}>
+                ✓
+              </div>
+              <div>
+                <strong style={{ display: 'block', fontSize: '0.875rem', color: 'var(--color-text-primary, #f8fafc)' }}>Tahap 1: Materi</strong>
+                <small style={{ color: '#22c55e', fontSize: '0.75rem' }}>Selesai Dibaca</small>
+              </div>
+            </div>
+
+            {/* Step 2: Simulasi (Aktif) */}
+            <div 
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.75rem',
+                padding: '0.75rem 1rem',
+                borderRadius: '12px',
+                background: 'rgba(56, 189, 248, 0.15)',
+                border: '1px solid var(--color-primary, #38bdf8)'
+              }}
+            >
+              <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: 'var(--color-primary, #38bdf8)', color: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold', fontSize: '0.85rem' }}>
+                ▶
+              </div>
+              <div>
+                <strong style={{ display: 'block', fontSize: '0.875rem', color: 'var(--color-text-primary, #f8fafc)' }}>Tahap 2: Simulasi</strong>
+                <small style={{ color: 'var(--color-primary, #38bdf8)', fontSize: '0.75rem' }}>Sedang Praktikum</small>
+              </div>
+            </div>
+
+            {/* Step 3: Kuis */}
+            <div 
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.75rem',
+                padding: '0.75rem 1rem',
+                borderRadius: '12px',
+                background: 'rgba(255, 255, 255, 0.03)',
+                border: '1px solid var(--color-border, #334155)',
+                cursor: 'pointer'
+              }}
+              onClick={handleLanjutKeKuis}
+              title="Klik untuk membuka kuis evaluasi"
+            >
+              <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: 'rgba(255, 255, 255, 0.1)', color: 'var(--color-text-muted, #94a3b8)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold', fontSize: '0.85rem' }}>
+                3
+              </div>
+              <div>
+                <strong style={{ display: 'block', fontSize: '0.875rem', color: 'var(--color-text-muted, #94a3b8)' }}>Tahap 3: Kuis</strong>
+                <small style={{ color: 'var(--color-text-muted, #94a3b8)', fontSize: '0.75rem' }}>Kuis Mandiri Modul 01</small>
+              </div>
+            </div>
+          </div>
+        </div>
         {/* ====================================================================
             PANDUAN ALUR PENGERJAAN PRAKTIKUM SISWA
             ==================================================================== */}
@@ -823,217 +939,67 @@ export default function VirtualLab01({ onNavigate, completedModules = [], onModu
         </section>
 
         {/* ====================================================================
-            7. UJI PEMAHAMAN HASIL EKSPERIMEN (Diktum J - 5 Soal Pilihan Ganda)
+            7. PENYELESAIAN TAHAP 2 (SIMULASI) & MENUJU TAHAP 3 (KUIS MODUL)
             ==================================================================== */}
-        <section className="vlab-card-block" aria-labelledby="uji-pemahaman-title">
+        <section 
+          className="vlab-card-block" 
+          style={{ 
+            border: '1px solid rgba(56, 189, 248, 0.4)', 
+            background: 'linear-gradient(135deg, rgba(30, 41, 59, 0.95), rgba(15, 23, 42, 0.98))',
+            borderRadius: '16px',
+            padding: '2rem'
+          }}
+        >
           <div className="vlab-card-head-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <div className="vlab-card-icon-pill" aria-hidden="true">📝</div>
+              <div className="vlab-card-icon-pill" style={{ background: 'rgba(34, 197, 94, 0.2)', color: '#22c55e', fontSize: '1.25rem' }} aria-hidden="true">✓</div>
               <div>
-                <span className="vlab-card-eyebrow">Langkah 3: Evaluasi Praktikum</span>
-                <h2 id="uji-pemahaman-title" className="vlab-card-title">Uji Pemahaman Hasil Eksperimen</h2>
+                <span className="vlab-card-eyebrow" style={{ color: '#38bdf8', fontWeight: 600 }}>Tahap 2 Selesai • Alur Pembelajaran Bertahap</span>
+                <h2 className="vlab-card-title" style={{ fontSize: '1.4rem', margin: '0.25rem 0 0' }}>Aktivitas Simulasi Praktikum Selesai Dilakukan</h2>
               </div>
             </div>
-            <div className="auto-save-indicator-badge">
-              <span>💾</span>
-              <span>Tersimpan Otomatis ({jumlahSoalTerjawab}/{latihanSoalModul01.length} Terjawab)</span>
+            <div className="auto-save-indicator-badge" style={{ background: 'rgba(34, 197, 94, 0.15)', color: '#22c55e', border: '1px solid rgba(34, 197, 94, 0.3)', padding: '0.4rem 0.8rem', borderRadius: '8px', fontSize: '0.85rem' }}>
+              <span>✓ Data Lembar Pengamatan Tersimpan</span>
             </div>
           </div>
 
-          <p className="vlab-card-desc">
-            Ujilah pemahaman Anda dari hasil mempelajari materi dan eksperimen simulasi PhET dengan menjawab 5 pertanyaan pilihan ganda di bawah ini (jawaban Anda tidak hilang saat halaman direfresh):
+          <p className="vlab-card-desc" style={{ fontSize: '1rem', color: 'var(--color-text-primary, #f8fafc)', lineHeight: 1.6, marginTop: '1.25rem' }}>
+            Anda telah menyelesaikan aktivitas eksplorasi simulasi PhET pH Scale: Basics serta mengisi lembar kerja pengamatan larutan asam, netral, dan basa.
+            Sesuai alur <strong>pembelajaran bertahap (sequential learning)</strong>, kuis evaluasi disediakan pada <strong>halaman tersendiri (Tahap 3)</strong>. Silakan tekan tombol di bawah untuk melanjutkan ke kuis dan menuntaskan Modul 01.
           </p>
 
-          <div className="vlab-quiz-container">
-            {/* Baris Meta Soal & Grid Nomor Soal */}
-            <div className="vlab-quiz-meta-bar">
-              <span className="vlab-quiz-status-pill">
-                Soal <strong>{currentSoalIndex + 1}</strong> dari {latihanSoalModul01.length}
-              </span>
-
-              <div className="vlab-qnum-nav-grid" role="group" aria-label="Nomor Soal Evaluasi">
-                {latihanSoalModul01.map((s, idx) => {
-                  const isCurrent = currentSoalIndex === idx;
-                  const isAnswered = jawabanUser[idx] !== undefined;
-                  const isCorrect = isEvaluasiSelesai && jawabanUser[idx] === s.kunci;
-                  const isWrong = isEvaluasiSelesai && isAnswered && !isCorrect;
-
-                  let qnumClass = 'vlab-btn-qnum';
-                  if (isCurrent) qnumClass += ' is-active';
-                  if (isAnswered && !isEvaluasiSelesai) qnumClass += ' is-answered';
-                  if (isCorrect) qnumClass += ' is-correct';
-                  if (isWrong) qnumClass += ' is-wrong';
-
-                  return (
-                    <button
-                      key={s.id}
-                      type="button"
-                      className={qnumClass}
-                      onClick={() => handleGantiSoal(idx)}
-                      aria-label={`Pindah ke soal nomor ${idx + 1}`}
-                    >
-                      {idx + 1}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Kotak Pertanyaan Aktif */}
-            {(() => {
-              const soalAktif = latihanSoalModul01[currentSoalIndex];
-              const jawabanTerpilih = jawabanUser[currentSoalIndex];
-
-              return (
-                <div className="vlab-quiz-card-body">
-                  {soalAktif.topik && (
-                    <div style={{ marginBottom: '8px' }}>
-                      <span className="vlab-badge-topic" style={{ display: 'inline-block', fontSize: '0.78rem', padding: '3px 9px', borderRadius: '4px', background: 'rgba(56, 189, 248, 0.15)', color: '#38bdf8', fontWeight: 600 }}>
-                        {soalAktif.topik}
-                      </span>
-                    </div>
-                  )}
-                  <h3 className="vlab-question-stem">
-                    {currentSoalIndex + 1}. {soalAktif.pertanyaan}
-                  </h3>
-
-                  {/* Daftar Pilihan A, B, C, D, E */}
-                  <div className="vlab-options-list" role="radiogroup" aria-labelledby={`soal-${soalAktif.id}`}>
-                    {soalAktif.pilihan.map((opt) => {
-                      const isSelected = jawabanTerpilih === opt.key;
-                      let optionClass = 'vlab-option-btn';
-                      if (isSelected) optionClass += ' is-selected';
-
-                      return (
-                        <button
-                          key={opt.key}
-                          type="button"
-                          className={optionClass}
-                          onClick={() => handlePilihJawaban(currentSoalIndex, opt.key)}
-                          disabled={isEvaluasiSelesai}
-                          role="radio"
-                          aria-checked={isSelected}
-                        >
-                          <span className="option-marker">{opt.key}</span>
-                          <span className="option-text">{opt.text || opt.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {/* Feedback Langsung setelah Evaluasi Selesai */}
-                  {isEvaluasiSelesai && (
-                    <div className={`vlab-question-feedback-box ${jawabanTerpilih === soalAktif.kunci ? 'fb-correct' : 'fb-wrong'}`}>
-                      <div className="feedback-status-head">
-                        {jawabanTerpilih === soalAktif.kunci ? (
-                          <>
-                            <span className="fb-icon" aria-hidden="true">✓</span>
-                            <strong>Jawaban Anda Benar!</strong>
-                          </>
-                        ) : (
-                          <>
-                            <span className="fb-icon" aria-hidden="true">✕</span>
-                            <strong>Jawaban Belum Tepat. Kunci Jawaban: {soalAktif.kunci}</strong>
-                          </>
-                        )}
-                      </div>
-                      <p className="feedback-explanation">
-                        <strong>Pembahasan:</strong> {soalAktif.pembahasan}
-                      </p>
-                    </div>
-                  )}
-
-                  {/* Footer Navigasi Soal */}
-                  <div className="vlab-quiz-footer-nav">
-                    <button
-                      type="button"
-                      className="btn-quiz-step"
-                      onClick={() => handleGantiSoal(Math.max(0, currentSoalIndex - 1))}
-                      disabled={currentSoalIndex === 0}
-                    >
-                      ← Sebelumnya
-                    </button>
-
-                    <div className="footer-action-right">
-                      {currentSoalIndex < latihanSoalModul01.length - 1 ? (
-                        <button
-                          type="button"
-                          className="btn-quiz-step"
-                          onClick={() => handleGantiSoal(Math.min(latihanSoalModul01.length - 1, currentSoalIndex + 1))}
-                        >
-                          Selanjutnya →
-                        </button>
-                      ) : (
-                        !isEvaluasiSelesai && (
-                          <button
-                            type="button"
-                            className="btn-quiz-submit"
-                            onClick={handlePeriksaEvaluasi}
-                            disabled={jumlahSoalTerjawab < latihanSoalModul01.length || isSubmittingToTeacher}
-                          >
-                            {isSubmittingToTeacher ? 'Menyimpan & Mengirim ke Guru...' : 'Periksa Jawaban & Kirim ke Guru ✓'}
-                          </button>
-                        )
-                      )}
-                    </div>
-                  </div>
-                </div>
-              );
-            })()}
-
-            {/* Banner Skor Hasil Evaluasi & Status Pengiriman ke Guru Saat Selesai */}
-            {isEvaluasiSelesai && (
-              <div className="vlab-quiz-summary-banner" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
-                  <div className="summary-left">
-                    <span className="summary-label">Skor Uji Pemahaman:</span>
-                    <div className="summary-score-value">{skorEvaluasi} <span className="score-max">/ 100</span></div>
-                    <p className="summary-note">
-                      {skorEvaluasi >= 80 
-                        ? 'Luar biasa! Kamu telah menguasai konsep dasar skala pH dan ionisasi melalui simulasi PhET.'
-                        : 'Bagus! Pelajari pembahasan di atas atau ulangi simulasi untuk memperdalam pemahaman.'}
-                    </p>
-                  </div>
-                  <div className="summary-right" style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-                    <button
-                      type="button"
-                      className="btn-repeat-quiz"
-                      onClick={() => kirimPengerjaanKeGuru()}
-                      disabled={isSubmittingToTeacher}
-                    >
-                      {isSubmittingToTeacher ? 'Sedang Mengirim...' : '📤 Kirim Ulang ke Guru'}
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-repeat-quiz"
-                      onClick={handleResetEvaluasi}
-                    >
-                      🔄 Ulangi Uji Pemahaman
-                    </button>
-                  </div>
-                </div>
-
-                {/* Status Pengiriman ke Database Guru */}
-                {isSubmittingToTeacher && (
-                  <div className="submission-status-feedback-box status-pending">
-                    <span aria-hidden="true">⏳</span>
-                    <span>Sedang mengirim pengerjaan kuis dan lembar pengamatan ke database Guru...</span>
-                  </div>
-                )}
-                {teacherSubmissionStatus && teacherSubmissionStatus.success && (
-                  <div className="submission-status-feedback-box status-success">
-                    <span aria-hidden="true">✓</span>
-                    <span>{teacherSubmissionStatus.message}</span>
-                  </div>
-                )}
-                {teacherSubmissionStatus && !teacherSubmissionStatus.success && (
-                  <div className="submission-status-feedback-box status-fail">
-                    <span aria-hidden="true">⚠️</span>
-                    <span>{teacherSubmissionStatus.message}</span>
-                  </div>
-                )}
-              </div>
-            )}
+          <div style={{ display: 'flex', gap: '1rem', marginTop: '1.75rem', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="btn-vlab-action btn-vlab-complete"
+              style={{
+                background: 'linear-gradient(135deg, #0ea5e9, #0284c7)',
+                color: '#fff',
+                padding: '0.85rem 1.75rem',
+                fontSize: '1rem',
+                fontWeight: 600,
+                borderRadius: '10px',
+                border: 'none',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.6rem',
+                boxShadow: '0 4px 14px rgba(14, 165, 233, 0.35)'
+              }}
+              onClick={handleLanjutKeKuis}
+            >
+              <span>Lanjut ke Tahap 3: Kuis Modul 01</span>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </button>
+            <button
+              type="button"
+              className="btn-vlab-action btn-vlab-material"
+              onClick={() => onNavigate && onNavigate('modul-1')}
+            >
+              <span>← Tinjau Materi Modul 01</span>
+            </button>
           </div>
         </section>
 
@@ -1154,12 +1120,12 @@ export default function VirtualLab01({ onNavigate, completedModules = [], onModu
             <button
               type="button"
               className="btn-vlab-action btn-vlab-complete"
-              onClick={handleSelesaikanPraktikum}
+              onClick={handleLanjutKeKuis}
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <polyline points="20 6 9 17 4 12"></polyline>
+                <polyline points="9 18 15 12 9 6"></polyline>
               </svg>
-              <span>Selesaikan Praktikum</span>
+              <span>Lanjut ke Tahap 3: Kuis Modul 01 →</span>
             </button>
           </div>
         </section>

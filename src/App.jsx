@@ -10,6 +10,7 @@ import Modul03 from './pages/Modul03';
 import VirtualLab01 from './pages/VirtualLab01';
 import VirtualLab02 from './pages/VirtualLab02';
 import VirtualLab03 from './pages/VirtualLab03';
+import KuisModul from './pages/KuisModul';
 import Kalkulator from './pages/Kalkulator';
 import Kuis from './pages/Kuis';
 import UserProfile from './pages/UserProfile';
@@ -18,11 +19,22 @@ import Pengaturan from './pages/Pengaturan';
 import Bantuan from './pages/Bantuan';
 import DashboardHeader from './components/DashboardHeader';
 import OnboardingModal from './components/OnboardingModal';
-import { auth, getOnboardingStatus, setOnboardingCompleted } from './firebase';
+import { 
+  auth, 
+  getOnboardingStatus, 
+  setOnboardingCompleted,
+  getSequentialProgressFromFirestore,
+  saveSequentialProgressToFirestore 
+} from './firebase';
 import { 
   getOrCreateAnonStudentId, 
   getCompletedModules, 
-  hapusSemuaProgres 
+  hapusSemuaProgres,
+  getSequentialProgress,
+  saveLocalSequentialProgress,
+  canAccessStage,
+  getLastActiveStage,
+  DEFAULT_SEQUENTIAL_PROGRESS
 } from './utils/storage';
 import { 
   getCurrentSession, 
@@ -36,9 +48,9 @@ import './App.css';
  * Komponen Utama App
  * Menangani:
  * 1. Gerbang Autentikasi Awal (LoginPage: Login, Register, Lupa Sandi, Remember Sandi)
- * 2. Navigasi Antar Halaman dengan Sidebar Kiri Modern (Sesuai Desain Acuan Dark Mode Sidebar)
- * 3. Sinkronisasi URL Hash & Penyimpanan Progres Pembelajaran
- * 4. Perlindungan Akses Panel Guru (Hanya untuk akun azmia.almas.2403316@students.um.ac.id)
+ * 2. Navigasi Antar Halaman dengan Sidebar Kiri Modern
+ * 3. Alur Pembelajaran Bertahap (Sequential Learning): Materi -> Simulasi -> Kuis
+ * 4. Perlindungan Akses Modul Berurutan & Panel Guru
  */
 export default function App() {
   const [theme, setTheme] = useState('dark');
@@ -47,40 +59,92 @@ export default function App() {
   const [isAuthChecking, setIsAuthChecking] = useState(true);
   const [currentPage, setCurrentPage] = useState('beranda');
   const [completedModules, setCompletedModules] = useState([]);
+  const [sequentialProgress, setSequentialProgress] = useState(DEFAULT_SEQUENTIAL_PROGRESS);
+  const sequentialProgressRef = useRef(sequentialProgress);
+  const [stageToast, setStageToast] = useState(null);
+  const toastTimerRef = useRef(null);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(false);
 
-  // Selalu perbarui ref ketika state currentUser berubah agar listener event hashchange tidak mengalami stale closure
+  // Selalu perbarui ref ketika state berubah agar listener hashchange tidak mengalami stale closure
   useEffect(() => {
     currentUserRef.current = currentUser;
   }, [currentUser]);
 
+  useEffect(() => {
+    sequentialProgressRef.current = sequentialProgress;
+  }, [sequentialProgress]);
+
+  // Tampilkan notifikasi pemblokiran tahapan terkunci
+  const setStageNotification = (message) => {
+    if (!message) return;
+    setStageToast(message);
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = setTimeout(() => {
+      setStageToast(null);
+    }, 6000);
+  };
+
+  // Helper pemetaan pageId ke stage dan moduleId
+  const getStageInfoFromPageId = (pageId) => {
+    if (pageId === 'modul-1') return { moduleId: 1, stage: 'materi' };
+    if (pageId === 'virtual-lab-1') return { moduleId: 1, stage: 'simulasi' };
+    if (pageId === 'kuis-modul-1') return { moduleId: 1, stage: 'kuis' };
+    if (pageId === 'modul-2') return { moduleId: 2, stage: 'materi' };
+    if (pageId === 'virtual-lab-2') return { moduleId: 2, stage: 'simulasi' };
+    if (pageId === 'kuis-modul-2') return { moduleId: 2, stage: 'kuis' };
+    if (pageId === 'modul-3') return { moduleId: 3, stage: 'materi' };
+    if (pageId === 'virtual-lab-3') return { moduleId: 3, stage: 'simulasi' };
+    if (pageId === 'kuis-modul-3') return { moduleId: 3, stage: 'kuis' };
+    return null;
+  };
+
   // Fungsi penentu halaman dari hash URL dengan perlindungan otorisasi
-  const getPageFromHash = (user = null) => {
-    // Ambil user paling mutakhir (parameter user, ref terkini, state, auth Firebase langsung, atau sesi lokal)
+  const getPageFromHash = (user = null, showNotice = true) => {
     const activeUser = user || currentUserRef.current || currentUser || auth?.currentUser || getCurrentSession();
     const hash = window.location.hash.toLowerCase();
-    if (hash === '#virtual-lab-1' || hash === '#virtual-lab-01' || hash === '#lab-1' || hash === '#lab-modul-1') return 'virtual-lab-1';
-    if (hash === '#modul-1' || hash === '#modul1' || hash === '#modul-01') return 'modul-1';
-    if (hash === '#virtual-lab-2' || hash === '#virtual-lab-02' || hash === '#lab-2' || hash === '#lab-modul-2') return 'virtual-lab-2';
-    if (hash === '#modul-2' || hash === '#modul2' || hash === '#modul-02') return 'modul-2';
-    if (hash === '#virtual-lab-3' || hash === '#virtual-lab-03' || hash === '#lab-3' || hash === '#lab-modul-3') return 'virtual-lab-3';
-    if (hash === '#modul-3' || hash === '#modul3' || hash === '#modul-03') return 'modul-3';
-    if (hash === '#modul') return 'modul';
-    if (hash === '#kalkulator' || hash === '#kalkulator-ph') return 'kalkulator';
-    if (hash === '#kuis') return 'kuis';
-    if (hash === '#profile' || hash === '#user-profile') return 'profile';
-    if (hash === '#pengaturan' || hash === '#settings') return 'pengaturan';
-    if (hash === '#bantuan' || hash === '#help') return 'bantuan';
-    if (hash === '#panel-guru' || hash === '#guru') {
-      // Pembatasan akses: Hanya akun Guru Resmi yang dapat membuka Panel Guru
+    let rawPage = 'beranda';
+
+    if (hash === '#virtual-lab-1' || hash === '#virtual-lab-01' || hash === '#lab-1' || hash === '#lab-modul-1') rawPage = 'virtual-lab-1';
+    else if (hash === '#kuis-modul-1' || hash === '#kuis-modul-01' || hash === '#kuis-1') rawPage = 'kuis-modul-1';
+    else if (hash === '#modul-1' || hash === '#modul1' || hash === '#modul-01') rawPage = 'modul-1';
+    else if (hash === '#virtual-lab-2' || hash === '#virtual-lab-02' || hash === '#lab-2' || hash === '#lab-modul-2') rawPage = 'virtual-lab-2';
+    else if (hash === '#kuis-modul-2' || hash === '#kuis-modul-02' || hash === '#kuis-2') rawPage = 'kuis-modul-2';
+    else if (hash === '#modul-2' || hash === '#modul2' || hash === '#modul-02') rawPage = 'modul-2';
+    else if (hash === '#virtual-lab-3' || hash === '#virtual-lab-03' || hash === '#lab-3' || hash === '#lab-modul-3') rawPage = 'virtual-lab-3';
+    else if (hash === '#kuis-modul-3' || hash === '#kuis-modul-03' || hash === '#kuis-3') rawPage = 'kuis-modul-3';
+    else if (hash === '#modul-3' || hash === '#modul3' || hash === '#modul-03') rawPage = 'modul-3';
+    else if (hash === '#modul') rawPage = 'modul';
+    else if (hash === '#kalkulator' || hash === '#kalkulator-ph') rawPage = 'kalkulator';
+    else if (hash === '#kuis') rawPage = 'kuis';
+    else if (hash === '#profile' || hash === '#user-profile') rawPage = 'profile';
+    else if (hash === '#pengaturan' || hash === '#settings') rawPage = 'pengaturan';
+    else if (hash === '#bantuan' || hash === '#help') rawPage = 'bantuan';
+    else if (hash === '#panel-guru' || hash === '#guru') {
       if (isTeacher(activeUser)) {
         return 'panel-guru';
       }
       return 'beranda';
     }
-    return 'beranda';
+
+    // Perlindungan Otorisasi Pembelajaran Bertahap (Sequential Route Guard)
+    const stageInfo = getStageInfoFromPageId(rawPage);
+    if (stageInfo) {
+      const userTeacher = isTeacher(activeUser);
+      const currentProgress = sequentialProgressRef.current || sequentialProgress;
+      const check = canAccessStage(currentProgress, stageInfo.moduleId, stageInfo.stage, userTeacher);
+      if (!check.allowed) {
+        if (showNotice) {
+          setStageNotification(check.message);
+        }
+        return check.redirectPage || 'modul-1';
+      }
+    }
+
+    return rawPage;
   };
 
   // 1. Terapkan tema aktif
@@ -90,17 +154,36 @@ export default function App() {
 
   // 2. Inisialisasi sesi login Firebase/lokal, progres modul, dan listener navigasi hash
   useEffect(() => {
-    // Berlangganan status login real-time dari Firebase
     const unsubscribeAuth = subscribeToAuthChanges((user) => {
       currentUserRef.current = user;
       setCurrentUser(user);
       setIsAuthChecking(false);
 
+      if (user) {
+        const userId = user.uid || user.email;
+        // 1. Muat dari cache lokal instan
+        const localSeq = getSequentialProgress(userId);
+        setSequentialProgress(localSeq);
+        sequentialProgressRef.current = localSeq;
+        setCompletedModules(localSeq.completedModules || []);
+
+        // 2. Sinkronkan dari Cloud Firestore di latar belakang
+        getSequentialProgressFromFirestore(userId).then((remoteSeq) => {
+          if (remoteSeq) {
+            setSequentialProgress(remoteSeq);
+            sequentialProgressRef.current = remoteSeq;
+            setCompletedModules(remoteSeq.completedModules || []);
+          }
+        });
+      } else {
+        setSequentialProgress(DEFAULT_SEQUENTIAL_PROGRESS);
+        sequentialProgressRef.current = DEFAULT_SEQUENTIAL_PROGRESS;
+      }
+
       // Sinkronkan halaman dengan hash URL saat status autentikasi berhasil diverifikasi
-      const targetPage = getPageFromHash(user);
+      const targetPage = getPageFromHash(user, false);
       setCurrentPage(targetPage);
 
-      // Jika user bukan guru tetapi URL hash sedang di panel guru, alihkan ke beranda
       const currentHash = window.location.hash.toLowerCase();
       if ((currentHash === '#panel-guru' || currentHash === '#guru') && !isTeacher(user)) {
         window.location.hash = '#beranda';
@@ -109,15 +192,12 @@ export default function App() {
     });
 
     getOrCreateAnonStudentId();
-    setCompletedModules(getCompletedModules());
-    setCurrentPage(getPageFromHash());
 
     const handleHashChange = () => {
       const activeUser = currentUserRef.current || auth?.currentUser || getCurrentSession();
-      const page = getPageFromHash(activeUser);
+      const page = getPageFromHash(activeUser, true);
       setCurrentPage(page);
 
-      // Pengamanan URL: jika mencoba masuk panel guru tanpa akun guru, kembalikan hash ke beranda
       const currentHash = window.location.hash.toLowerCase();
       if ((currentHash === '#panel-guru' || currentHash === '#guru') && !isTeacher(activeUser)) {
         window.location.hash = '#beranda';
@@ -132,6 +212,9 @@ export default function App() {
         unsubscribeAuth();
       }
       window.removeEventListener('hashchange', handleHashChange);
+      if (toastTimerRef.current) {
+        clearTimeout(toastTimerRef.current);
+      }
     };
   }, []);
 
@@ -141,13 +224,29 @@ export default function App() {
 
   const navigate = (pageId) => {
     const activeUser = currentUserRef.current || currentUser || auth?.currentUser || getCurrentSession();
-    
+    const userTeacher = isTeacher(activeUser);
+
     // Validasi hak akses sebelum navigasi ke Panel Guru
-    if ((pageId === 'panel-guru' || pageId === 'guru') && !isTeacher(activeUser)) {
+    if ((pageId === 'panel-guru' || pageId === 'guru') && !userTeacher) {
       setCurrentPage('beranda');
       window.location.hash = '#beranda';
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
+    }
+
+    // Validasi otorisasi alur pembelajaran bertahap
+    const stageInfo = getStageInfoFromPageId(pageId);
+    if (stageInfo) {
+      const currentProgress = sequentialProgressRef.current || sequentialProgress;
+      const check = canAccessStage(currentProgress, stageInfo.moduleId, stageInfo.stage, userTeacher);
+      if (!check.allowed) {
+        setStageNotification(check.message);
+        const fallback = check.redirectPage || 'modul-1';
+        setCurrentPage(fallback);
+        window.location.hash = `#${fallback}`;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
     }
 
     setCurrentPage(pageId);
@@ -155,10 +254,74 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  // Handler penyelesaian tahapan dalam modul (Sequential Progress Updator)
+  const handleCompleteStage = (moduleId, stage) => {
+    const activeUser = currentUserRef.current || currentUser;
+    const userId = activeUser?.uid || activeUser?.email || 'user';
+    const modNum = Number(moduleId);
+
+    setSequentialProgress((prev) => {
+      const prevStages = prev?.stages || DEFAULT_SEQUENTIAL_PROGRESS.stages;
+      const updatedStages = {
+        ...prevStages,
+        [modNum]: {
+          ...(prevStages[modNum] || {}),
+          [stage]: true
+        }
+      };
+
+      const updatedCompleted = Array.isArray(prev?.completedModules) ? [...prev.completedModules] : [];
+      if (stage === 'kuis' && !updatedCompleted.includes(modNum)) {
+        updatedCompleted.push(modNum);
+      }
+
+      const updatedProgress = {
+        ...prev,
+        stages: updatedStages,
+        completedModules: updatedCompleted,
+        lastActiveStage: getLastActiveStage({ ...prev, stages: updatedStages, completedModules: updatedCompleted }),
+        updatedAt: new Date().toISOString()
+      };
+
+      sequentialProgressRef.current = updatedProgress;
+
+      // Simpan di cache lokal instan & dokumen Cloud Firestore
+      saveLocalSequentialProgress(userId, updatedProgress);
+      if (activeUser && activeUser.uid) {
+        saveSequentialProgressToFirestore(userId, updatedProgress, activeUser.email || '');
+      }
+
+      return updatedProgress;
+    });
+
+    if (stage === 'kuis') {
+      setCompletedModules((prev) => {
+        if (!prev.includes(modNum)) {
+          return [...prev, modNum];
+        }
+        return prev;
+      });
+    }
+  };
+
   // Handler saat login / register / guest berhasil
   const handleLoginSuccess = (user) => {
     currentUserRef.current = user;
     setCurrentUser(user);
+    if (user) {
+      const userId = user.uid || user.email;
+      const localSeq = getSequentialProgress(userId);
+      setSequentialProgress(localSeq);
+      sequentialProgressRef.current = localSeq;
+      setCompletedModules(localSeq.completedModules || []);
+      getSequentialProgressFromFirestore(userId).then((remoteSeq) => {
+        if (remoteSeq) {
+          setSequentialProgress(remoteSeq);
+          sequentialProgressRef.current = remoteSeq;
+          setCompletedModules(remoteSeq.completedModules || []);
+        }
+      });
+    }
     setCurrentPage('beranda');
     window.location.hash = '#beranda';
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -183,6 +346,11 @@ export default function App() {
       hapusSemuaProgres();
       getOrCreateAnonStudentId();
       setCompletedModules([]);
+      const activeUser = currentUserRef.current;
+      const userId = activeUser?.uid || activeUser?.email || 'guest';
+      saveLocalSequentialProgress(userId, DEFAULT_SEQUENTIAL_PROGRESS);
+      setSequentialProgress(DEFAULT_SEQUENTIAL_PROGRESS);
+      sequentialProgressRef.current = DEFAULT_SEQUENTIAL_PROGRESS;
       alert('Seluruh progres belajar telah berhasil dibersihkan.');
     }
   };
@@ -287,6 +455,8 @@ export default function App() {
               completedModules={completedModules}
               onModuleCompleted={(updated) => setCompletedModules(updated)}
               onNavigate={navigate}
+              sequentialProgress={sequentialProgress}
+              currentUser={currentUser}
             />
           )}
 
@@ -295,6 +465,8 @@ export default function App() {
               onNavigate={navigate}
               completedModules={completedModules}
               onModuleCompleted={(updated) => setCompletedModules(updated)}
+              sequentialProgress={sequentialProgress}
+              onCompleteStage={handleCompleteStage}
             />
           )}
 
@@ -304,6 +476,17 @@ export default function App() {
               completedModules={completedModules}
               onModuleCompleted={(updated) => setCompletedModules(updated)}
               currentUser={currentUser}
+              sequentialProgress={sequentialProgress}
+              onCompleteStage={handleCompleteStage}
+            />
+          )}
+
+          {currentPage === 'kuis-modul-1' && (
+            <KuisModul 
+              moduleId={1} 
+              onNavigate={navigate} 
+              currentUser={currentUser} 
+              onCompleteStage={handleCompleteStage} 
             />
           )}
 
@@ -312,6 +495,8 @@ export default function App() {
               onNavigate={navigate}
               completedModules={completedModules}
               onModuleCompleted={(updated) => setCompletedModules(updated)}
+              sequentialProgress={sequentialProgress}
+              onCompleteStage={handleCompleteStage}
             />
           )}
 
@@ -321,6 +506,17 @@ export default function App() {
               completedModules={completedModules}
               onModuleCompleted={(updated) => setCompletedModules(updated)}
               currentUser={currentUser}
+              sequentialProgress={sequentialProgress}
+              onCompleteStage={handleCompleteStage}
+            />
+          )}
+
+          {currentPage === 'kuis-modul-2' && (
+            <KuisModul 
+              moduleId={2} 
+              onNavigate={navigate} 
+              currentUser={currentUser} 
+              onCompleteStage={handleCompleteStage} 
             />
           )}
 
@@ -329,6 +525,8 @@ export default function App() {
               onNavigate={navigate}
               completedModules={completedModules}
               onModuleCompleted={(updated) => setCompletedModules(updated)}
+              sequentialProgress={sequentialProgress}
+              onCompleteStage={handleCompleteStage}
             />
           )}
 
@@ -338,6 +536,17 @@ export default function App() {
               completedModules={completedModules}
               onModuleCompleted={(updated) => setCompletedModules(updated)}
               currentUser={currentUser}
+              sequentialProgress={sequentialProgress}
+              onCompleteStage={handleCompleteStage}
+            />
+          )}
+
+          {currentPage === 'kuis-modul-3' && (
+            <KuisModul 
+              moduleId={3} 
+              onNavigate={navigate} 
+              currentUser={currentUser} 
+              onCompleteStage={handleCompleteStage} 
             />
           )}
 
@@ -396,6 +605,83 @@ export default function App() {
         onNavigate={navigate}
         onExpandSidebar={() => setIsSidebarCollapsed(false)}
       />
+
+      {/* 5. Floating Toast Penguncian Tahapan Bertahap (Sequential) */}
+      {stageToast && (
+        <div 
+          className="stage-toast-notification"
+          role="alert"
+          aria-live="assertive"
+          style={{
+            position: 'fixed',
+            bottom: '24px',
+            left: '24px',
+            maxWidth: '460px',
+            backgroundColor: '#0f172a',
+            color: '#ffffff',
+            padding: '14px 18px',
+            borderRadius: '12px',
+            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.4)',
+            border: '1px solid rgba(239, 68, 68, 0.5)',
+            display: 'flex',
+            alignItems: 'flex-start',
+            gap: '12px',
+            zIndex: 99999,
+            fontFamily: 'inherit'
+          }}
+        >
+          <div style={{
+            width: '32px',
+            height: '32px',
+            borderRadius: '8px',
+            background: 'rgba(239, 68, 68, 0.2)',
+            color: '#ef4444',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            fontSize: '18px',
+            flexShrink: 0
+          }}>
+            🔒
+          </div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{
+              fontSize: '11px',
+              textTransform: 'uppercase',
+              letterSpacing: '0.05em',
+              color: '#f87171',
+              fontWeight: '700',
+              marginBottom: '3px'
+            }}>
+              Tahapan Terkunci • Penguncian Berantai (Sequential)
+            </div>
+            <div style={{
+              fontSize: '13px',
+              lineHeight: '1.45',
+              color: '#f1f5f9',
+              fontWeight: '500'
+            }}>
+              {stageToast}
+            </div>
+          </div>
+          <button
+            onClick={() => setStageToast(null)}
+            style={{
+              background: 'transparent',
+              border: 'none',
+              color: '#94a3b8',
+              cursor: 'pointer',
+              fontSize: '20px',
+              lineHeight: 1,
+              padding: '2px 4px',
+              marginLeft: '4px'
+            }}
+            aria-label="Tutup pemberitahuan"
+          >
+            ×
+          </button>
+        </div>
+      )}
     </div>
   );
 }

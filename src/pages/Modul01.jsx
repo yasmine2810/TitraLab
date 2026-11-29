@@ -26,7 +26,13 @@ import { markModuleCompleted } from '../utils/storage';
  * - Jembatan Lab Virtual (PhET pH Scale: Basics)
  * - Glosarium & Referensi Ilmiah Resmi
  */
-export default function Modul01({ onNavigate, completedModules = [], onModuleCompleted }) {
+export default function Modul01({ 
+  onNavigate, 
+  completedModules = [], 
+  onModuleCompleted,
+  sequentialProgress,
+  onCompleteStage 
+}) {
   // State Navigasi Section & Progress
   const [activeSection, setActiveSection] = useState('materi-1');
   const [completedSections, setCompletedSections] = useState({
@@ -81,6 +87,45 @@ export default function Modul01({ onNavigate, completedModules = [], onModuleCom
   ];
   const completedCount = Object.values(completedSections).filter(Boolean).length;
   const progressPercentage = Math.round((completedCount / sectionKeys.length) * 100);
+
+  // State penyelesaian materi bertahap (Sequential Learning)
+  const [isMateriMarkedDone, setIsMateriMarkedDone] = useState(
+    () => Boolean(sequentialProgress?.stages?.[1]?.materi)
+  );
+  
+  const isMateriTuntas = isMateriMarkedDone || progressPercentage >= 75 || Boolean(sequentialProgress?.stages?.[1]?.materi);
+
+  const handleTandaiSelesai = () => {
+    setIsMateriMarkedDone(true);
+    setCompletedSections({
+      'materi-1': true,
+      'materi-2': true,
+      'materi-3': true,
+      'materi-4': true,
+      'materi-5': true,
+      'rangkuman': true,
+      'lab-portal': true,
+      'glosarium': true
+    });
+    if (onCompleteStage) {
+      onCompleteStage(1, 'materi');
+    }
+  };
+
+  const handleLanjutKeSimulasi = () => {
+    if (!isMateriTuntas) {
+      alert('Selesaikan membaca seluruh bagian materi modul terlebih dahulu atau tekan tombol "Tandai Materi Selesai Dibaca".');
+      return;
+    }
+    if (onCompleteStage) {
+      onCompleteStage(1, 'materi');
+    }
+    if (onNavigate) {
+      onNavigate('virtual-lab-1');
+    } else {
+      window.location.hash = '#virtual-lab-1';
+    }
+  };
 
   // Observer untuk scroll tracking
   useEffect(() => {
@@ -315,6 +360,105 @@ export default function Modul01({ onNavigate, completedModules = [], onModuleCom
           </div>
         </div>
       </header>
+
+      {/* ====================================================================
+          STEPPER ALUR PEMBELAJARAN BERTAHAP (SEQUENTIAL BREADCRUMB)
+          ==================================================================== */}
+      <div className="container" style={{ marginTop: '1.5rem', marginBottom: '1rem' }}>
+        <div 
+          className="sequential-step-card"
+          style={{
+            background: 'var(--color-surface, #1e293b)',
+            border: '1px solid var(--color-border, #334155)',
+            borderRadius: '16px',
+            padding: '1.25rem 1.5rem',
+            boxShadow: '0 4px 12px rgba(0,0,0,0.15)'
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+            <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--color-primary, #38bdf8)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              Alur Pembelajaran Bertahap • Modul 01: Konsep Asam Basa
+            </span>
+            <span style={{ fontSize: '0.85rem', color: 'var(--color-text-muted, #94a3b8)' }}>
+              Tahap 1 dari 3
+            </span>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
+            {/* Step 1: Materi (Aktif) */}
+            <div 
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.75rem',
+                padding: '0.75rem 1rem',
+                borderRadius: '12px',
+                background: isMateriTuntas ? 'rgba(34, 197, 94, 0.15)' : 'rgba(56, 189, 248, 0.15)',
+                border: isMateriTuntas ? '1px solid #22c55e' : '1px solid var(--color-primary, #38bdf8)'
+              }}
+            >
+              <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: isMateriTuntas ? '#22c55e' : 'var(--color-primary, #38bdf8)', color: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold', fontSize: '0.85rem' }}>
+                {isMateriTuntas ? '✓' : '1'}
+              </div>
+              <div>
+                <strong style={{ display: 'block', fontSize: '0.875rem', color: 'var(--color-text-primary, #f8fafc)' }}>Tahap 1: Membaca Materi</strong>
+                <small style={{ color: isMateriTuntas ? '#22c55e' : 'var(--color-primary, #38bdf8)', fontSize: '0.75rem' }}>
+                  {isMateriTuntas ? 'Selesai Dibaca ✓' : `Sedang Dibaca (${progressPercentage}%)`}
+                </small>
+              </div>
+            </div>
+
+            {/* Step 2: Simulasi */}
+            <div 
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.75rem',
+                padding: '0.75rem 1rem',
+                borderRadius: '12px',
+                background: isMateriTuntas ? 'rgba(56, 189, 248, 0.1)' : 'rgba(255, 255, 255, 0.03)',
+                border: isMateriTuntas ? '1px solid rgba(56, 189, 248, 0.3)' : '1px solid var(--color-border, #334155)',
+                cursor: isMateriTuntas ? 'pointer' : 'not-allowed',
+                opacity: isMateriTuntas ? 1 : 0.65
+              }}
+              onClick={() => isMateriTuntas && handleLanjutKeSimulasi()}
+              title={isMateriTuntas ? 'Klik untuk menuju simulasi PhET' : 'Selesaikan membaca materi terlebih dahulu'}
+            >
+              <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: isMateriTuntas ? 'rgba(56, 189, 248, 0.2)' : 'rgba(255, 255, 255, 0.1)', color: isMateriTuntas ? 'var(--color-primary, #38bdf8)' : 'var(--color-text-muted, #94a3b8)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold', fontSize: '0.85rem' }}>
+                {isMateriTuntas ? '▶' : '🔒'}
+              </div>
+              <div>
+                <strong style={{ display: 'block', fontSize: '0.875rem', color: 'var(--color-text-primary, #f8fafc)' }}>Tahap 2: Simulasi PhET</strong>
+                <small style={{ color: isMateriTuntas ? 'var(--color-primary, #38bdf8)' : 'var(--color-text-muted, #94a3b8)', fontSize: '0.75rem' }}>
+                  {isMateriTuntas ? 'Siap Dikerjakan →' : 'Terkunci (Selesaikan Materi)'}
+                </small>
+              </div>
+            </div>
+
+            {/* Step 3: Kuis */}
+            <div 
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.75rem',
+                padding: '0.75rem 1rem',
+                borderRadius: '12px',
+                background: 'rgba(255, 255, 255, 0.03)',
+                border: '1px solid var(--color-border, #334155)',
+                opacity: 0.65
+              }}
+            >
+              <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: 'rgba(255, 255, 255, 0.1)', color: 'var(--color-text-muted, #94a3b8)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold', fontSize: '0.85rem' }}>
+                🔒
+              </div>
+              <div>
+                <strong style={{ display: 'block', fontSize: '0.875rem', color: 'var(--color-text-primary, #f8fafc)' }}>Tahap 3: Kuis Modul</strong>
+                <small style={{ color: 'var(--color-text-muted, #94a3b8)', fontSize: '0.75rem' }}>Terkunci (Setelah Simulasi)</small>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
 
       {/* ====================================================================
           2. CAPAIAN PEMBELAJARAN (CP) & TUJUAN PEMBELAJARAN (TP)
@@ -1436,14 +1580,36 @@ export default function Modul01({ onNavigate, completedModules = [], onModuleCom
                   Setelah mempelajari seluruh teori konsep dasar asam basa dan indikator di atas, silakan lanjutkan ke <strong>Simulasi Laboratorium Virtual (Halaman Selanjutnya)</strong>. Di laboratorium virtual tersebut, Anda akan membuktikan teori secara interaktif melalui simulasi PhET pH Scale: Basics, menguji pengaruh pengenceran air, dan menyelesaikan <strong>Uji Pemahaman (5 Soal)</strong> yang disediakan tepat setelah kegiatan simulasi virtual lab.
                 </p>
 
-                <div className="lab-bridge-actions">
-                  <button
-                    type="button"
-                    className="btn btn-hero-primary btn-launch-lab-blue"
-                    onClick={() => onNavigate && onNavigate('virtual-lab-1')}
-                  >
-                    <span aria-hidden="true">🚀</span> Lanjut ke Simulasi Lab Virtual (Halaman Selanjutnya) →
-                  </button>
+                <div className="lab-bridge-actions" style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'center' }}>
+                  {isMateriTuntas ? (
+                    <button
+                      type="button"
+                      className="btn btn-hero-primary btn-launch-lab-blue"
+                      onClick={handleLanjutKeSimulasi}
+                    >
+                      <span aria-hidden="true">🚀</span> Lanjut ke Tahap 2: Mengerjakan Simulasi →
+                    </button>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        className="btn btn-outline"
+                        style={{ background: '#22c55e', color: '#fff', borderColor: '#22c55e', fontWeight: 600 }}
+                        onClick={handleTandaiSelesai}
+                      >
+                        <span aria-hidden="true">✓</span> Tandai Materi Selesai Dibaca
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        disabled
+                        style={{ opacity: 0.6, cursor: 'not-allowed' }}
+                        title="Selesaikan membaca materi untuk membuka tombol simulasi"
+                      >
+                        <span>🔒 Tahap 2 Simulasi Terkunci ({progressPercentage}% dibaca)</span>
+                      </button>
+                    </>
+                  )}
                   <button
                     type="button"
                     className="btn btn-outline"

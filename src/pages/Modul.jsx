@@ -6,7 +6,13 @@ import ModulSection from '../components/ModulSection';
  * Menampilkan daftar 3 modul praktikum virtual Asam Basa berbasis PhET
  * beserta modal dialog eksplorasi masing-masing modul.
  */
-export default function Modul({ completedModules, onModuleCompleted, onNavigate }) {
+export default function Modul({ 
+  completedModules, 
+  onModuleCompleted, 
+  onNavigate,
+  sequentialProgress,
+  currentUser 
+}) {
   return (
     <div className="page-container page-modul">
       {/* Navigasi Breadcrumb */}
@@ -30,11 +36,13 @@ export default function Modul({ completedModules, onModuleCompleted, onNavigate 
         </nav>
       </div>
 
-      {/* Komponen Inti ModulSection Tanpa Mengubah Tampilan & Fitur */}
+      {/* Komponen Inti ModulSection dengan Status Pembelajaran Bertahap */}
       <ModulSection 
         completedModules={completedModules}
         onModuleCompleted={onModuleCompleted}
         onNavigate={onNavigate}
+        sequentialProgress={sequentialProgress}
+        currentUser={currentUser}
       />
     </div>
   );

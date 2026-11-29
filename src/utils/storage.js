@@ -15,8 +15,195 @@ const STORAGE_KEYS = {
   QUIZ_SESSION: 'titralab_quiz_session', // Menyimpan pengerjaan & jawaban kuis yang telah disubmit
   QUIZ_DRAFT: 'titralab_quiz_draft', // Menyimpan draft butir soal & jawaban siswa yang sedang berjalan (aman saat refresh)
   QUIZ_ATTEMPTS: 'titralab_quiz_attempts', // Jumlah percobaan kuis siswa
-  LAST_POSITION: 'titralab_last_position'
+  LAST_POSITION: 'titralab_last_position',
+  SEQ_PROGRESS_PREFIX: 'titralab_seq_progress_'
 };
+
+/**
+ * Nilai baku progres pembelajaran bertahap (Sequential Learning)
+ */
+export const DEFAULT_SEQUENTIAL_PROGRESS = {
+  stages: {
+    1: { materi: false, simulasi: false, kuis: false },
+    2: { materi: false, simulasi: false, kuis: false },
+    3: { materi: false, simulasi: false, kuis: false }
+  },
+  completedModules: [],
+  lastActiveStage: 'modul-1',
+  updatedAt: new Date().toISOString()
+};
+
+/**
+ * Membaca progres pembelajaran bertahap dari cache lokal
+ */
+export function getSequentialProgress(userId) {
+  if (!userId) return JSON.parse(JSON.stringify(DEFAULT_SEQUENTIAL_PROGRESS));
+  try {
+    const raw = localStorage.getItem(`${STORAGE_KEYS.SEQ_PROGRESS_PREFIX}${userId}`);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.stages) {
+        return {
+          ...DEFAULT_SEQUENTIAL_PROGRESS,
+          ...parsed,
+          stages: {
+            1: { ...DEFAULT_SEQUENTIAL_PROGRESS.stages[1], ...(parsed.stages[1] || {}) },
+            2: { ...DEFAULT_SEQUENTIAL_PROGRESS.stages[2], ...(parsed.stages[2] || {}) },
+            3: { ...DEFAULT_SEQUENTIAL_PROGRESS.stages[3], ...(parsed.stages[3] || {}) }
+          },
+          completedModules: Array.isArray(parsed.completedModules) ? parsed.completedModules : []
+        };
+      }
+    }
+  } catch (e) {
+    console.warn('Gagal membaca cache progres sekuensial:', e);
+  }
+  return JSON.parse(JSON.stringify(DEFAULT_SEQUENTIAL_PROGRESS));
+}
+
+/**
+ * Menyimpan progres pembelajaran bertahap ke cache lokal
+ */
+export function saveLocalSequentialProgress(userId, progressData) {
+  if (!userId) return;
+  try {
+    localStorage.setItem(`${STORAGE_KEYS.SEQ_PROGRESS_PREFIX}${userId}`, JSON.stringify(progressData));
+  } catch (e) {
+    console.warn('Gagal menyimpan cache progres sekuensial:', e);
+  }
+}
+
+/**
+ * Memeriksa apakah modul tertentu sudah terbuka (unlocked)
+ * - Modul 1: selalu terbuka
+ * - Modul 2: terbuka jika Modul 1 sudah tuntas (Materi, Simulasi, dan Kuis selesai)
+ * - Modul 3: terbuka jika Modul 2 sudah tuntas
+ * - Guru resmi: selalu terbuka
+ */
+export function isModuleUnlocked(progress, moduleId, isTeacherUser = false) {
+  if (isTeacherUser) return true;
+  const modNum = Number(moduleId);
+  if (modNum === 1) return true;
+
+  const p = progress || DEFAULT_SEQUENTIAL_PROGRESS;
+  const stages = p.stages || DEFAULT_SEQUENTIAL_PROGRESS.stages;
+  const completed = Array.isArray(p.completedModules) ? p.completedModules : [];
+
+  if (modNum === 2) {
+    return Boolean(stages[1]?.kuis || completed.includes(1));
+  }
+  if (modNum === 3) {
+    const mod1Done = Boolean(stages[1]?.kuis || completed.includes(1));
+    const mod2Done = Boolean(stages[2]?.kuis || completed.includes(2));
+    return mod1Done && mod2Done;
+  }
+  return false;
+}
+
+/**
+ * Menemukan tahapan terakhir yang belum diselesaikan (untuk pengalihan redirect)
+ */
+export function getLastActiveStage(progress) {
+  const p = progress || DEFAULT_SEQUENTIAL_PROGRESS;
+  const stages = p.stages || DEFAULT_SEQUENTIAL_PROGRESS.stages;
+
+  // Cek Modul 1
+  if (!stages[1]?.materi) return 'modul-1';
+  if (!stages[1]?.simulasi) return 'virtual-lab-1';
+  if (!stages[1]?.kuis) return 'kuis-modul-1';
+
+  // Cek Modul 2
+  if (!stages[2]?.materi) return 'modul-2';
+  if (!stages[2]?.simulasi) return 'virtual-lab-2';
+  if (!stages[2]?.kuis) return 'kuis-modul-2';
+
+  // Cek Modul 3
+  if (!stages[3]?.materi) return 'modul-3';
+  if (!stages[3]?.simulasi) return 'virtual-lab-3';
+  if (!stages[3]?.kuis) return 'kuis-modul-3';
+
+  return 'modul';
+}
+
+/**
+ * Validasi otorisasi akses ke tahapan tertentu (Route Guard)
+ * stage: 'materi' | 'simulasi' | 'kuis'
+ */
+export function canAccessStage(progress, moduleId, stage, isTeacherUser = false) {
+  if (isTeacherUser) {
+    return { allowed: true };
+  }
+
+  const modNum = Number(moduleId);
+  const p = progress || DEFAULT_SEQUENTIAL_PROGRESS;
+  const stages = p.stages || DEFAULT_SEQUENTIAL_PROGRESS.stages;
+  const fallback = getLastActiveStage(p);
+
+  // 1. Periksa apakah modul induk sudah terbuka
+  if (!isModuleUnlocked(p, modNum, false)) {
+    const requiredMod = modNum === 3 ? 'Modul 02' : 'Modul 01';
+    return {
+      allowed: false,
+      reason: 'module_locked',
+      message: `Modul 0${modNum} masih terkunci! Selesaikan seluruh tahapan pada ${requiredMod} (Materi, Simulasi, dan Kuis) terlebih dahulu.`,
+      redirectPage: fallback
+    };
+  }
+
+  // 2. Periksa tahapan dalam modul
+  if (stage === 'materi') {
+    return { allowed: true };
+  }
+
+  if (stage === 'simulasi') {
+    if (!stages[modNum]?.materi) {
+      return {
+        allowed: false,
+        reason: 'materi_not_completed',
+        message: `Tahap 2 (Simulasi) belum terbuka! Anda wajib menyelesaikan materi membaca Modul 0${modNum} terlebih dahulu.`,
+        redirectPage: `modul-${modNum}`
+      };
+    }
+    return { allowed: true };
+  }
+
+  if (stage === 'kuis') {
+    if (!stages[modNum]?.simulasi) {
+      return {
+        allowed: false,
+        reason: 'simulasi_not_completed',
+        message: `Tahap 3 (Kuis Evaluasi) belum terbuka! Anda wajib menyelesaikan aktivitas simulasi praktikum Modul 0${modNum} terlebih dahulu.`,
+        redirectPage: `virtual-lab-${modNum}`
+      };
+    }
+    return { allowed: true };
+  }
+
+  return { allowed: true };
+}
+
+/**
+ * Mendapatkan status ringkas modul:
+ * 'locked' | 'completed' | 'in_progress' | 'not_started'
+ */
+export function getModuleStatus(progress, moduleId, isTeacherUser = false) {
+  const modNum = Number(moduleId);
+  if (!isModuleUnlocked(progress, modNum, isTeacherUser)) {
+    return 'locked';
+  }
+
+  const p = progress || DEFAULT_SEQUENTIAL_PROGRESS;
+  const stages = p.stages || DEFAULT_SEQUENTIAL_PROGRESS.stages;
+  const completed = Array.isArray(p.completedModules) ? p.completedModules : [];
+
+  if (stages[modNum]?.kuis || completed.includes(modNum)) {
+    return 'completed';
+  }
+  if (stages[modNum]?.materi || stages[modNum]?.simulasi) {
+    return 'in_progress';
+  }
+  return 'not_started';
+}
 
 /**
  * Dapatkan jumlah percobaan kuis siswa
