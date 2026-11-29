@@ -25,6 +25,7 @@ export default function Modul02({ onNavigate, completedModules = [], onModuleCom
     'materi-6': false,
     'materi-7': false,
     'rangkuman': false,
+    'lab-portal': false,
     'latihan': false
   });
 
@@ -49,7 +50,7 @@ export default function Modul02({ onNavigate, completedModules = [], onModuleCom
   const [finalScore, setFinalScore] = useState(0);
 
   // Hitung persentase progres membaca
-  const sectionKeys = ['materi-1', 'materi-2', 'materi-3', 'materi-4', 'materi-5', 'materi-6', 'materi-7', 'rangkuman', 'latihan'];
+  const sectionKeys = ['materi-1', 'materi-2', 'materi-3', 'materi-4', 'materi-5', 'materi-6', 'materi-7', 'rangkuman', 'lab-portal', 'latihan'];
   const completedCount = Object.values(completedSections).filter(Boolean).length;
   const progressPercentage = Math.round((completedCount / sectionKeys.length) * 100);
 
@@ -280,8 +281,8 @@ export default function Modul02({ onNavigate, completedModules = [], onModuleCom
                 { id: 'materi-6', num: '06', title: 'pH Asam & Basa Lemah' },
                 { id: 'materi-7', num: '07', title: 'Daya Hantar Listrik Elektrolit' },
                 { id: 'rangkuman', num: '📌', title: 'Rangkuman Materi' },
-                { id: 'latihan', num: '📝', title: 'Uji Pemahaman (5 Soal)' },
-                { id: 'lab-portal', num: '🔬', title: 'Simulasi Lab Virtual' }
+                { id: 'lab-portal', num: '🔬', title: 'Simulasi Lab Virtual' },
+                { id: 'latihan', num: '📝', title: 'Uji Pemahaman (5 Soal)' }
               ].map((item) => {
                 const isCurrent = activeSection === item.id;
                 const isDone = completedSections[item.id];
@@ -1004,6 +1005,38 @@ export default function Modul02({ onNavigate, completedModules = [], onModuleCom
           </section>
 
           {/* ==================================================================
+              PINTASAN & JEMBATAN SIMULASI LAB VIRTUAL MODUL 02 (Diktum D)
+              ================================================================== */}
+          <section id="lab-portal" className="content-card-section lab-bridge-card" aria-labelledby="h-lab-portal">
+            <div className="section-badge-row">
+              <span className="sec-badge">PRAKTIKUM VIRTUAL</span>
+              <span className="sec-subbadge">PhET Acid-Base Solutions</span>
+            </div>
+
+            <div className="lab-bridge-content">
+              <div className="lab-bridge-icon" aria-hidden="true">🔬</div>
+              <div className="lab-bridge-text">
+                <h2 id="h-lab-portal" className="lab-bridge-title">
+                  Simulasi Lab Virtual: Kekuatan Asam Basa
+                </h2>
+                <p className="lab-bridge-desc">
+                  Setelah mempelajari materi di atas, sekarang saatnya membuktikan konsep melalui <strong>Simulasi Interaktif PhET Acid-Base Solutions</strong> di laboratorium virtual. Anda akan membandingkan jumlah partikel ion pada HCl vs CH₃COOH, menguji basa kuat vs lemah, serta menganalisis pengaruh pengenceran konsentrasi terhadap pH secara virtual. Setelah simulasi, uji pemahaman Anda pada evaluasi 5 soal di bawah ini!
+                </p>
+
+                <div className="lab-bridge-actions">
+                  <button
+                    type="button"
+                    className="btn btn-hero-primary btn-launch-lab-blue"
+                    onClick={() => onNavigate && onNavigate('virtual-lab-2')}
+                  >
+                    <span aria-hidden="true">🚀</span> Jalankan Simulasi Lab Virtual
+                  </button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* ==================================================================
               LATIHAN SOAL INTERAKTIF: UJI PEMAHAMAN MODUL 02 (Diktum C.4 & C.5)
               ================================================================== */}
           <section id="latihan" className="content-card-section" aria-labelledby="h-latihan">
@@ -1108,45 +1141,13 @@ export default function Modul02({ onNavigate, completedModules = [], onModuleCom
                     <button
                       type="button"
                       className="btn-quiz-primary"
-                      onClick={() => scrollToSection('lab-portal')}
+                      onClick={() => scrollToSection('h-ref')}
                     >
-                      Lanjut ke Simulasi Lab Virtual ↓
+                      Lihat Rujukan Resmi ↓
                     </button>
                   </div>
                 </div>
               )}
-            </div>
-          </section>
-
-          {/* ==================================================================
-              PINTASAN & JEMBATAN SIMULASI LAB VIRTUAL MODUL 02 (Diktum D)
-              ================================================================== */}
-          <section id="lab-portal" className="content-card-section lab-bridge-card" aria-labelledby="h-lab-portal">
-            <div className="section-badge-row">
-              <span className="sec-badge">PRAKTIKUM VIRTUAL</span>
-              <span className="sec-subbadge">PhET Acid-Base Solutions</span>
-            </div>
-
-            <div className="lab-bridge-content">
-              <div className="lab-bridge-icon" aria-hidden="true">🔬</div>
-              <div className="lab-bridge-text">
-                <h2 id="h-lab-portal" className="lab-bridge-title">
-                  Simulasi Lab Virtual: Kekuatan Asam Basa
-                </h2>
-                <p className="lab-bridge-desc">
-                  Setelah mempelajari materi dan menyelesaikan latihan soal, sekarang saatnya membuktikan konsep melalui <strong>Simulasi Interaktif PhET Acid-Base Solutions</strong>. Anda akan membandingkan jumlah partikel ion pada HCl vs CH₃COOH, menguji basa kuat vs lemah, serta menganalisis pengaruh pengenceran konsentrasi terhadap pH secara virtual.
-                </p>
-
-                <div className="lab-bridge-actions">
-                  <button
-                    type="button"
-                    className="btn btn-hero-primary btn-launch-lab-blue"
-                    onClick={() => onNavigate && onNavigate('virtual-lab-2')}
-                  >
-                    <span aria-hidden="true">🚀</span> Jalankan Simulasi Lab Virtual
-                  </button>
-                </div>
-              </div>
             </div>
           </section>
 

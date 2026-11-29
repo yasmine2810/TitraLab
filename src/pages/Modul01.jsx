@@ -1,29 +1,34 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
+  modul01Meta,
+  capaianPembelajaranModul01,
+  tujuanPembelajaranModul01,
   contohBahanSehariHari,
   acidBaseChallengeItems,
   daftarIndikatorBuatan,
   daftarIndikatorAlami,
-  evaluasiModul01,
+  latihanSoalModul01,
   glosariumModul01,
   referensiModul01 
 } from '../data/modul01Data';
 import { markModuleCompleted } from '../utils/storage';
 
 /**
- * Halaman Interaktif Modul 01: Konsep Asam Basa dan Indikator
- * Standar Kurikulum Kimia SMA/MA Kelas XI (Fase F)
+ * Halaman Materi Lengkap Modul 01: Konsep Asam Basa dan Indikator
+ * Kimia SMA/MA Kelas XI (Fase F)
  * 
- * Struktur Halaman Single-Page Scrolling:
- * - Header Dinamis & Progress Bar Pembelajaran
- * - Daftar Isi Navigasi Cepat (Sticky TOC)
- * - 5 Bagian Materi Kimia Interaktif (Penjelasan, Tabel, Aktivitas Challenge, Tab Teori, pH Explorer, Lab Warna)
- * - Virtual Laboratory PhET (pH Scale: Basics)
- * - Evaluasi Pembelajaran (10 Soal Pilihan Ganda + Pembahasan)
+ * Layout & Struktur Terpadu:
+ * - Header Dinamis & Progress Bar Terpadu
+ * - Capaian Pembelajaran (CP) & Tujuan Pembelajaran (TP) Banner Card
+ * - Layout Dua Kolom: Sticky TOC Sidebar + Alur Materi
+ * - 5 Bagian Materi Kimia Interaktif Terpadu
+ * - Rangkuman Inti Modul 01
+ * - Evaluasi Pembelajaran Interaktif (10 Butir Soal + Umpan Balik Instan)
+ * - Jembatan Lab Virtual (PhET pH Scale: Basics)
  * - Glosarium & Referensi Ilmiah Resmi
  */
 export default function Modul01({ onNavigate, completedModules = [], onModuleCompleted }) {
-  // State Navigasi & Progres
+  // State Navigasi Section & Progress
   const [activeSection, setActiveSection] = useState('materi-1');
   const [completedSections, setCompletedSections] = useState({
     'materi-1': false,
@@ -31,59 +36,65 @@ export default function Modul01({ onNavigate, completedModules = [], onModuleCom
     'materi-3': false,
     'materi-4': false,
     'materi-5': false,
-    'evaluasi': false
+    'rangkuman': false,
+    'lab-portal': false,
+    'latihan': false,
+    'glosarium': false
   });
 
-  // State Aktivitas 1: Acid or Base Challenge
+  // State Aktivitas 1: Acid or Base Challenge (Materi 01)
   const [challengeAnswers, setChallengeAnswers] = useState({});
   const [challengeSubmitted, setChallengeSubmitted] = useState(false);
   const [challengeScore, setChallengeScore] = useState(0);
 
-  // State Aktivitas 2: Teori Asam Basa (Tab)
+  // State Aktivitas 2: Teori Asam Basa (Tab & Mini Quiz di Materi 02)
   const [teoriTab, setTeoriTab] = useState('arrhenius'); // 'arrhenius' | 'bronsted' | 'lewis'
   const [teoriQuizAnswer, setTeoriQuizAnswer] = useState(null);
   const [teoriQuizFeedback, setTeoriQuizFeedback] = useState(null);
 
-  // State Aktivitas 3: Color Chemistry Lab (Indikator)
+  // State Aktivitas 3: Color Chemistry Lab (Materi 03)
   const [selectedIndikatorLab, setSelectedIndikatorLab] = useState('telang');
   const [selectedKondisiLab, setSelectedKondisiLab] = useState('netral');
 
-  // State Aktivitas 4: pH Explorer (Slider 0-14)
+  // State Aktivitas 4: pH Explorer & Latihan Mandiri (Materi 04)
   const [phExplorerVal, setPhExplorerVal] = useState(7.0);
   const [latihanPh1, setLatihanPh1] = useState('');
   const [feedbackLatihanPh1, setFeedbackLatihanPh1] = useState(null);
   const [latihanPh2, setLatihanPh2] = useState('');
   const [feedbackLatihanPh2, setFeedbackLatihanPh2] = useState(null);
 
-  // State Aktivitas 5: Refleksi Penerapan Asam Basa
+  // State Aktivitas 5: Refleksi Penerapan Asam Basa (Materi 05)
   const [refleksiText, setRefleksiText] = useState('');
   const [refleksiSaved, setRefleksiSaved] = useState(false);
 
-  // State Aktivitas 7: Evaluasi 10 Soal Kuis
+  // State Evaluasi Pembelajaran (10 Butir Soal Interaktif)
   const [currentQuizIdx, setCurrentQuizIdx] = useState(0);
-  const [userQuizAnswers, setUserQuizAnswers] = useState({});
+  const [selectedAnswers, setSelectedAnswers] = useState({});
+  const [isAnswerChecked, setIsAnswerChecked] = useState(false);
   const [isQuizFinished, setIsQuizFinished] = useState(false);
-  const [quizScoreResult, setQuizScoreResult] = useState(0);
+  const [finalScore, setFinalScore] = useState(0);
+  const [showAllDiscussion, setShowAllDiscussion] = useState(false);
 
   // State Pencarian Glosarium
   const [searchGlosarium, setSearchGlosarium] = useState('');
 
   // Hitung persentase progres membaca materi
-  const totalTrackedSections = 6;
+  const sectionKeys = [
+    'materi-1',
+    'materi-2',
+    'materi-3',
+    'materi-4',
+    'materi-5',
+    'rangkuman',
+    'lab-portal',
+    'latihan',
+    'glosarium'
+  ];
   const completedCount = Object.values(completedSections).filter(Boolean).length;
-  const progressPercentage = Math.round((completedCount / totalTrackedSections) * 100);
+  const progressPercentage = Math.round((completedCount / sectionKeys.length) * 100);
 
-  // Tandai section sebagai selesai saat digulir (Scroll Observer)
+  // Observer untuk scroll tracking
   useEffect(() => {
-    const sectionIds = [
-      'materi-1',
-      'materi-2',
-      'materi-3',
-      'materi-4',
-      'materi-5',
-      'evaluasi'
-    ];
-
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -96,10 +107,10 @@ export default function Modul01({ onNavigate, completedModules = [], onModuleCom
           }
         });
       },
-      { threshold: 0.25 }
+      { threshold: 0.2 }
     );
 
-    sectionIds.forEach((id) => {
+    sectionKeys.forEach((id) => {
       const el = document.getElementById(id);
       if (el) observer.observe(el);
     });
@@ -108,16 +119,16 @@ export default function Modul01({ onNavigate, completedModules = [], onModuleCom
   }, []);
 
   // Smooth Scroll ke Section Tertentu
-  const scrollToSection = (sectionId) => {
-    const target = document.getElementById(sectionId);
-    if (target) {
-      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      setActiveSection(sectionId);
-      setCompletedSections((prev) => ({ ...prev, [sectionId]: true }));
+  const scrollToSection = (id) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setActiveSection(id);
+      setCompletedSections((prev) => ({ ...prev, [id]: true }));
     }
   };
 
-  // Handler Tantangan Acid/Base
+  // Handler Tantangan Acid/Base (Materi 01)
   const handleSelectChallenge = (itemId, kategori) => {
     if (challengeSubmitted) return;
     setChallengeAnswers((prev) => ({
@@ -144,7 +155,7 @@ export default function Modul01({ onNavigate, completedModules = [], onModuleCom
     setChallengeScore(0);
   };
 
-  // Handler Latihan Perhitungan pH
+  // Handler Latihan Perhitungan pH (Materi 04)
   const handleCheckLatihan1 = (e) => {
     e.preventDefault();
     const clean = latihanPh1.trim().replace(',', '.');
@@ -257,48 +268,59 @@ export default function Modul01({ onNavigate, completedModules = [], onModuleCom
     };
   };
 
-  // Handler Kuis Evaluasi
-  const handleSelectQuizAnswer = (soalId, pilihanId) => {
-    if (isQuizFinished) return;
-    setUserQuizAnswers((prev) => ({
+  // Handler Uji Pemahaman Mandiri (5 Soal Pilihan Ganda)
+  const currentQuestion = latihanSoalModul01[currentQuizIdx];
+  const correctKey = currentQuestion ? currentQuestion.kunci : '';
+
+  const handleSelectOption = (key) => {
+    if (isAnswerChecked) return;
+    setSelectedAnswers((prev) => ({
       ...prev,
-      [soalId]: pilihanId
+      [currentQuizIdx]: key
     }));
   };
 
-  const handleSubmitQuiz = () => {
-    const answeredCount = Object.keys(userQuizAnswers).length;
-    if (answeredCount < evaluasiModul01.length) {
-      const yakin = window.confirm(
-        `Anda baru menjawab ${answeredCount} dari ${evaluasiModul01.length} butir soal.\nApakah Anda yakin ingin menyelesaikan evaluasi sekarang?`
-      );
-      if (!yakin) return;
-    }
+  const handleCheckAnswer = () => {
+    if (!selectedAnswers[currentQuizIdx]) return;
+    setIsAnswerChecked(true);
+  };
 
-    let correctCount = 0;
-    evaluasiModul01.forEach((soal) => {
-      const selected = userQuizAnswers[soal.id];
-      const opt = soal.pilihan.find((p) => p.id === selected);
-      if (opt && opt.benar) correctCount += 1;
-    });
+  const handleNextQuestion = () => {
+    if (currentQuizIdx < latihanSoalModul01.length - 1) {
+      setCurrentQuizIdx((prev) => prev + 1);
+      setIsAnswerChecked(false);
+    } else {
+      // Hitung skor akhir otomatis (5 soal × 20 poin = 100)
+      let benar = 0;
+      latihanSoalModul01.forEach((soal, idx) => {
+        const userChoice = selectedAnswers[idx];
+        if (userChoice === soal.kunci) {
+          benar += 1;
+        }
+      });
+      const score = benar * 20;
+      setFinalScore(score);
+      setIsQuizFinished(true);
+      setCompletedSections((prev) => ({ ...prev, latihan: true }));
 
-    const finalScore = Math.round((correctCount / evaluasiModul01.length) * 100);
-    setQuizScoreResult(finalScore);
-    setIsQuizFinished(true);
-    setCompletedSections((prev) => ({ ...prev, evaluasi: true }));
-
-    // Tandai Modul 01 Selesai di sistem penyimpanan
-    const updated = markModuleCompleted(1);
-    if (onModuleCompleted) {
-      onModuleCompleted(updated);
+      // Simpan progres ke storage
+      const updated = markModuleCompleted(1);
+      if (onModuleCompleted) onModuleCompleted(updated);
     }
   };
 
+  const handleJumpToQuestion = (idx) => {
+    setCurrentQuizIdx(idx);
+    setIsAnswerChecked(false);
+  };
+
   const handleRestartQuiz = () => {
-    setUserQuizAnswers({});
-    setIsQuizFinished(false);
     setCurrentQuizIdx(0);
-    setQuizScoreResult(0);
+    setSelectedAnswers({});
+    setIsAnswerChecked(false);
+    setIsQuizFinished(false);
+    setFinalScore(0);
+    setShowAllDiscussion(false);
   };
 
   // Filter Glosarium
@@ -308,21 +330,18 @@ export default function Modul01({ onNavigate, completedModules = [], onModuleCom
       g.definisi.toLowerCase().includes(searchGlosarium.toLowerCase())
   );
 
-  const isModulCompleted = completedModules.includes(1) || completedModules.includes('modul-1');
-
   return (
-    <div className="modul01-page-wrapper">
+    <div className="modul-page-container">
       {/* ====================================================================
-          1. HEADER HALAMAN MODUL 01 & PROGRESS BAR DINAMIS
+          1. HEADER MODUL & BREADCRUMB TERPADU
           ==================================================================== */}
-      <header className="modul01-header">
-        <div className="container modul01-header-inner">
-          <div className="modul01-breadcrumb-row">
+      <header className="modul-detail-header">
+        <div className="container modul-header-inner">
+          <div className="modul-header-nav">
             <button
               type="button"
-              className="modul01-back-btn"
+              className="btn-back-breadcrumb"
               onClick={() => onNavigate && onNavigate('modul')}
-              aria-label="Kembali ke daftar modul praktikum"
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <line x1="19" y1="12" x2="5" y2="12"></line>
@@ -331,59 +350,81 @@ export default function Modul01({ onNavigate, completedModules = [], onModuleCom
               <span>Kembali ke Daftar Modul</span>
             </button>
 
-            <div className="modul01-status-pill">
-              {isModulCompleted ? (
-                <span className="pill-completed">✓ Modul Selesai Ditempuh</span>
-              ) : (
-                <span className="pill-progress">● Sedang Dipelajari</span>
-              )}
+            <div className="modul-meta-tags">
+              <span className="badge-tag-number">MODUL 01</span>
+              <span className="badge-tag-category">{modul01Meta.kategori}</span>
+              <span className="badge-tag-duration">⏱️ {modul01Meta.durasi}</span>
+              <span className="badge-tag-difficulty">🎯 {modul01Meta.tingkat}</span>
             </div>
           </div>
 
-          <div className="modul01-title-area">
-            <div className="modul01-badge-group">
-              <span className="badge-modul-num">MODUL 01</span>
-              <span className="badge-curriculum">Kimia SMA Kelas XI • Fase F</span>
-              <span className="badge-duration">⏱️ Estimasi 40 Menit</span>
-            </div>
-
-            <h1 className="modul01-main-title">
-              Konsep Asam Basa dan <span className="highlight-cyan">Indikator</span>
+          <div className="modul-headline-area">
+            <h1 className="modul-main-title">
+              Konsep Asam Basa dan <span className="text-cyan-glow">Indikator</span>
             </h1>
-
-            <p className="modul01-subtitle">
+            <p className="modul-lead-text">
               Pelajari teori asam basa Arrhenius, Brønsted-Lowry, dan Lewis, sifat makroskopis larutan, autoionisasi air, indikator alami dan sintetis, serta pengukuran skala pH dan implementasinya dalam sains dan kehidupan.
             </p>
           </div>
 
-          {/* Progress Bar Pembelajaran Dinamis */}
-          <div className="modul01-progress-card">
-            <div className="progress-info-row">
-              <span className="progress-label">Progres Kelengkapan Materi Modul 01</span>
-              <span className="progress-pct">
-                <strong>{progressPercentage}%</strong> ({completedCount} dari {totalTrackedSections} Bagian Selesai)
+          {/* Progress Bar Dinamis */}
+          <div className="modul-progress-box">
+            <div className="progress-label-row">
+              <span className="progress-title">Progres Membaca Materi Modul 01</span>
+              <span className="progress-percent">
+                <strong>{progressPercentage}%</strong> ({completedCount} dari {sectionKeys.length} Bagian Tuntas)
               </span>
             </div>
             <div className="progress-bar-track" role="progressbar" aria-valuenow={progressPercentage} aria-valuemin="0" aria-valuemax="100">
-              <div 
-                className="progress-bar-fill" 
-                style={{ width: `${progressPercentage}%` }}
-              ></div>
+              <div className="progress-bar-fill" style={{ width: `${progressPercentage}%` }}></div>
             </div>
           </div>
         </div>
       </header>
 
       {/* ====================================================================
-          2. KONTEN UTAMA DENGAN DUA KOLOM (STICKY TOC SIDEBAR + MATERI)
+          2. CAPAIAN PEMBELAJARAN (CP) & TUJUAN PEMBELAJARAN (TP)
           ==================================================================== */}
-      <div className="container modul01-layout-grid">
-        {/* Kolom Kiri: Sticky Table of Contents (Daftar Isi Materi) */}
-        <aside className="modul01-sidebar-toc" aria-label="Daftar Isi Modul 01">
+      <section className="container mt-4">
+        <div className="curriculum-banner-card">
+          <div className="cp-box">
+            <div className="cp-header">
+              <span className="badge-curriculum-pill">Capaian Pembelajaran (Fase F)</span>
+              <h3>Dasar Capaian Pembelajaran Kurikulum Kimia SMA/MA</h3>
+            </div>
+            <p className="cp-text">
+              "{capaianPembelajaranModul01}"
+            </p>
+            <div className="cp-relevance-note">
+              <strong>Fokus Keterkaitan Materi Modul 01:</strong>
+              <ul>
+                <li>Menganalisis kesetimbangan kimia dan penerapannya pada reaksi ionisasi larutan asam-basa dan autoionisasi air.</li>
+                <li>Menjelaskan daya hantar listrik dan indikator asam basa serta penentuan derajat keasaman larutan (pH).</li>
+              </ul>
+            </div>
+          </div>
+
+          <div className="tp-box">
+            <h4>Tujuan Pembelajaran (TP) Modul 01:</h4>
+            <ol className="tp-list">
+              {tujuanPembelajaranModul01.map((tp, idx) => (
+                <li key={idx}>{tp}</li>
+              ))}
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      {/* ====================================================================
+          3. LAYOUT DUA KOLOM: STICKY TOC & KONTEN MATERI LENGKAP
+          ==================================================================== */}
+      <div className="container modul-layout-grid mt-4">
+        {/* Kolom Kiri: Sticky Table of Contents */}
+        <aside className="modul-toc-sidebar" aria-label="Daftar Isi Modul 01">
           <div className="toc-card">
             <div className="toc-header">
-              <span className="toc-header-icon" aria-hidden="true">📖</span>
-              <h2 className="toc-title">Daftar Isi Materi</h2>
+              <span className="toc-icon" aria-hidden="true">📖</span>
+              <h2 className="toc-title">Daftar Materi Modul 01</h2>
             </div>
 
             <nav className="toc-list" aria-label="Navigasi Section Materi">
@@ -393,7 +434,9 @@ export default function Modul01({ onNavigate, completedModules = [], onModuleCom
                 { id: 'materi-3', num: '03', title: 'Indikator Asam Basa' },
                 { id: 'materi-4', num: '04', title: 'Derajat Keasaman (pH)' },
                 { id: 'materi-5', num: '05', title: 'Penerapan Kehidupan' },
-                { id: 'evaluasi', num: '📝', title: 'Evaluasi Pembelajaran' },
+                { id: 'rangkuman', num: '📌', title: 'Rangkuman Materi' },
+                { id: 'lab-portal', num: '🔬', title: 'Simulasi Lab Virtual' },
+                { id: 'latihan', num: '📝', title: 'Uji Pemahaman (5 Soal)' },
                 { id: 'glosarium', num: '📚', title: 'Glosarium & Referensi' }
               ].map((item) => {
                 const isCurrent = activeSection === item.id;
@@ -415,8 +458,8 @@ export default function Modul01({ onNavigate, completedModules = [], onModuleCom
             </nav>
 
             <div className="toc-shortcut-box">
-              <span className="toc-shortcut-title">Ruang Praktikum</span>
-              <p className="toc-shortcut-desc">Eksperimen simulasi PhET dipisahkan di Lab Virtual mandiri.</p>
+              <span className="toc-shortcut-title">Lab Virtual Modul 01</span>
+              <p className="toc-shortcut-desc">Eksplorasi simulasi PhET pH Scale: Basics di ruang lab virtual.</p>
               <button
                 type="button"
                 className="btn-toc-jump-lab"
@@ -428,18 +471,18 @@ export default function Modul01({ onNavigate, completedModules = [], onModuleCom
           </div>
         </aside>
 
-        {/* Kolom Kanan: Single-Page Scrolling Konten Materi */}
-        <main className="modul01-content-flow">
+        {/* Kolom Kanan: Single-Page Scrolling Konten Materi Lengkap */}
+        <main className="modul-content-flow">
           {/* ==================================================================
               BAGIAN 01: MENGENAL ASAM DAN BASA
               ================================================================== */}
-          <section id="materi-1" className="modul01-section-card" aria-labelledby="heading-materi-1">
-            <div className="section-header-pill">
-              <span className="sec-num-badge">MATERI 01</span>
-              <span className="sec-category">Konsep Fundamental</span>
+          <section id="materi-1" className="content-card-section" aria-labelledby="heading-materi-1">
+            <div className="section-badge-row">
+              <span className="sec-badge">MATERI 01</span>
+              <span className="sec-subbadge">Konsep Fundamental</span>
             </div>
 
-            <h2 id="heading-materi-1" className="sec-main-title">
+            <h2 id="heading-materi-1" className="section-heading">
               Mengenal Asam dan Basa
             </h2>
 
@@ -635,13 +678,13 @@ export default function Modul01({ onNavigate, completedModules = [], onModuleCom
           {/* ==================================================================
               BAGIAN 02: TEORI ASAM BASA
               ================================================================== */}
-          <section id="materi-2" className="modul01-section-card" aria-labelledby="heading-materi-2">
-            <div className="section-header-pill">
-              <span className="sec-num-badge">MATERI 02</span>
-              <span className="sec-category">Perkembangan Konsep Kimia</span>
+          <section id="materi-2" className="content-card-section" aria-labelledby="heading-materi-2">
+            <div className="section-badge-row">
+              <span className="sec-badge">MATERI 02</span>
+              <span className="sec-subbadge">Perkembangan Konsep Kimia</span>
             </div>
 
-            <h2 id="heading-materi-2" className="sec-main-title">
+            <h2 id="heading-materi-2" className="section-heading">
               Teori Asam Basa
             </h2>
             <p>
@@ -718,7 +761,7 @@ export default function Modul01({ onNavigate, completedModules = [], onModuleCom
               {/* Konten Tab 2: Brønsted-Lowry */}
               {teoriTab === 'bronsted' && (
                 <div className="teori-tab-pane">
-                  <h3 className="tab-pane-title">Teori Johannes Brønsted & Thomas Lowry (Transfer Proton)</h3>
+                  <h3 className="tab-pane-title">Teori Johannes Brønsted &amp; Thomas Lowry (Transfer Proton)</h3>
                   <div className="concept-definition-box">
                     <p>
                       <strong>Asam Brønsted-Lowry:</strong> Spesi (molekul atau ion) yang bertindak sebagai <strong>donor proton (H⁺)</strong>.
@@ -885,13 +928,13 @@ export default function Modul01({ onNavigate, completedModules = [], onModuleCom
           {/* ==================================================================
               BAGIAN 03: INDIKATOR ASAM BASA
               ================================================================== */}
-          <section id="materi-3" className="modul01-section-card" aria-labelledby="heading-materi-3">
-            <div className="section-header-pill">
-              <span className="sec-num-badge">MATERI 03</span>
-              <span className="sec-category">Indikator &amp; Kimia Warna</span>
+          <section id="materi-3" className="content-card-section" aria-labelledby="heading-materi-3">
+            <div className="section-badge-row">
+              <span className="sec-badge">MATERI 03</span>
+              <span className="sec-subbadge">Indikator &amp; Kimia Warna</span>
             </div>
 
-            <h2 id="heading-materi-3" className="sec-main-title">
+            <h2 id="heading-materi-3" className="section-heading">
               Indikator Asam Basa
             </h2>
 
@@ -1100,13 +1143,13 @@ export default function Modul01({ onNavigate, completedModules = [], onModuleCom
           {/* ==================================================================
               BAGIAN 04: DERAJAT KEASAMAN (pH)
               ================================================================== */}
-          <section id="materi-4" className="modul01-section-card" aria-labelledby="heading-materi-4">
-            <div className="section-header-pill">
-              <span className="sec-num-badge">MATERI 04</span>
-              <span className="sec-category">Kuantifikasi &amp; Logaritma</span>
+          <section id="materi-4" className="content-card-section" aria-labelledby="heading-materi-4">
+            <div className="section-badge-row">
+              <span className="sec-badge">MATERI 04</span>
+              <span className="sec-subbadge">Kuantifikasi &amp; Logaritma</span>
             </div>
 
-            <h2 id="heading-materi-4" className="sec-main-title">
+            <h2 id="heading-materi-4" className="section-heading">
               Derajat Keasaman (pH)
             </h2>
 
@@ -1308,13 +1351,13 @@ export default function Modul01({ onNavigate, completedModules = [], onModuleCom
           {/* ==================================================================
               BAGIAN 05: PENERAPAN ASAM BASA DALAM KEHIDUPAN
               ================================================================== */}
-          <section id="materi-5" className="modul01-section-card" aria-labelledby="heading-materi-5">
-            <div className="section-header-pill">
-              <span className="sec-num-badge">MATERI 05</span>
-              <span className="sec-category">Kontekstual &amp; Kehidupan Nyata</span>
+          <section id="materi-5" className="content-card-section" aria-labelledby="heading-materi-5">
+            <div className="section-badge-row">
+              <span className="sec-badge">MATERI 05</span>
+              <span className="sec-subbadge">Kontekstual &amp; Kehidupan Nyata</span>
             </div>
 
-            <h2 id="heading-materi-5" className="sec-main-title">
+            <h2 id="heading-materi-5" className="section-heading">
               Penerapan Asam Basa dalam Kehidupan
             </h2>
 
@@ -1399,32 +1442,74 @@ export default function Modul01({ onNavigate, completedModules = [], onModuleCom
           </section>
 
           {/* ==================================================================
-              JEMBATAN PRAKTIKUM: JALANKAN SIMULASI LAB VIRTUAL
+              BAGIAN 06: RANGKUMAN MATERI MODUL 01
               ================================================================== */}
-          <section id="lab-portal" className="modul01-section-card lab-portal-card" aria-labelledby="heading-lab-portal">
-            <div className="section-header-pill">
-              <span className="sec-num-badge">LABORATORIUM VIRTUAL</span>
-              <span className="sec-category">Simulasi Mandiri PhET</span>
+          <section id="rangkuman" className="content-card-section" aria-labelledby="h-rangkuman">
+            <div className="section-badge-row">
+              <span className="sec-badge">RANGKUMAN</span>
+              <span className="sec-subbadge">Sintesis Inti Pembelajaran</span>
             </div>
 
-            <div className="lab-portal-content">
-              <div className="lab-portal-icon-large" aria-hidden="true">
-                🔬
-              </div>
-              <div className="lab-portal-text">
-                <h2 id="heading-lab-portal" className="sec-main-title">
-                  Laboratorium Virtual Asam Basa
+            <h2 id="h-rangkuman" className="section-heading">
+              Rangkuman Inti Modul 01
+            </h2>
+
+            <div className="summary-box">
+              <h3 className="summary-title">Intisari Konsep Asam Basa dan Indikator:</h3>
+              <ul className="summary-bullets">
+                <li>
+                  <strong>Sifat Dasar Larutan:</strong> Asam memiliki rasa masam, bersifat korosif, menghasilkan ion H⁺ / H₃O⁺, dan memiliki pH &lt; 7. Basa berasa pahit, licin di kulit, menghasilkan ion OH⁻, dan memiliki pH &gt; 7 pada suhu standar 25°C.
+                </li>
+                <li>
+                  <strong>Kesetimbangan Autoionisasi Air:</strong> Air murni mengalami autoionisasi reversibel <code>2H₂O(l) ⇌ H₃O⁺(aq) + OH⁻(aq)</code> dengan tetapan <code>Kw = [H⁺][OH⁻] = 1,0 × 10⁻¹⁴</code> pada 25°C. Pada kondisi netral, <code>[H⁺] = [OH⁻] = 1,0 × 10⁻⁷ M</code>.
+                </li>
+                <li>
+                  <strong>Tiga Teori Utama Asam Basa:</strong>
+                  <ul>
+                    <li><em>Arrhenius:</em> Asam menghasilkan ion H⁺ dalam air; Basa menghasilkan ion OH⁻ dalam air (terbatas pelarut air).</li>
+                    <li><em>Brønsted-Lowry:</em> Asam bertindak sebagai donor proton (H⁺); Basa bertindak sebagai akseptor proton (H⁺), membentuk pasangan asam-basa konjugasi.</li>
+                    <li><em>Lewis:</em> Asam bertindak sebagai akseptor pasangan elektron bebas (PEB); Basa bertindak sebagai donor pasangan elektron bebas, membentuk ikatan kovalen koordinasi.</li>
+                  </ul>
+                </li>
+                <li>
+                  <strong>Prinsip Kerja Indikator:</strong> Indikator adalah asam/basa organik lemah dengan kesetimbangan <code>HIn(aq) ⇌ H⁺(aq) + In⁻(aq)</code> di mana bentuk molekul tak terdisosiasi (HIn) dan bentuk anion (In⁻) memiliki panjang gelombang absorpsi (warna) yang kontras.
+                </li>
+                <li>
+                  <strong>Ragam Indikator:</strong> Mencakup indikator sintetis laboratorium (lakmus merah/biru, fenolftalein PP, bromtimol biru BTB, metil merah/jingga), indikator alami berbasis tumbuhan (antosianin bunga telang &amp; kubis ungu, kurkumin kunyit), dan indikator universal (spektrum warna pH 0–14).
+                </li>
+                <li>
+                  <strong>Definisi Skala pH:</strong> Diformulasikan oleh S.P.L. Sørensen secara logaritmik negatif: <code>pH = −log [H⁺]</code> dan <code>pOH = −log [OH⁻]</code> dengan relasi fundamental <code>pH + pOH = 14</code> pada suhu 25°C. Kenaikan 1 unit pH mengindikasikan penurunan konsentrasi ion hidrogen sebanyak 10 kali lipat.
+                </li>
+              </ul>
+            </div>
+          </section>
+
+          {/* ==================================================================
+              PINTASAN & JEMBATAN SIMULASI LAB VIRTUAL MODUL 01
+              ================================================================== */}
+          <section id="lab-portal" className="content-card-section lab-bridge-card" aria-labelledby="h-lab-portal">
+            <div className="section-badge-row">
+              <span className="sec-badge">PRAKTIKUM VIRTUAL</span>
+              <span className="sec-subbadge">PhET pH Scale: Basics</span>
+            </div>
+
+            <div className="lab-bridge-content">
+              <div className="lab-bridge-icon" aria-hidden="true">🔬</div>
+              <div className="lab-bridge-text">
+                <h2 id="h-lab-portal" className="lab-bridge-title">
+                  Simulasi Lab Virtual: Asam Basa dan Indikator
                 </h2>
-                <p className="lab-portal-description">
-                  Bagian eksperimen simulasi PhET (<strong>pH Scale: Basics</strong>) telah dipisahkan ke ruang <strong>Laboratorium Virtual</strong>. Di ruang lab virtual, peserta didik dapat mengimplementasikan pengujian pH larutan riil, melakukan pengenceran air, mengamati perubahan konsentrasi ion [H⁺] dan [OH⁻], serta mengerjakan uji pemahaman hasil eksperimen.
+                <p className="lab-bridge-desc">
+                  Setelah mempelajari konsep dasar materi di atas, sekarang saatnya membuktikan dan menguji langsung teori kimia melalui <strong>Simulasi Interaktif PhET pH Scale: Basics</strong> di laboratorium virtual. Uji pH berbagai larutan riil (air aki, kopi, susu, pembersih), amati pengaruh pengenceran air secara dinamis, serta analisis hubungan konsentrasi ion [H⁺] dan [OH⁻]. Setelah menyelesaikan simulasi, uji pemahaman Anda pada evaluasi 5 soal di bawah ini!
                 </p>
-                <div className="lab-portal-action-row">
+
+                <div className="lab-bridge-actions">
                   <button
                     type="button"
-                    className="btn btn-hero-primary btn-open-virtual-lab"
+                    className="btn btn-hero-primary btn-launch-lab-blue"
                     onClick={() => onNavigate && onNavigate('virtual-lab-1')}
                   >
-                    <span aria-hidden="true">🚀</span> Jalankan Simulasi Lab Virtual →
+                    <span aria-hidden="true">🚀</span> Jalankan Simulasi Lab Virtual
                   </button>
                 </div>
               </div>
@@ -1432,33 +1517,36 @@ export default function Modul01({ onNavigate, completedModules = [], onModuleCom
           </section>
 
           {/* ==================================================================
-              BAGIAN 07: EVALUASI PEMBELAJARAN (10 SOAL + PEMBAHASAN)
+              LATIHAN SOAL INTERAKTIF: UJI PEMAHAMAN MODUL 01 (5 BUTIR SOAL)
               ================================================================== */}
-          <section id="evaluasi" className="modul01-section-card" aria-labelledby="heading-evaluasi">
-            <div className="section-header-pill">
-              <span className="sec-num-badge">EVALUASI</span>
-              <span className="sec-category">Uji Kompetensi Mandiri</span>
+          <section id="latihan" className="content-card-section quiz-evaluation-card" aria-labelledby="h-latihan">
+            <div className="section-badge-row">
+              <span className="sec-badge">UJI PEMAHAMAN</span>
+              <span className="sec-subbadge">Uji Pemahaman – Modul 01 (5 Soal)</span>
             </div>
 
-            <h2 id="heading-evaluasi" className="sec-main-title">
-              Evaluasi Pembelajaran Modul 01
+            <h2 id="h-latihan" className="section-heading">
+              Uji Pemahaman – Modul 01
             </h2>
 
-            {!isQuizFinished ? (
-              <div className="quiz-interface-card">
-                {/* Navigasi Grid Nomor Soal */}
-                <div className="quiz-nav-grid-box">
-                  <span className="qnav-label">Navigasi Nomor Soal:</span>
-                  <div className="qnav-buttons-row">
-                    {evaluasiModul01.map((s, idx) => {
-                      const isAnswered = userQuizAnswers[s.id] !== undefined;
+            <p className="quiz-intro-desc">
+              Ujilah pemahaman Anda setelah mempelajari materi dan mengeksplorasi laboratorium virtual. Jawablah 5 pertanyaan pilihan ganda berikut. Setiap jawaban benar bernilai 20 poin (skor maksimal 100).
+            </p>
+
+            <div className="quiz-card-modern">
+              {!isQuizFinished ? (
+                <div className="quiz-interactive-body">
+                  {/* Navigasi Pil Nomor Soal */}
+                  <div className="quiz-question-pills-row">
+                    {latihanSoalModul01.map((s, idx) => {
+                      const isAnswered = selectedAnswers[idx] !== undefined;
                       const isCurrent = idx === currentQuizIdx;
                       return (
                         <button
                           key={s.id}
                           type="button"
-                          className={`qnav-num-btn ${isCurrent ? 'current' : ''} ${isAnswered ? 'answered' : ''}`}
-                          onClick={() => setCurrentQuizIdx(idx)}
+                          className={`quiz-pill-btn ${isCurrent ? 'active' : ''} ${isAnswered ? 'done' : ''}`}
+                          onClick={() => handleJumpToQuestion(idx)}
                           aria-label={`Pindah ke soal nomor ${idx + 1}`}
                         >
                           {idx + 1}
@@ -1466,155 +1554,174 @@ export default function Modul01({ onNavigate, completedModules = [], onModuleCom
                       );
                     })}
                   </div>
-                </div>
 
-                {/* Kontainer Soal Aktif */}
-                {(() => {
-                  const soal = evaluasiModul01[currentQuizIdx];
-                  const selectedOpt = userQuizAnswers[soal.id];
+                  <div className="quiz-top-meta">
+                    <span className="quiz-num-badge">
+                      Soal {currentQuizIdx + 1} dari {latihanSoalModul01.length}
+                    </span>
+                    <span className="quiz-topic-pill">
+                      {currentQuestion.topik}
+                    </span>
+                  </div>
 
-                  return (
-                    <div className="quiz-active-question-card">
-                      <div className="q-meta-top">
-                        <span className="q-num-pill">Soal {currentQuizIdx + 1} dari {evaluasiModul01.length}</span>
-                        <span className="q-topic-tag">{soal.topik}</span>
-                      </div>
+                  <h3 className="quiz-question-text">
+                    {currentQuestion.pertanyaan}
+                  </h3>
 
-                      <p className="q-text-body">{soal.pertanyaan}</p>
+                  <div className="quiz-options-list" role="radiogroup">
+                    {currentQuestion.pilihan.map((opt) => {
+                      const isSelected = selectedAnswers[currentQuizIdx] === opt.key;
+                      const isRight = opt.key === correctKey;
+                      let optionClass = 'btn-quiz-option';
 
-                      <div className="q-options-list">
-                        {soal.pilihan.map((p) => {
-                          const isSelected = selectedOpt === p.id;
-                          return (
-                            <button
-                              key={p.id}
-                              type="button"
-                              className={`q-opt-item ${isSelected ? 'selected' : ''}`}
-                              onClick={() => handleSelectQuizAnswer(soal.id, p.id)}
-                            >
-                              <span className="opt-marker">{p.id.toUpperCase()}</span>
-                              <span className="opt-text">{p.teks}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
+                      if (isSelected) optionClass += ' selected';
+                      if (isAnswerChecked) {
+                        if (isRight) optionClass += ' correct';
+                        else if (isSelected) optionClass += ' wrong';
+                      }
 
-                      {/* Kontrol Navigasi Soal */}
-                      <div className="q-controls-footer">
+                      return (
                         <button
+                          key={opt.key}
                           type="button"
-                          className="btn btn-hero-secondary"
-                          onClick={() => setCurrentQuizIdx((prev) => Math.max(0, prev - 1))}
-                          disabled={currentQuizIdx === 0}
+                          className={optionClass}
+                          onClick={() => handleSelectOption(opt.key)}
+                          role="radio"
+                          aria-checked={isSelected}
                         >
-                          ← Soal Sebelumnya
+                          <span className="opt-key-circle">{opt.key}</span>
+                          <span className="opt-text">{opt.text}</span>
                         </button>
+                      );
+                    })}
+                  </div>
 
-                        {currentQuizIdx < evaluasiModul01.length - 1 ? (
-                          <button
-                            type="button"
-                            className="btn btn-hero-primary"
-                            onClick={() => setCurrentQuizIdx((prev) => Math.min(evaluasiModul01.length - 1, prev + 1))}
-                          >
-                            Soal Selanjutnya →
-                          </button>
+                  {/* Feedback dan Pembahasan saat Jawaban Diperiksa */}
+                  {isAnswerChecked && (
+                    <div className={`quiz-feedback-banner ${selectedAnswers[currentQuizIdx] === correctKey ? 'correct' : 'wrong'}`}>
+                      <div className="feedback-title">
+                        {selectedAnswers[currentQuizIdx] === correctKey ? (
+                          <><span>✓</span> Jawaban Anda Benar!</>
                         ) : (
-                          <button
-                            type="button"
-                            className="btn btn-hero-primary btn-finish-quiz"
-                            onClick={handleSubmitQuiz}
-                          >
-                            Selesai &amp; Periksa Nilai ✓
-                          </button>
+                          <><span>✕</span> Jawaban Kurang Tepat. Kunci Jawaban: {correctKey}</>
                         )}
                       </div>
+                      <p className="feedback-discussion">
+                        <strong>Pembahasan Ilmiah:</strong> {currentQuestion.pembahasan}
+                      </p>
                     </div>
-                  );
-                })()}
-              </div>
-            ) : (
-              /* Tampilan Hasil Akhir & Pembahasan */
-              <div className="quiz-result-view">
-                <div className="result-score-hero-card">
-                  <span className="score-hero-badge">Hasil Evaluasi Pembelajaran</span>
-                  <div className="score-hero-number">
-                    <strong>{quizScoreResult}</strong>
-                    <span>/ 100</span>
+                  )}
+
+                  <div className="quiz-controls-footer">
+                    {!isAnswerChecked ? (
+                      <button
+                        type="button"
+                        className="btn-quiz-primary"
+                        onClick={handleCheckAnswer}
+                        disabled={!selectedAnswers[currentQuizIdx]}
+                      >
+                        Periksa Jawaban
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="btn-quiz-primary"
+                        onClick={handleNextQuestion}
+                      >
+                        {currentQuizIdx < latihanSoalModul01.length - 1 ? 'Soal Berikutnya →' : 'Lihat Hasil Evaluasi →'}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <div className="quiz-result-score-card">
+                  <div className="score-hero-badge">
+                    <span className="score-number">{finalScore}</span>
+                    <span className="score-denom">/ 100</span>
                   </div>
                   <h3 className="score-status-title">
-                    {quizScoreResult >= 75 ? '🎉 Selamat! Anda Telah Tuntas Modul 01' : '⚠️ Perlu Penguatan Pemahaman Materi'}
+                    {finalScore >= 80
+                      ? 'Luar Biasa! Pemahaman Konsep Sangat Baik'
+                      : 'Bagus! Pelajari Kembali Pembahasan untuk Hasil Maksimal'}
                   </h3>
-                  <p className="score-status-desc">
-                    {quizScoreResult >= 75
-                      ? 'Nilai Anda memenuhi Kriteria Ketercapaian Tujuan Pembelajaran (KKTP ≥ 75). Modul 01 telah tersimpan sebagai selesai.'
-                      : 'Jangan berkecil hati! Pelajari pembahasan di bawah ini dan Anda dapat mengulangi kuis untuk meningkatkan nilai.'}
+                  <p className="score-detail-note">
+                    Setiap jawaban benar bernilai 20 poin. Anda berhasil menjawab benar {finalScore / 20} dari {latihanSoalModul01.length} butir soal.
                   </p>
 
-                  <div className="result-btn-row">
+                  <div className="result-actions-row">
                     <button
                       type="button"
-                      className="btn btn-hero-secondary"
+                      className="btn-quiz-secondary"
                       onClick={handleRestartQuiz}
                     >
-                      Ulangi Evaluasi
+                      🔄 Ulangi Latihan
                     </button>
                     <button
                       type="button"
-                      className="btn btn-hero-primary"
-                      onClick={() => onNavigate && onNavigate('modul')}
+                      className="btn-quiz-secondary"
+                      onClick={() => setShowAllDiscussion((prev) => !prev)}
                     >
-                      Kembali ke Menu Modul
+                      {showAllDiscussion ? 'Sembunyikan Pembahasan' : '📖 Lihat Semua Pembahasan'}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-quiz-primary"
+                      onClick={() => scrollToSection('glosarium')}
+                    >
+                      Lihat Glosarium &amp; Referensi ↓
                     </button>
                   </div>
-                </div>
 
-                {/* Daftar Pembahasan Seluruh Soal */}
-                <div className="pembahasan-accordion-list mt-4">
-                  <h4 className="pembahasan-list-title">Rincian Pembahasan 10 Soal Evaluasi:</h4>
-                  {evaluasiModul01.map((s, idx) => {
-                    const userAns = userQuizAnswers[s.id];
-                    const chosen = s.pilihan.find((p) => p.id === userAns);
-                    const right = s.pilihan.find((p) => p.benar);
-                    const isCorrect = chosen?.benar;
+                  {/* Accordion Rincian Seluruh Pembahasan */}
+                  {showAllDiscussion && (
+                    <div className="pembahasan-accordion-list mt-4">
+                      <h4 className="pembahasan-list-title">Rincian Pembahasan 5 Soal Uji Pemahaman:</h4>
+                      {latihanSoalModul01.map((s, idx) => {
+                        const userAns = selectedAnswers[idx];
+                        const chosen = s.pilihan.find((p) => p.key === userAns);
+                        const right = s.pilihan.find((p) => p.key === s.kunci);
+                        const isCorrect = userAns === s.kunci;
 
-                    return (
-                      <div key={s.id} className={`pembahasan-item-card ${isCorrect ? 'pass' : 'fail'}`}>
-                        <div className="pembahasan-head">
-                          <span className="p-num">Soal #{idx + 1}: {s.topik}</span>
-                          <span className={`p-badge ${isCorrect ? 'badge-pass' : 'badge-fail'}`}>
-                            {isCorrect ? '✓ Benar' : '✗ Kurang Tepat'}
-                          </span>
-                        </div>
-                        <p className="p-question">{s.pertanyaan}</p>
-                        <div className="p-answers-compare">
-                          <p>Jawaban Anda: <strong className={isCorrect ? 'text-green' : 'text-red'}>{chosen ? chosen.teks : 'Tidak dijawab'}</strong></p>
-                          {!isCorrect && (
-                            <p>Kunci Jawaban Benar: <strong className="text-green">{right.teks}</strong></p>
-                          )}
-                        </div>
-                        <div className="p-explanation-box">
-                          <strong>Pembahasan Ilmiah:</strong>
-                          <p>{s.pembahasan}</p>
-                        </div>
-                      </div>
-                    );
-                  })}
+                        return (
+                          <div key={s.id} className={`pembahasan-item-card ${isCorrect ? 'pass' : 'fail'}`}>
+                            <div className="pembahasan-head">
+                              <span className="p-num">Soal #{idx + 1}: {s.topik}</span>
+                              <span className={`p-badge ${isCorrect ? 'badge-pass' : 'badge-fail'}`}>
+                                {isCorrect ? '✓ Benar' : '✗ Kurang Tepat'}
+                              </span>
+                            </div>
+                            <p className="p-question">{s.pertanyaan}</p>
+                            <div className="p-answers-compare">
+                              <p>Jawaban Anda: <strong className={isCorrect ? 'text-green' : 'text-red'}>{chosen ? `${chosen.key}. ${chosen.text}` : 'Tidak dijawab'}</strong></p>
+                              {!isCorrect && (
+                                <p>Kunci Jawaban Benar: <strong className="text-green">{right ? `${right.key}. ${right.text}` : s.kunci}</strong></p>
+                              )}
+                            </div>
+                            <div className="p-explanation-box">
+                              <strong>Pembahasan Ilmiah:</strong>
+                              <p>{s.pembahasan}</p>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
-              </div>
-            )}
+              )}
+            </div>
           </section>
 
           {/* ==================================================================
               BAGIAN 08: GLOSARIUM & REFERENSI ILMIAH RESMI
               ================================================================== */}
-          <section id="glosarium" className="modul01-section-card" aria-labelledby="heading-glosarium">
-            <div className="section-header-pill">
-              <span className="sec-num-badge">GLOSARIUM &amp; REFERENSI</span>
-              <span className="sec-category">Rujukan Ilmiah</span>
+          <section id="glosarium" className="content-card-section" aria-labelledby="h-glosarium">
+            <div className="section-badge-row">
+              <span className="sec-badge">GLOSARIUM &amp; REFERENSI</span>
+              <span className="sec-subbadge">Rujukan Ilmiah</span>
             </div>
 
-            <h2 id="heading-glosarium" className="sec-main-title">
-              Glosarium Istilah &amp; Daftar Referensi
+            <h2 id="h-glosarium" className="section-heading">
+              Glosarium Istilah &amp; Daftar Pustaka Resmi
             </h2>
 
             {/* Glosarium Istilah */}
@@ -1640,7 +1747,7 @@ export default function Modul01({ onNavigate, completedModules = [], onModuleCom
               </div>
             </div>
 
-            {/* Daftar Referensi Resmi (Diktum H) */}
+            {/* Daftar Referensi Resmi */}
             <div className="content-block mt-4">
               <h3 className="block-title">Daftar Pustaka &amp; Rujukan Resmi</h3>
               <ol className="referensi-list">

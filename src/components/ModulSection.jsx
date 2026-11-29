@@ -11,6 +11,14 @@ export default function ModulSection({ completedModules = [], onModuleCompleted,
   const [selectedModul, setSelectedModul] = useState(null);
 
   const handleOpenModul = (modul) => {
+    if (modul.id === 1) {
+      if (onNavigate) {
+        onNavigate('modul-1');
+      } else {
+        window.location.hash = '#modul-1';
+      }
+      return;
+    }
     if (modul.id === 2) {
       if (onNavigate) {
         onNavigate('modul-2');
@@ -166,7 +174,7 @@ export default function ModulSection({ completedModules = [], onModuleCompleted,
                     onClick={() => handleOpenModul(modul)}
                     aria-label={`Buka detail ${modul.nomor}: ${modul.judul}`}
                   >
-                    <span>{isCompleted ? 'Pelajari Ulang' : 'Buka Modul'}</span>
+                    <span>Buka Modul</span>
                     <svg 
                       width="18" 
                       height="18" 
@@ -332,13 +340,6 @@ export default function ModulSection({ completedModules = [], onModuleCompleted,
                   <span aria-hidden="true">📖</span> Mulai Belajar Materi Modul 03 →
                 </button>
               )}
-              <button 
-                type="button" 
-                className="btn btn-hero-primary"
-                onClick={() => handleMulaiSimulasi(selectedModul)}
-              >
-                Jalankan Simulasi Lab Virtual
-              </button>
             </div>
           </div>
         </div>

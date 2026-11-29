@@ -26,6 +26,7 @@ export default function Modul03({ onNavigate, completedModules = [], onModuleCom
     'materi-6': false,
     'materi-7': false,
     'rangkuman': false,
+    'lab-portal': false,
     'latihan': false
   });
 
@@ -51,7 +52,7 @@ export default function Modul03({ onNavigate, completedModules = [], onModuleCom
   const [finalScore, setFinalScore] = useState(0);
 
   // Tracking Progress
-  const sectionKeys = ['materi-1', 'materi-2', 'materi-3', 'materi-4', 'materi-5', 'materi-6', 'materi-7', 'rangkuman', 'latihan'];
+  const sectionKeys = ['materi-1', 'materi-2', 'materi-3', 'materi-4', 'materi-5', 'materi-6', 'materi-7', 'rangkuman', 'lab-portal', 'latihan'];
   const completedCount = Object.values(completedSections).filter(Boolean).length;
   const progressPercentage = Math.round((completedCount / sectionKeys.length) * 100);
 
@@ -291,8 +292,8 @@ export default function Modul03({ onNavigate, completedModules = [], onModuleCom
                 { id: 'materi-6', num: '06', title: 'Indikator Asam Basa' },
                 { id: 'materi-7', num: '07', title: 'Kurva Titrasi Asam Basa' },
                 { id: 'rangkuman', num: '📌', title: 'Rangkuman Materi' },
-                { id: 'latihan', num: '📝', title: 'Uji Pemahaman (5 Soal)' },
-                { id: 'lab-portal', num: '🔬', title: 'Praktikum Virtual Titrasi' }
+                { id: 'lab-portal', num: '🔬', title: 'Praktikum Virtual Titrasi' },
+                { id: 'latihan', num: '📝', title: 'Uji Pemahaman (5 Soal)' }
               ].map((item) => {
                 const isCurrent = activeSection === item.id;
                 const isDone = completedSections[item.id];
@@ -761,6 +762,38 @@ export default function Modul03({ onNavigate, completedModules = [], onModuleCom
           </section>
 
           {/* ==================================================================
+              PINTASAN & JEMBATAN SIMULASI LAB VIRTUAL MODUL 03 (Diktum F)
+              ================================================================== */}
+          <section id="lab-portal" className="content-card-section lab-bridge-card" aria-labelledby="h-lab-portal">
+            <div className="section-badge-row">
+              <span className="sec-badge">PRAKTIKUM VIRTUAL</span>
+              <span className="sec-subbadge">Simulasi Interaktif Titrasi Asam Basa</span>
+            </div>
+
+            <div className="lab-bridge-content">
+              <div className="lab-bridge-icon" aria-hidden="true">⚗️</div>
+              <div className="lab-bridge-text">
+                <h2 id="h-lab-portal" className="lab-bridge-title">
+                  Praktikum Virtual: Titrasi Asam Basa
+                </h2>
+                <p className="lab-bridge-desc">
+                  Setelah mempelajari materi stoikiometri titrasi di atas, kini saatnya mempraktikkan prosedur analisis volumetri secara langsung di ruang <strong>Praktikum Virtual Titrasi Asam Basa</strong>. Anda akan mengoperasikan buret digital, meneteskan titran NaOH ke labu erlenmeyer berisi HCl dan indikator PP, mengamati perubahan warna titik akhir titrasi, memplot kurva titrasi, dan menghitung konsentrasi analit HCl secara akurat. Setelah simulasi, uji pemahaman Anda pada evaluasi 5 soal di bawah ini!
+                </p>
+
+                <div className="lab-bridge-actions">
+                  <button
+                    type="button"
+                    className="btn btn-hero-primary btn-launch-lab-blue"
+                    onClick={() => onNavigate && onNavigate('virtual-lab-3')}
+                  >
+                    <span aria-hidden="true">🚀</span> Jalankan Simulasi Lab Virtual
+                  </button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* ==================================================================
               LATIHAN SOAL INTERAKTIF: UJI PEMAHAMAN MODUL 03 (Diktum E.4 & E.5)
               ================================================================== */}
           <section id="latihan" className="content-card-section" aria-labelledby="h-latihan">
@@ -864,45 +897,13 @@ export default function Modul03({ onNavigate, completedModules = [], onModuleCom
                     <button
                       type="button"
                       className="btn-quiz-primary"
-                      onClick={() => scrollToSection('lab-portal')}
+                      onClick={() => scrollToSection('h-ref')}
                     >
-                      Lanjut ke Praktikum Virtual Titrasi ↓
+                      Lihat Rujukan Resmi ↓
                     </button>
                   </div>
                 </div>
               )}
-            </div>
-          </section>
-
-          {/* ==================================================================
-              PINTASAN & JEMBATAN SIMULASI LAB VIRTUAL MODUL 03 (Diktum F)
-              ================================================================== */}
-          <section id="lab-portal" className="content-card-section lab-bridge-card" aria-labelledby="h-lab-portal">
-            <div className="section-badge-row">
-              <span className="sec-badge">PRAKTIKUM VIRTUAL</span>
-              <span className="sec-subbadge">Simulasi Interaktif Titrasi Asam Basa</span>
-            </div>
-
-            <div className="lab-bridge-content">
-              <div className="lab-bridge-icon" aria-hidden="true">⚗️</div>
-              <div className="lab-bridge-text">
-                <h2 id="h-lab-portal" className="lab-bridge-title">
-                  Praktikum Virtual: Titrasi Asam Basa
-                </h2>
-                <p className="lab-bridge-desc">
-                  Kini saatnya mempraktikkan prosedur analisis volumetri secara langsung di ruang <strong>Praktikum Virtual Titrasi Asam Basa</strong>. Anda akan mengoperasikan buret digital, meneteskan titran NaOH ke labu erlenmeyer berisi HCl dan indikator PP, mengamati perubahan warna titik akhir titrasi, memplot kurva titrasi, dan menghitung konsentrasi analit HCl secara akurat.
-                </p>
-
-                <div className="lab-bridge-actions">
-                  <button
-                    type="button"
-                    className="btn btn-hero-primary btn-launch-lab-blue"
-                    onClick={() => onNavigate && onNavigate('virtual-lab-3')}
-                  >
-                    <span aria-hidden="true">🚀</span> Jalankan Simulasi Lab Virtual
-                  </button>
-                </div>
-              </div>
             </div>
           </section>
 

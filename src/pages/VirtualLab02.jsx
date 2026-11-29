@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { markModuleCompleted } from '../utils/storage';
-import { modul02Meta } from '../data/modul02Data';
+import { modul02Meta, latihanSoalModul02 } from '../data/modul02Data';
 
 /**
  * Halaman Virtual Laboratory Modul 02: Eksplorasi Kekuatan Asam Basa dan pH Larutan
@@ -26,6 +26,35 @@ export default function VirtualLab02({ onNavigate, completedModules = [], onModu
   const [kesimpulanUser, setKesimpulanUser] = useState('');
   const [isKesimpulanTersimpan, setIsKesimpulanTersimpan] = useState(false);
   const [showToast, setShowToast] = useState(false);
+
+  // State 5 Soal Uji Pemahaman Hasil Eksperimen
+  const [currentQuizIdx, setCurrentQuizIdx] = useState(0);
+  const [jawabanQuiz, setJawabanQuiz] = useState({});
+  const [isQuizSelesai, setIsQuizSelesai] = useState(false);
+  const [skorQuiz, setSkorQuiz] = useState(0);
+
+  const handlePilihJawabanQuiz = (idx, key) => {
+    if (isQuizSelesai) return;
+    setJawabanQuiz(prev => ({ ...prev, [idx]: key }));
+  };
+
+  const handleSelesaikanQuiz = () => {
+    let benar = 0;
+    latihanSoalModul02.forEach((soal, idx) => {
+      if (jawabanQuiz[idx] === soal.kunci) {
+        benar += 1;
+      }
+    });
+    setSkorQuiz(benar * 20);
+    setIsQuizSelesai(true);
+  };
+
+  const handleResetQuiz = () => {
+    setJawabanQuiz({});
+    setIsQuizSelesai(false);
+    setCurrentQuizIdx(0);
+    setSkorQuiz(0);
+  };
 
   const simRef = useRef(null);
   const panduanRef = useRef(null);
@@ -432,7 +461,179 @@ export default function VirtualLab02({ onNavigate, completedModules = [], onModu
         </section>
 
         {/* ====================================================================
-            7. PERTANYAAN ANALISIS & KOLOM KESIMPULAN (Diktum D)
+            7. UJI PEMAHAMAN HASIL EKSPERIMEN (5 Soal Pilihan Ganda)
+            ==================================================================== */}
+        <section className="vlab-card-block" aria-labelledby="uji-pemahaman-title">
+          <div className="vlab-card-head-row">
+            <div className="vlab-card-icon-pill" aria-hidden="true">📝</div>
+            <div>
+              <span className="vlab-card-eyebrow">Evaluasi Praktikum</span>
+              <h2 id="uji-pemahaman-title" className="vlab-card-title">Uji Pemahaman Hasil Eksperimen</h2>
+            </div>
+          </div>
+
+          <p className="vlab-card-desc">
+            Ujilah pemahaman Anda dari hasil eksperimen simulasi PhET Acid-Base Solutions dengan menjawab 5 pertanyaan pilihan ganda di bawah ini:
+          </p>
+
+          <div className="vlab-quiz-container">
+            {/* Baris Meta Soal & Grid Nomor Soal */}
+            <div className="vlab-quiz-meta-bar">
+              <span className="vlab-quiz-status-pill">
+                Soal <strong>{currentQuizIdx + 1}</strong> dari {latihanSoalModul02.length}
+              </span>
+
+              <div className="vlab-qnum-nav-grid" role="group" aria-label="Nomor Soal Evaluasi">
+                {latihanSoalModul02.map((s, idx) => {
+                  const isCurrent = currentQuizIdx === idx;
+                  const isAnswered = jawabanQuiz[idx] !== undefined;
+                  const isCorrect = isQuizSelesai && jawabanQuiz[idx] === s.kunci;
+                  const isWrong = isQuizSelesai && isAnswered && !isCorrect;
+
+                  let qnumClass = 'vlab-btn-qnum';
+                  if (isCurrent) qnumClass += ' is-active';
+                  if (isAnswered && !isQuizSelesai) qnumClass += ' is-answered';
+                  if (isCorrect) qnumClass += ' is-correct';
+                  if (isWrong) qnumClass += ' is-wrong';
+
+                  return (
+                    <button
+                      key={s.id}
+                      type="button"
+                      className={qnumClass}
+                      onClick={() => setCurrentQuizIdx(idx)}
+                      aria-label={`Pindah ke soal nomor ${idx + 1}`}
+                    >
+                      {idx + 1}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Kotak Pertanyaan Aktif */}
+            {(() => {
+              const soalAktif = latihanSoalModul02[currentQuizIdx];
+              const jawabanTerpilih = jawabanQuiz[currentQuizIdx];
+
+              return (
+                <div className="vlab-quiz-card-body">
+                  <h3 className="vlab-question-stem">
+                    {currentQuizIdx + 1}. {soalAktif.pertanyaan}
+                  </h3>
+
+                  {/* Daftar Pilihan A, B, C, D, E */}
+                  <div className="vlab-options-list" role="radiogroup">
+                    {soalAktif.pilihan.map((opt) => {
+                      const isSelected = jawabanTerpilih === opt.key;
+                      let optionClass = 'vlab-option-btn';
+                      if (isSelected) optionClass += ' is-selected';
+
+                      return (
+                        <button
+                          key={opt.key}
+                          type="button"
+                          className={optionClass}
+                          onClick={() => handlePilihJawabanQuiz(currentQuizIdx, opt.key)}
+                          disabled={isQuizSelesai}
+                          role="radio"
+                          aria-checked={isSelected}
+                        >
+                          <span className="option-marker">{opt.key}</span>
+                          <span className="option-text">{opt.text}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Feedback Langsung setelah Evaluasi Selesai */}
+                  {isQuizSelesai && (
+                    <div className={`vlab-question-feedback-box ${jawabanTerpilih === soalAktif.kunci ? 'fb-correct' : 'fb-wrong'}`}>
+                      <div className="feedback-status-head">
+                        {jawabanTerpilih === soalAktif.kunci ? (
+                          <>
+                            <span className="fb-icon" aria-hidden="true">✓</span>
+                            <strong>Jawaban Anda Benar!</strong>
+                          </>
+                        ) : (
+                          <>
+                            <span className="fb-icon" aria-hidden="true">✕</span>
+                            <strong>Jawaban Belum Tepat. Kunci Jawaban: {soalAktif.kunci}</strong>
+                          </>
+                        )}
+                      </div>
+                      <p className="feedback-explanation">
+                        <strong>Pembahasan:</strong> {soalAktif.pembahasan}
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Footer Navigasi Soal */}
+                  <div className="vlab-quiz-footer-nav">
+                    <button
+                      type="button"
+                      className="btn-quiz-step"
+                      onClick={() => setCurrentQuizIdx(prev => Math.max(0, prev - 1))}
+                      disabled={currentQuizIdx === 0}
+                    >
+                      ← Sebelumnya
+                    </button>
+
+                    <div className="footer-action-right">
+                      {currentQuizIdx < latihanSoalModul02.length - 1 ? (
+                        <button
+                          type="button"
+                          className="btn-quiz-step"
+                          onClick={() => setCurrentQuizIdx(prev => Math.min(latihanSoalModul02.length - 1, prev + 1))}
+                        >
+                          Selanjutnya →
+                        </button>
+                      ) : (
+                        !isQuizSelesai && (
+                          <button
+                            type="button"
+                            className="btn-quiz-submit"
+                            onClick={handleSelesaikanQuiz}
+                            disabled={Object.keys(jawabanQuiz).length < latihanSoalModul02.length}
+                          >
+                            Kirim Jawaban &amp; Cek Nilai ✓
+                          </button>
+                        )
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* Ringkasan Skor Evaluasi jika Selesai */}
+            {isQuizSelesai && (
+              <div className="vlab-eval-summary-banner mt-3">
+                <div className="summary-score-group">
+                  <span className="summary-label">Skor Uji Pemahaman:</span>
+                  <div className="summary-score-value">{skorQuiz} <span className="score-max">/ 100</span></div>
+                  <p className="summary-note">
+                    {skorQuiz >= 80 
+                      ? '🎉 Sangat Baik! Anda telah memahami konsep kekuatan asam basa secara mendalam.' 
+                      : '💡 Bagus! Anda dapat meninjau kembali pembahasan di atas atau mengulang evaluasi.'}
+                  </p>
+                </div>
+                <div className="summary-actions">
+                  <button
+                    type="button"
+                    className="btn-repeat-quiz"
+                    onClick={handleResetQuiz}
+                  >
+                    🔄 Ulangi Uji Pemahaman
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* ====================================================================
+            8. PERTANYAAN ANALISIS & KOLOM KESIMPULAN (Diktum D)
             ==================================================================== */}
         <section className="vlab-card-block" aria-labelledby="analisis-title">
           <div className="vlab-card-head-row">

@@ -4,6 +4,30 @@
  * Sesuai panduan ilmiah: Naimi (2024), OpenStax (2023), IUPAC, dan Kemendikbud (2021)
  */
 
+export const modul01Meta = {
+  nomor: 'Modul 01',
+  nomorUrut: '01',
+  judul: 'Konsep Asam Basa dan Indikator',
+  durasi: '40 Menit',
+  tingkat: 'Tingkat Dasar',
+  kategori: 'Konsep Fundamental',
+  simulasiRujukan: 'PhET pH Scale Basics',
+  linkSimulasi: 'https://phet.colorado.edu/en/simulations/ph-scale-basics',
+  embedSimulasi: 'https://phet.colorado.edu/sims/html/ph-scale-basics/latest/ph-scale-basics_all.html'
+};
+
+export const capaianPembelajaranModul01 =
+  "Menganalisis hubungan struktur atom dengan sistem periodik unsur; membandingkan jenis ikatan kimia serta kaitannya dengan bentuk molekul dan gaya intermolekuler dalam memprediksi sifat fisik materi; mengaitkan perubahan entalpi standar dari suatu reaksi kimia dengan sumber energi yang ada di lingkungan sekitar; menganalisis faktor-faktor yang mempengaruhi laju reaksi; menganalisis kesetimbangan kimia dan penerapannya; menjelaskan daya hantar listrik dan sifat koligatif larutan; menjelaskan sel elektrokimia dalam kehidupan sehari-hari; dan menjelaskan senyawa karbon dan makromolekul.";
+
+export const tujuanPembelajaranModul01 = [
+  "Menjelaskan pengertian dan karakteristik makroskopis larutan asam, basa, dan netral dalam kehidupan sehari-hari.",
+  "Menganalisis perbedaan konsep asam-basa menurut teori Arrhenius, Brønsted-Lowry, dan Lewis beserta persamaan reaksinya.",
+  "Mengidentifikasi pasangan asam-basa konjugasi pada reaksi transfer proton Brønsted-Lowry.",
+  "Menjelaskan konsep autoionisasi air dan tetapan kesetimbangan ion air (Kw) pada suhu 25 °C.",
+  "Menyelidiki perubahan warna kertas lakmus merah dan biru serta indikator sintetis pada berbagai kondisi larutan.",
+  "Menganalisis potensi dan perubahan warna ekstrak bahan alam (bunga telang, kubis ungu, kunyit) sebagai indikator asam-basa ramah lingkungan."
+];
+
 // 1. Data Contoh Bahan Sehari-hari (Materi 01)
 export const contohBahanSehariHari = [
   {
@@ -311,6 +335,80 @@ export const evaluasiModul01 = [
       { id: 'd', teks: 'pH = 1, bersifat sangat asam', benar: false }
     ],
     pembahasan: 'pH = −log [H⁺] = −log(1,0 × 10⁻⁴) = 4,0. Karena pada suhu 25°C nilai pH < 7, maka larutan tersebut bersifat asam.'
+  }
+];
+
+// 5 Butir Soal Uji Pemahaman Mandiri Modul 01
+export const latihanSoalModul01 = [
+  {
+    id: 1,
+    topik: 'Autoionisasi Air & Sifat Larutan',
+    pertanyaan: 'Air murni mengalami autoionisasi membentuk ion H⁺ dan OH⁻ dengan tetapan Kw = 1,0 × 10⁻¹⁴ pada suhu 25 °C. Pada kondisi netral, konsentrasi ion hidrogen [H⁺] dalam larutan adalah...',
+    pilihan: [
+      { key: 'A', text: '1,0 × 10⁻¹⁴ M' },
+      { key: 'B', text: '1,0 × 10⁻⁷ M' },
+      { key: 'C', text: '1,0 × 10⁻¹ M' },
+      { key: 'D', text: '7,0 M' },
+      { key: 'E', text: '1,0 × 10⁻² M' }
+    ],
+    kunci: 'B',
+    pembahasan: 'Pada air murni netral, konsentrasi [H⁺] sama dengan [OH⁻]. Karena Kw = [H⁺][OH⁻] = 1,0 × 10⁻¹⁴, maka [H⁺] = √(1,0 × 10⁻¹⁴) = 1,0 × 10⁻⁷ M.'
+  },
+  {
+    id: 2,
+    topik: 'Teori Brønsted-Lowry',
+    pertanyaan: 'Perhatikan reaksi kesetimbangan berikut:\nNH₃(aq) + H₂O(l) ⇌ NH₄⁺(aq) + OH⁻(aq)\nBerdasarkan teori Brønsted-Lowry, spesi yang bertindak sebagai asam dan alasannya adalah...',
+    pilihan: [
+      { key: 'A', text: 'NH₃, karena menerima ion H⁺ dari molekul air' },
+      { key: 'B', text: 'H₂O, karena mendonorkan proton (H⁺) kepada molekul NH₃' },
+      { key: 'C', text: 'NH₄⁺, karena menerima proton dari ion OH⁻' },
+      { key: 'D', text: 'OH⁻, karena bertindak sebagai donor proton utama' },
+      { key: 'E', text: 'NH₃, karena melepaskan ion hidroksida ke dalam larutan' }
+    ],
+    kunci: 'B',
+    pembahasan: 'Menurut Brønsted-Lowry, asam adalah donor proton (H⁺). Pada reaksi di atas, H₂O mendonorkan H⁺ kepada NH₃ sehingga H₂O bertindak sebagai asam, dan NH₃ yang menerima proton bertindak sebagai basa.'
+  },
+  {
+    id: 3,
+    topik: 'Teori Lewis',
+    pertanyaan: 'Pada pembentukan senyawa kompleks BF₃·NH₃ dari reaksi antara boron trifluorida (BF₃) dan amonia (NH₃), BF₃ bertindak sebagai asam Lewis karena...',
+    pilihan: [
+      { key: 'A', text: 'Melepaskan ion H⁺ ke dalam campuran reaksi' },
+      { key: 'B', text: 'Menerima pasangan elektron bebas (PEB) dari atom nitrogen pada NH₃' },
+      { key: 'C', text: 'Mendonorkan pasangan elektron bebas kepada atom nitrogen' },
+      { key: 'D', text: 'Mengalami ionisasi menghasilkan ion F⁻ dan B³⁺' },
+      { key: 'E', text: 'Mendonorkan proton ke atom boron' }
+    ],
+    kunci: 'B',
+    pembahasan: 'Teori Gilbert N. Lewis mendefinisikan asam sebagai akseptor pasangan elektron bebas (PEB). Atom boron pada BF₃ memiliki orbital p kosong (hanya 6 elektron valensi) yang siap menerima sepasang elektron dari NH₃.'
+  },
+  {
+    id: 4,
+    topik: 'Indikator Asam Basa',
+    pertanyaan: 'Suatu larutan tidak berwarna saat ditetesi indikator fenolftalein (PP, trayek pH 8,2–10,0), namun menghasilkan warna kuning saat ditetesi bromtimol biru (BTB, trayek pH 6,0–7,6). Perkiraan rentang pH larutan tersebut adalah...',
+    pilihan: [
+      { key: 'A', text: 'pH < 6,0 (Bersifat Asam)' },
+      { key: 'B', text: '6,0 < pH < 7,6' },
+      { key: 'C', text: '7,6 < pH < 8,2' },
+      { key: 'D', text: 'pH > 10,0 (Bersifat Basa)' },
+      { key: 'E', text: 'pH = 7,0 (Tepat Netral)' }
+    ],
+    kunci: 'A',
+    pembahasan: 'PP tidak berwarna menandakan pH < 8,2. BTB berwarna kuning menandakan pH < 6,0. Irisan dari kedua hasil pengamatan tersebut adalah pH < 6,0 (bersifat asam).'
+  },
+  {
+    id: 5,
+    topik: 'Perhitungan pH Larutan',
+    pertanyaan: 'Suatu larutan asam klorida (HCl) memiliki konsentrasi ion hidrogen sebesar 1,0 × 10⁻⁴ M. Berapakah nilai pH larutan tersebut dan bagaimana sifatnya pada suhu 25 °C?',
+    pilihan: [
+      { key: 'A', text: 'pH = 10, bersifat basa' },
+      { key: 'B', text: 'pH = 4, bersifat asam' },
+      { key: 'C', text: 'pH = 14, bersifat netral' },
+      { key: 'D', text: 'pH = 1, bersifat sangat asam' },
+      { key: 'E', text: 'pH = 7, bersifat netral' }
+    ],
+    kunci: 'B',
+    pembahasan: 'pH = −log [H⁺] = −log(1,0 × 10⁻⁴) = 4,0. Karena pada suhu 25 °C nilai pH < 7, maka larutan tersebut bersifat asam.'
   }
 ];
 
