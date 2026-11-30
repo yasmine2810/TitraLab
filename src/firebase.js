@@ -28,19 +28,32 @@ import {
   serverTimestamp 
 } from 'firebase/firestore';
 
+
 /**
  * Konfigurasi Email Guru Resmi TitraLab PhET
- * Hanya akun dengan email ini yang memiliki akses ke Panel Guru (Teacher Panel).
  */
+
+// Email guru utama (dipertahankan untuk kompatibilitas kode lama)
 export const TEACHER_EMAIL = 'azmia.almas.2403316@students.um.ac.id';
+
+// Daftar seluruh akun guru yang memiliki akses Panel Guru
+export const TEACHER_EMAILS = [
+    'azmia.almas.2403316@students.um.ac.id',
+    'hurin.aulia.2403316@students.um.ac.id',
+    'yasmine.dewi.2403316@students.um.ac.id'
+];
 
 /**
  * Memeriksa apakah pengguna yang aktif adalah Guru Resmi
  */
 export function isTeacher(user) {
-  if (!user || !user.email) return false;
-  return user.email.toLowerCase().trim() === TEACHER_EMAIL.toLowerCase();
+    if (!user || !user.email) return false;
+
+    return TEACHER_EMAILS.includes(
+        user.email.toLowerCase().trim()
+    );
 }
+
 
 /**
  * Konfigurasi Firebase Web Client untuk TitraLab PhET
