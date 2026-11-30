@@ -900,7 +900,7 @@ export default function TeacherPanel({ currentUser, onNavigate }) {
                               <td>{baris.vHCl || '-'}</td>
                               <td>{baris.vAwal || '-'}</td>
                               <td>{baris.vAkhir || '-'}</td>
-                              <td><strong style={{ color: '#06b6d4' }}>{baris.vTitran || '-'}</strong></td>
+                              <td><strong style={{ color: 'var(--color-primary)' }}>{baris.vTitran || '-'}</strong></td>
                               <td>{baris.ph || '-'}</td>
                               <td>
                                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
@@ -927,7 +927,7 @@ export default function TeacherPanel({ currentUser, onNavigate }) {
                           {selectedSubmission.dataPengamatan.map((baris, bIdx) => (
                             <tr key={bIdx}>
                               <td><strong>{baris.label || baris.nama || '-'}</strong></td>
-                              <td><strong style={{ color: '#38bdf8' }}>{baris.ph || '-'}</strong></td>
+                              <td><strong style={{ color: 'var(--color-primary)' }}>{baris.ph || '-'}</strong></td>
                               <td>
                                 <span className={`status-pill ${baris.sifat?.toLowerCase().includes('asam') ? 'pill-wrong' : baris.sifat?.toLowerCase().includes('basa') ? 'pill-correct' : ''}`}>
                                   {baris.sifat || '-'}
@@ -953,7 +953,7 @@ export default function TeacherPanel({ currentUser, onNavigate }) {
                           {selectedSubmission.dataPengamatan.map((baris, bIdx) => (
                             <tr key={bIdx}>
                               <td><strong>{baris.nama || baris.label || '-'}</strong></td>
-                              <td><strong style={{ color: '#38bdf8' }}>{baris.ph || '-'}</strong></td>
+                              <td><strong style={{ color: 'var(--color-primary)' }}>{baris.ph || '-'}</strong></td>
                               <td>
                                 <span className={`status-pill ${baris.sifat?.toLowerCase().includes('asam') ? 'pill-wrong' : baris.sifat?.toLowerCase().includes('basa') ? 'pill-correct' : ''}`}>
                                   {baris.sifat || '-'}
@@ -971,11 +971,11 @@ export default function TeacherPanel({ currentUser, onNavigate }) {
 
               {/* Catatan / Kesimpulan Siswa jika ada */}
               {selectedSubmission.catatanSiswa && (
-                <div style={{ marginBottom: '1.5rem', padding: '1rem', background: 'rgba(56, 189, 248, 0.08)', border: '1px solid rgba(56, 189, 248, 0.25)', borderRadius: 'var(--radius-md)' }}>
-                  <h5 style={{ margin: '0 0 0.5rem 0', color: '#38bdf8', fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <div className="modal-student-notes-box">
+                  <h5 className="modal-student-notes-title">
                     <span>📝</span> Catatan &amp; Kesimpulan Siswa:
                   </h5>
-                  <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--text-main)', fontStyle: 'italic', whiteSpace: 'pre-line', lineHeight: '1.5' }}>
+                  <p className="modal-student-notes-text">
                     "{selectedSubmission.catatanSiswa}"
                   </p>
                 </div>
