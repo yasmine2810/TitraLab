@@ -25,7 +25,7 @@ export default function HeroSection({ onMulaiBelajar, onKalkulatorClick }) {
       <div className="container hero-grid">
         {/* Kolom Teks & Tombol Aksi */}
         <div className="hero-content">
-          <div className="hero-badge">
+          <div className="hero-badge" data-tour="tour-hero-badge">
             <span className="badge-pulse" aria-hidden="true"></span>
             <span>Kimia SMA Kelas XI • Kurikulum Merdeka</span>
           </div>
@@ -42,6 +42,7 @@ export default function HeroSection({ onMulaiBelajar, onKalkulatorClick }) {
             <a 
               href="#modul" 
               className="btn btn-hero-primary"
+              data-tour="tour-hero-cta"
               onClick={onMulaiBelajar}
               id="tombol-mulai-belajar"
             >

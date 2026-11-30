@@ -257,6 +257,7 @@ export default function DashboardHeader({
           <button
             type="button"
             className="btn-header-toggle"
+            data-tour="tour-header-toggle"
             onClick={handleToggleSidebar}
             aria-label={isSidebarCollapsed ? "Perluas menu sidebar" : "Ciutkan menu sidebar"}
             title="Buka / Tutup Sidebar"

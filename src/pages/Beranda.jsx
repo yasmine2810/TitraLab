@@ -46,7 +46,7 @@ export default function Beranda({ onNavigate, currentUser, onOpenOnboarding }) {
 
           <div className="portal-grid" role="list">
             {/* Kartu Portal 1: Modul */}
-            <article className="portal-card portal-card-modul" role="listitem">
+            <article className="portal-card portal-card-modul" data-tour="tour-portal-modul" role="listitem">
               <div className="portal-card-head">
                 <div className="portal-icon-wrap" aria-hidden="true">
                   🧪
@@ -79,7 +79,7 @@ export default function Beranda({ onNavigate, currentUser, onOpenOnboarding }) {
             </article>
 
             {/* Kartu Portal 2: Kalkulator pH */}
-            <article className="portal-card portal-card-calc" role="listitem">
+            <article className="portal-card portal-card-calc" data-tour="tour-portal-calc" role="listitem">
               <div className="portal-card-head">
                 <div className="portal-icon-wrap" aria-hidden="true">
                   🔢
@@ -112,7 +112,7 @@ export default function Beranda({ onNavigate, currentUser, onOpenOnboarding }) {
             </article>
 
             {/* Kartu Portal 3: Kuis */}
-            <article className="portal-card portal-card-quiz" role="listitem">
+            <article className="portal-card portal-card-quiz" data-tour="tour-portal-quiz" role="listitem">
               <div className="portal-card-head">
                 <div className="portal-icon-wrap" aria-hidden="true">
                   📝
@@ -187,7 +187,7 @@ export default function Beranda({ onNavigate, currentUser, onOpenOnboarding }) {
       {/* 4. Banner Petunjuk Penggunaan Website (Sesuai Desain Acuan) */}
       <section className="guide-portal-banner-section" aria-label="Petunjuk Penggunaan Website">
         <div className="container">
-          <div className="guide-portal-banner-card">
+          <div className="guide-portal-banner-card" data-tour="tour-portal-petunjuk">
             <div className="guide-portal-banner-info">
               <h3 className="guide-portal-banner-title">
                 Petunjuk Penggunaan Website TitraLab
@@ -215,7 +215,7 @@ export default function Beranda({ onNavigate, currentUser, onOpenOnboarding }) {
       {isTeacher(currentUser) && (
         <section className="guru-portal-banner-section" aria-labelledby="guru-banner-heading">
           <div className="container">
-            <div className="guru-banner-card">
+            <div className="guru-banner-card" data-tour="tour-portal-guru">
               <div className="guru-banner-text">
                 <span className="badge-guru-tag">👨‍🏫 Ruang Pendidik</span>
                 <h3 id="guru-banner-heading" className="guru-banner-heading">

@@ -84,6 +84,7 @@ export default function Footer({ onNavigate, onHapusProgres, onOpenOnboarding })
                   <button 
                     type="button" 
                     className="btn-link-reset btn-link-onboarding" 
+                    data-tour="tour-footer-petunjuk"
                     onClick={onOpenOnboarding}
                     title="Buka panduan interaktif penggunaan TitraLab PhET"
                   >
