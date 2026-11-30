@@ -53,7 +53,13 @@ import './App.css';
  * 4. Perlindungan Akses Modul Berurutan & Panel Guru
  */
 export default function App() {
-  const [theme, setTheme] = useState('dark');
+  const [theme, setTheme] = useState(() => {
+    try {
+      const savedTheme = localStorage.getItem('titralab_theme');
+      if (savedTheme === 'light' || savedTheme === 'dark') return savedTheme;
+    } catch (e) {}
+    return 'dark';
+  });
   const [currentUser, setCurrentUser] = useState(null);
   const currentUserRef = useRef(currentUser);
   const [isAuthChecking, setIsAuthChecking] = useState(true);
@@ -147,9 +153,12 @@ export default function App() {
     return rawPage;
   };
 
-  // 1. Terapkan tema aktif
+  // 1. Terapkan tema aktif & simpan ke penyimpanan lokal
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
+    try {
+      localStorage.setItem('titralab_theme', theme);
+    } catch (e) {}
   }, [theme]);
 
   // 2. Inisialisasi sesi login Firebase/lokal, progres modul, dan listener navigasi hash
@@ -643,70 +652,22 @@ export default function App() {
           className="stage-toast-notification"
           role="alert"
           aria-live="assertive"
-          style={{
-            position: 'fixed',
-            bottom: '24px',
-            left: '24px',
-            maxWidth: '460px',
-            backgroundColor: '#0f172a',
-            color: '#ffffff',
-            padding: '14px 18px',
-            borderRadius: '12px',
-            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.4)',
-            border: '1px solid rgba(239, 68, 68, 0.5)',
-            display: 'flex',
-            alignItems: 'flex-start',
-            gap: '12px',
-            zIndex: 99999,
-            fontFamily: 'inherit'
-          }}
         >
-          <div style={{
-            width: '32px',
-            height: '32px',
-            borderRadius: '8px',
-            background: 'rgba(239, 68, 68, 0.2)',
-            color: '#ef4444',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: '18px',
-            flexShrink: 0
-          }}>
+          <div className="stage-toast-icon">
             🔒
           </div>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{
-              fontSize: '11px',
-              textTransform: 'uppercase',
-              letterSpacing: '0.05em',
-              color: '#f87171',
-              fontWeight: '700',
-              marginBottom: '3px'
-            }}>
+          <div className="stage-toast-content">
+            <div className="stage-toast-title">
               Tahapan Terkunci • Penguncian Berantai (Sequential)
             </div>
-            <div style={{
-              fontSize: '13px',
-              lineHeight: '1.45',
-              color: '#f1f5f9',
-              fontWeight: '500'
-            }}>
+            <div className="stage-toast-msg">
               {stageToast}
             </div>
           </div>
           <button
+            type="button"
+            className="stage-toast-close"
             onClick={() => setStageToast(null)}
-            style={{
-              background: 'transparent',
-              border: 'none',
-              color: '#94a3b8',
-              cursor: 'pointer',
-              fontSize: '20px',
-              lineHeight: 1,
-              padding: '2px 4px',
-              marginLeft: '4px'
-            }}
             aria-label="Tutup pemberitahuan"
           >
             ×
