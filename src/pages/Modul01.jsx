@@ -27,6 +27,52 @@ import { saveModuleActivitiesToFirestore, getModuleActivitiesFromFirestore } fro
  * - Jembatan Lab Virtual (PhET pH Scale: Basics)
  * - Glosarium & Referensi Ilmiah Resmi
  */
+/**
+ * Helper untuk menentukan warna teks kontras (gelap atau putih) berdasarkan warna latar belakang (hex).
+ * Menggunakan rumus standar YIQ (ITU-R BT.601) untuk memastikan kontras optimal (WCAG AA).
+ */
+export const getContrastColor = (hexColor) => {
+  if (!hexColor) return '#ffffff';
+  const hex = hexColor.replace('#', '').trim();
+  let r = 0, g = 0, b = 0;
+  if (hex.length === 3) {
+    r = parseInt(hex[0] + hex[0], 16);
+    g = parseInt(hex[1] + hex[1], 16);
+    b = parseInt(hex[2] + hex[2], 16);
+  } else if (hex.length === 6) {
+    r = parseInt(hex.substring(0, 2), 16);
+    g = parseInt(hex.substring(2, 4), 16);
+    b = parseInt(hex.substring(4, 6), 16);
+  } else {
+    return '#ffffff';
+  }
+  const yiq = ((r * 299) + (g * 587) + (b * 114)) / 1000;
+  return yiq >= 155 ? '#0f172a' : '#ffffff';
+};
+
+/**
+ * Helper untuk mendeteksi apakah warna sangat terang (seperti putih atau kuning cerah)
+ * sehingga perlu border pelindung agar tidak menyatu dengan background terang.
+ */
+export const isLightColor = (hexColor) => {
+  if (!hexColor) return false;
+  const hex = hexColor.replace('#', '').trim();
+  let r = 0, g = 0, b = 0;
+  if (hex.length === 3) {
+    r = parseInt(hex[0] + hex[0], 16);
+    g = parseInt(hex[1] + hex[1], 16);
+    b = parseInt(hex[2] + hex[2], 16);
+  } else if (hex.length === 6) {
+    r = parseInt(hex.substring(0, 2), 16);
+    g = parseInt(hex.substring(2, 4), 16);
+    b = parseInt(hex.substring(4, 6), 16);
+  } else {
+    return false;
+  }
+  const yiq = ((r * 299) + (g * 587) + (b * 114)) / 1000;
+  return yiq >= 210;
+};
+
 export default function Modul01({ 
   onNavigate, 
   completedModules = [], 
@@ -1320,35 +1366,59 @@ export default function Modul01({
             {/* 3.2 Indikator Buatan (Sintetis) */}
             <div className="content-block">
               <h3 className="block-title">3.2 Empat Indikator Sintetis Laboratorium</h3>
+              <p className="block-lead">
+                Indikator sintetis laboratorium memiliki trayek pH dan perubahan warna yang sangat terkalibrasi dan konsisten untuk titrasi kuantitatif:
+              </p>
               <div className="indikator-buatan-grid">
-                {daftarIndikatorBuatan.map((ind, i) => (
-                  <div key={i} className="ind-buatan-card">
-                    <div className="ind-head">
-                      <strong>{ind.nama}</strong>
-                      <span className="ind-badge-ph">Trayek pH: {ind.rentangPH}</span>
-                    </div>
+                {daftarIndikatorBuatan.map((ind, i) => {
+                  const asamColor = ind.warnaAsam;
+                  const basaColor = ind.warnaBasa;
+                  const asamTextColor = getContrastColor(asamColor);
+                  const basaTextColor = getContrastColor(basaColor);
+                  const asamIsLight = isLightColor(asamColor);
+                  const basaIsLight = isLightColor(basaColor);
 
-                    <div className="ind-color-spectrum">
-                      <div className="spec-color" style={{ backgroundColor: ind.warnaAsam }}>
-                        <span>{ind.warnaAsamLabel}</span>
+                  return (
+                    <div key={i} className="ind-buatan-card">
+                      <div className="ind-head">
+                        <strong className="ind-title">{ind.nama}</strong>
+                        <span className="ind-badge-ph">Trayek pH: {ind.rentangPH}</span>
                       </div>
-                      <span className="spec-arrow">➔</span>
-                      <div className="spec-color" style={{ backgroundColor: ind.warnaBasa }}>
-                        <span style={{ color: ind.warnaBasa === '#ffffff' ? '#000' : '#fff' }}>
-                          {ind.warnaBasaLabel}
-                        </span>
+
+                      <div className="ind-color-spectrum">
+                        <div 
+                          className={`spec-color ${asamIsLight ? 'spec-color-light' : ''}`}
+                          style={{ 
+                            backgroundColor: asamColor, 
+                            color: asamTextColor,
+                            border: asamIsLight ? '1.5px solid #cbd5e1' : undefined
+                          }}
+                        >
+                          <span className="spec-color-label">{ind.warnaAsamLabel}</span>
+                        </div>
+                        <span className="spec-arrow" aria-hidden="true">➔</span>
+                        <div 
+                          className={`spec-color ${basaIsLight ? 'spec-color-light' : ''}`}
+                          style={{ 
+                            backgroundColor: basaColor, 
+                            color: basaTextColor,
+                            border: basaIsLight ? '1.5px solid #cbd5e1' : undefined
+                          }}
+                        >
+                          <span className="spec-color-label">{ind.warnaBasaLabel}</span>
+                        </div>
                       </div>
+                      <p className="ind-note">{ind.catatan}</p>
                     </div>
-                    <p className="ind-note">{ind.catatan}</p>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
 
             {/* 3.3 Indikator Alami */}
             <div className="content-block">
               <h3 className="block-title">3.3 Indikator Alami Tumbuhan (Antosianin &amp; Kurkumin)</h3>
-              <p>
+              <p className="block-lead">
                 Banyak tanaman di sekitar kita yang mengandung pigmen organik peka pH yang dapat diekstrak menggunakan air panas atau etanol sebagai alternatif indikator ramah lingkungan:
               </p>
 
@@ -1363,15 +1433,36 @@ export default function Modul01({
                     <div className="alami-colors-palette">
                       <div className="palette-col">
                         <span className="pal-label">Suasana Asam</span>
-                        <div className="pal-swatch" style={{ backgroundColor: alami.warnaAsam }}></div>
+                        <div 
+                          className={`pal-swatch ${isLightColor(alami.warnaAsam) ? 'swatch-light' : ''}`} 
+                          style={{ 
+                            backgroundColor: alami.warnaAsam,
+                            border: isLightColor(alami.warnaAsam) ? '1.5px solid #cbd5e1' : undefined
+                          }}
+                          title={`Warna Asam: ${alami.warnaAsam}`}
+                        ></div>
                       </div>
                       <div className="palette-col">
                         <span className="pal-label">Suasana Netral</span>
-                        <div className="pal-swatch" style={{ backgroundColor: alami.warnaNetral }}></div>
+                        <div 
+                          className={`pal-swatch ${isLightColor(alami.warnaNetral) ? 'swatch-light' : ''}`} 
+                          style={{ 
+                            backgroundColor: alami.warnaNetral,
+                            border: isLightColor(alami.warnaNetral) ? '1.5px solid #cbd5e1' : undefined
+                          }}
+                          title={`Warna Netral: ${alami.warnaNetral}`}
+                        ></div>
                       </div>
                       <div className="palette-col">
                         <span className="pal-label">Suasana Basa</span>
-                        <div className="pal-swatch" style={{ backgroundColor: alami.warnaBasa }}></div>
+                        <div 
+                          className={`pal-swatch ${isLightColor(alami.warnaBasa) ? 'swatch-light' : ''}`} 
+                          style={{ 
+                            backgroundColor: alami.warnaBasa,
+                            border: isLightColor(alami.warnaBasa) ? '1.5px solid #cbd5e1' : undefined
+                          }}
+                          title={`Warna Basa: ${alami.warnaBasa}`}
+                        ></div>
                       </div>
                     </div>
                     <p className="alami-desc">{alami.penjelasan}</p>
@@ -1383,7 +1474,7 @@ export default function Modul01({
             {/* 3.4 Indikator Universal */}
             <div className="content-block">
               <h3 className="block-title">3.4 Indikator Universal &amp; Skala Gradasi Warna pH 0–14</h3>
-              <p>
+              <p className="block-lead">
                 Indikator universal adalah campuran berbagai indikator yang menghasilkan gradasi warna berbeda pada setiap satuan nilai pH dari 0 hingga 14:
               </p>
 
@@ -1394,8 +1485,15 @@ export default function Modul01({
                       '#ef4444','#f87171','#fb923c','#f97316','#facc15','#eab308','#84cc16',
                       '#10b981','#06b6d4','#0284c7','#2563eb','#4f46e5','#7c3aed','#9333ea','#581c87'
                     ];
+                    const bg = colors[phNum];
+                    const textColor = getContrastColor(bg);
                     return (
-                      <div key={phNum} className="ph-seg" style={{ backgroundColor: colors[phNum] }}>
+                      <div 
+                        key={phNum} 
+                        className="ph-seg" 
+                        style={{ backgroundColor: bg, color: textColor }}
+                        title={`pH ${phNum}`}
+                      >
                         <span>{phNum}</span>
                       </div>
                     );
@@ -1738,7 +1836,14 @@ export default function Modul01({
 
                     <div className="explorer-card-result" style={{ borderLeftColor: dataExplorer.warna }}>
                       <div className="exp-head">
-                        <span className="exp-kategori-tag" style={{ backgroundColor: dataExplorer.warna, color: '#fff' }}>
+                        <span 
+                          className="exp-kategori-tag" 
+                          style={{ 
+                            backgroundColor: dataExplorer.warna, 
+                            color: getContrastColor(dataExplorer.warna),
+                            border: isLightColor(dataExplorer.warna) ? '1px solid #cbd5e1' : undefined
+                          }}
+                        >
                           {dataExplorer.kategori}
                         </span>
                         <span className="exp-h-calc">[H⁺] = {dataExplorer.hConcentration}</span>
