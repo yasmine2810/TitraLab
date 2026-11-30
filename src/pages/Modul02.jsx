@@ -1254,7 +1254,7 @@ export default function Modul02({
                 <div className="ph-slider-container">
                   <div className="slider-header-row">
                     <label htmlFor="ph-range-modul2">Nilai pH Terpilih: <strong style={{ color: getPhDetail(sliderPh).warna }}>{parseFloat(sliderPh).toFixed(1)}</strong></label>
-                    <span className="ph-badge-status" style={{ backgroundColor: getPhDetail(sliderPh).warna }}>
+                    <span className="ph-badge-status" style={{ backgroundColor: getPhDetail(sliderPh).warna, color: '#ffffff' }}>
                       {getPhDetail(sliderPh).sifat}
                     </span>
                   </div>

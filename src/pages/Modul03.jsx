@@ -1227,8 +1227,26 @@ export default function Modul03({
                           <td><strong>{ind.nama}</strong></td>
                           <td><code>{ind.trayek}</code></td>
                           <td>
-                            <span className="indicator-color-chip" style={{ backgroundColor: ind.warnaBasa }}></span>
-                            <strong>{ind.perubahan}</strong>
+                            <div className="table-indicator-color-cell">
+                              <span 
+                                className="indicator-color-chip" 
+                                style={{ 
+                                  backgroundColor: ind.warnaAsam,
+                                  border: (ind.warnaAsam === '#ffffff' || ind.warnaAsam === '#fff') ? '1.5px solid #cbd5e1' : undefined
+                                }}
+                                title={`Warna Asam`}
+                              ></span>
+                              <span className="chip-arrow" aria-hidden="true">➔</span>
+                              <span 
+                                className="indicator-color-chip" 
+                                style={{ 
+                                  backgroundColor: ind.warnaBasa,
+                                  border: (ind.warnaBasa === '#ffffff' || ind.warnaBasa === '#fff') ? '1.5px solid #cbd5e1' : undefined
+                                }}
+                                title={`Warna Basa`}
+                              ></span>
+                              <strong className="chip-text">{ind.perubahan}</strong>
+                            </div>
                           </td>
                           <td>{ind.cocokUntuk}</td>
                         </tr>
